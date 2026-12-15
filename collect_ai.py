@@ -58,7 +58,8 @@ def main() -> None:
             if AI_RE.search(c["title"]) and not NOISE_RE.search(c["title"]):
                 out["stories"].append({"title": c["title"], "link": c["link"], "date": c["last"], "summary": c.get("summary", "")[:260],
                                        "sources": [names.get(s, s) for s in c["sources"]][:4], "topic": topic(c["title"]),
-                                       "swiss": c.get("swiss", False)})
+                                       "swiss": c.get("swiss", False), "cc": c.get("cc") or []})
+        out["countries"] = d.get("countries", {})
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
         exploited = {r["cve"] for r in kev}
         out["sources"].append({"name": "ExploitWatch (47 professional sources)", "ok": True})
@@ -110,6 +111,17 @@ def main() -> None:
             pass
         time.sleep(0.8 if key else 6.5)
     out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:120]
+    # EPSS (FIRST) : probabilité d'exploitation dans les 30 jours
+    ids = [c["cve"] for c in out["cves"]]
+    for i in range(0, len(ids), 80):
+        try:
+            r = HTTP.get("https://api.first.org/data/v1/epss", params={"cve": ",".join(ids[i:i + 80])}, timeout=60)
+            ep = {x["cve"]: float(x["epss"]) for x in r.json().get("data", [])}
+            for c in out["cves"]:
+                if c["cve"] in ep:
+                    c["epss"] = ep[c["cve"]]
+        except Exception:  # noqa: BLE001
+            pass
     Path("data").mkdir(exist_ok=True)
     Path("data/ai.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs")

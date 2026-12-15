@@ -71,6 +71,37 @@ def neural(w: int = 1400, h: int = 520, n: int = 70, seed: int = 7) -> str:
     return f'<svg class="neural" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="ln">{"".join(lines)}</g><g class="nd">{dots}</g></svg>'
 
 
+def world_map(stories: list, countries: dict) -> str:
+    """Carte en points des pays cités dans les sujets IA (30 jours)."""
+    mp = Path(__file__).parent / "maps_world.json"
+    if not mp.exists():
+        return ""
+    m = json.loads(mp.read_text())["world"]
+    W = max(x for x, _ in m["dots"]) + 2
+    H = max(y for _, y in m["dots"]) + 2
+    proj = lambda lat, lon: ((lon - m["lon0"]) * m["kx"] / m["step"], (m["lat1"] - lat) / m["step"])
+    cnt: dict = {}
+    for s in stories:
+        for cc in set(s.get("cc") or []):
+            cnt[cc] = cnt.get(cc, 0) + 1
+    dots = "".join(f'<rect x="{x - .35}" y="{y - .35}" width=".7" height=".7"/>' for x, y in m["dots"])
+    mk, lb = [], []
+    top = sorted(cnt.items(), key=lambda kv: -kv[1])
+    for i, (cc, n) in enumerate(top[:25]):
+        c = countries.get(cc)
+        if not c:
+            continue
+        x, y = proj(c["lat"], c["lon"])
+        r = 0.9 + min(n, 30) ** .5 * 0.55
+        mk.append(f'<g class="mk"><circle class="halo" cx="{x:.1f}" cy="{y:.1f}" r="{r * 2:.1f}"/><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"><title>{esc(c["name"])}: {n} AI security stories</title></circle></g>')
+        if i < 8:
+            lb.append(f'<text x="{x + r + .8:.1f}" y="{y + .9:.1f}">{esc(c["name"])} · {n}</text>')
+    legend = "".join(f'<div class="hbar"><span class="n">{esc(countries.get(cc, {}).get("name", cc))}</span><span class="t"><i style="width:{n / max(1, top[0][1]) * 100:.0f}%"></i></span><span class="c">{n}</span></div>' for cc, n in top[:10]) if top else '<div class="empty">No data</div>'
+    return f'''<div class="grid-2 wide-left"><div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}"><g class="land">{dots}</g>{"".join(mk)}<g class="lbl">{"".join(lb)}</g></svg>
+<p class="src">Countries named in AI security stories over the last 30 days (attacks, victims, takedowns, regulation). Circle size = number of stories.</p></div>
+<div class="card"><h3>Most cited countries · 30 days</h3>{legend}</div></div>'''
+
+
 def render(data_path: Path, cfg: dict) -> str:
     d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": [], "sources": [], "generated": NOW.isoformat()}
     st, cv = d["stories"], d["cves"]
@@ -79,6 +110,7 @@ def render(data_path: Path, cfg: dict) -> str:
     expl, crit = [c for c in cv if c["exploited"]], [c for c in cv if (c["cvss"] or 0) >= 9]
     attacks = [s for s in st if s["topic"] == "attack"]
     ok = [x for x in d["sources"] if x.get("ok")]
+    mapsec = world_map([s for s in st if age(s) < 30], d.get("countries", {}))
 
     def kpi(label, value, sub, color):
         return f'<div class="kpi" style="--c:{color}"><div class="l">{label}</div><div class="v">{value}</div><div class="s">{sub}</div></div>'
@@ -102,7 +134,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st[:120])
     rows = "".join(f'''<tr class="{'hl' if c["exploited"] else ''}"><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}" target="_blank" rel="noopener">{c["cve"]}</a>{' <span class="tag zd">exploited</span>' if c["exploited"] else ''}</td>
-<td><b>{esc(c["product"])}</b><div class="desc">{esc(c["desc"])}</div></td><td class="num"><span class="sev {'c' if (c["cvss"] or 0) >= 9 else 'h' if (c["cvss"] or 0) >= 7 else 'm'}">{c["cvss"] if c["cvss"] is not None else "–"}</span></td><td class="num">{c["published"]}</td></tr>''' for c in cv[:60])
+<td><b>{esc(c["product"])}</b><div class="desc">{esc(c["desc"])}</div></td><td class="num"><span class="sev {'c' if (c["cvss"] or 0) >= 9 else 'h' if (c["cvss"] or 0) >= 7 else 'm'}">{c["cvss"] if c["cvss"] is not None else "–"}</span></td><td class="num">{(str(round(c["epss"] * 100, 1)) + " %") if c.get("epss") is not None else "–"}</td><td class="num">{c["published"]}</td></tr>''' for c in cv[:60])
     tl = lambda L: "".join(f'<a class="tl" href="{esc(u)}" target="_blank" rel="noopener"><b>{esc(n)} ↗</b><p>{esc(t)}</p><div class="tg"><span class="{k}">{k}</span></div></a>' for n, u, t, k in L)
 
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -116,7 +148,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2' fill='%23f85149'/%3E%3C/svg%3E">
 </head><body class="ai">
 <header class="top"><div class="brand">{ICON}<div><strong>AI Threat Watch</strong><span>by CyberLabX · AI × cybersecurity</span></div></div>
-<nav id="nav"><a href="#overview">Overview</a><a href="#news">Latest</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><a href="https://exploitwatch.net/" class="navbtn">ExploitWatch ↗</a></nav>
+<nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#news">Latest</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><a href="https://exploitwatch.net/" class="navbtn">ExploitWatch ↗</a></nav>
 <button class="sbtn" id="sbtn" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
 <div class="pulse ok"><i></i><span>{len(ok)} sources · {ago(d.get("generated", NOW.isoformat()))}</span></div></header>
 <div class="ticker"><span class="tk-label">LIVE</span><div class="tk-track"><div class="tk-move" style="--tk-dur:{max(40, len(tk) * 7)}s">{tkh}{tkh}</div></div></div>
@@ -130,13 +162,14 @@ def render(data_path: Path, cfg: dict) -> str:
 </div><aside class="now"><h3><span class="livedot"></span> Right now</h3>{"".join(now_rows)}</aside></div>
 <div class="kpis">{kpi("AI security stories · 7d", len(week), "worldwide, de-duplicated", "var(--violet)")}{kpi("CVEs in AI tools · 30d", len(cv), "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi("Critical · CVSS ≥ 9", len(crit), "in AI tools, 30 days", "var(--red)")}{kpi("Exploited in the wild", len(expl), "AI-tool CVEs in CISA KEV", "var(--red)")}{kpi("AI-driven attacks · 7d", len([s for s in week if s["topic"] == "attack"]), "reported by the press", "var(--teal)")}</div>
 </section>
+<section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Worldwide view of AI-related attacks, victims and actions, from the stories of the last 30 days.</p></div>{mapsec}</section>
 <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
 <div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div></section>
 {('<form class="subscribe" id="subscribe" method="post" target="_blank" action="https://buttondown.com/api/emails/embed-subscribe/' + esc(cfg["newsletter"]["username"]) + '"><div><b>AI Threat Watch weekly, by e-mail</b><span class="desc">Every Monday: AI-driven attacks, critical flaws in AI tools, prompt injection research, regulation. Free.</span></div><input type="email" name="email" placeholder="you@company.ch" required aria-label="E-mail"><input type="hidden" name="embed" value="1"><button type="submit">Subscribe</button></form>') if (cfg.get("newsletter") or {}).get("username") else ''}
-<section id="cves"><div class="sec-head"><h2>Vulnerabilities in AI tools · 30 days</h2><p>LangChain, Langflow, LlamaIndex, Ollama, vLLM, MLflow, ComfyUI, Open WebUI, Flowise, MCP servers, Copilot and more, from NIST NVD. Exploited ones come first.</p></div>
-<div class="card table-wrap"><table id="aicves"><thead><tr><th>CVE</th><th>Product · description</th><th class="num">CVSS</th><th class="num">Published</th></tr></thead><tbody>{rows or '<tr><td colspan="4"><div class="empty">No CVE yet.</div></td></tr>'}</tbody></table></div></section>
+<section id="cves"><div class="sec-head"><h2>Vulnerabilities in AI tools · 30 days</h2><p>LangChain, Langflow, LlamaIndex, Ollama, vLLM, MLflow, ComfyUI, Open WebUI, Flowise, MCP servers, Copilot and more, from NIST NVD. CVSS = severity; EPSS = probability of exploitation within 30 days (FIRST). Exploited ones come first.</p></div>
+<div class="card table-wrap"><table id="aicves"><thead><tr><th>CVE</th><th>Product · description</th><th class="num">CVSS</th><th class="num">EPSS</th><th class="num">Published</th></tr></thead><tbody>{rows or '<tr><td colspan="5"><div class="empty">No CVE yet.</div></td></tr>'}</tbody></table></div></section>
 <a class="promo" href="https://exploitwatch.net/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M16 16 L27.5 9 A13.5 13.5 0 0 0 16 2.5z" fill="currentColor" opacity=".35"/><circle cx="22.5" cy="11" r="2" fill="var(--red)"/></svg><div><b>ExploitWatch · all cyber threats, Switzerland &amp; worldwide</b><p>Exploited vulnerabilities, zero-days, Patch Tuesday, ransomware, data breaches, phishing and live attack map, updated every hour.</p></div><span class="btn">Open ExploitWatch →</span></a>
 <section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p>The references to secure AI systems, assess AI risk and follow regulation (OWASP, MITRE, NIST, ISO, EU, CISA, NCSC).</p></div><div class="tools">{tl(GUIDES)}</div></section>
 <section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Open-source tools to red-team, scan and protect LLM apps, agents and models. Red = offensive testing, blue = protection. Authorised testing only.</p></div><div class="tools">{tl(TOOLS)}</div></section>
