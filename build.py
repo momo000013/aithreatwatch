@@ -33,17 +33,17 @@ def load_posts() -> list[dict]:
     return sorted(posts, key=lambda x: x["date"], reverse=True)
 
 
-def page(title: str, body: str, desc: str = "", notes_link: bool = True) -> str:
+def page(title: str, body: str, desc: str = "", notes_link: bool = True, root: str = "") -> str:
     name = CFG["name"]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc or CFG['tagline'])}">
-<link rel="alternate" type="application/rss+xml" title="{esc(name)}" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="{esc(name)}" href="{root}feed.xml">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f14'/%3E%3Cpath d='M9 22V10h5a4 4 0 010 8H9m8 4l6-12m0 12l-6-12' stroke='%2322d3ee' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/style.css"></head><body>
-<header class="top"><a class="brand" href="/"><span class="logo">C<b>X</b></span>{esc(name)}</a>
-<nav>{'<a href="/#notes">Notes</a>' if notes_link else ''}<a href="/#projects">Projects</a><a href="/#contact">Contact</a></nav></header>
+<link rel="stylesheet" href="{root}style.css"></head><body>
+<header class="top"><a class="brand" href="{root}index.html"><span class="logo">C<b>X</b></span>{esc(name)}</a>
+<nav>{f'<a href="{root}index.html#notes">Notes</a>' if notes_link else ''}<a href="{root}index.html#projects">Projects</a><a href="{root}index.html#contact">Contact</a></nav></header>
 <main>{body}</main>
-<footer>{esc(name)} · <a href="mailto:{esc(CFG['contact'])}">{esc(CFG['contact'])}</a> · <a href="/feed.xml">RSS</a></footer>
+<footer>{esc(name)} · <a href="mailto:{esc(CFG['contact'])}">{esc(CFG['contact'])}</a> · <a href="{root}feed.xml">RSS</a></footer>
 </body></html>"""
 
 
@@ -54,7 +54,7 @@ def build() -> None:
     posts = load_posts()
     projects = "".join(f'<a class="card" href="{esc(p["url"])}"><h3>{esc(p["name"])} ↗</h3><p>{esc(p["desc"])}</p></a>'
                        for p in CFG.get("projects") or [])
-    notes = "".join(f'<a class="note" href="/notes/{p["slug"]}.html"><span class="d">{p["date"]}</span><h3>{esc(p["title"])}</h3>'
+    notes = "".join(f'<a class="note" href="notes/{p["slug"]}.html"><span class="d">{p["date"]}</span><h3>{esc(p["title"])}</h3>'
                     f'<p>{esc(p["summary"])}</p><span class="tags">{" ".join("#" + esc(t) for t in p["tags"])}</span></a>' for p in posts)
     launched = CFG.get("launched") and posts
     hero = f"""<section class="hero"><p class="eyebrow">Switzerland · security lab</p><h1>{esc(CFG['name'])}</h1>
@@ -67,8 +67,8 @@ def build() -> None:
     (OUT / "index.html").write_text(page(f"{CFG['name']} · {CFG['tagline']}", body, notes_link=bool(launched)), encoding="utf-8")
     (OUT / "notes").mkdir(exist_ok=True)
     for p in posts:
-        art = f'<article class="post"><p class="d">{p["date"]} · {" ".join("#" + esc(t) for t in p["tags"])}</p><h1>{esc(p["title"])}</h1>{p["html"]}<p><a href="/#notes">← All notes</a></p></article>'
-        (OUT / "notes" / f"{p['slug']}.html").write_text(page(f"{p['title']} · {CFG['name']}", art, p["summary"]), encoding="utf-8")
+        art = f'<article class="post"><p class="d">{p["date"]} · {" ".join("#" + esc(t) for t in p["tags"])}</p><h1>{esc(p["title"])}</h1>{p["html"]}<p><a href="../index.html#notes">← All notes</a></p></article>'
+        (OUT / "notes" / f"{p['slug']}.html").write_text(page(f"{p['title']} · {CFG['name']}", art, p["summary"], root="../"), encoding="utf-8")
     base = CFG["url"].rstrip("/")
     items = "".join(f"<item><title>{esc(p['title'])}</title><link>{base}/notes/{p['slug']}.html</link>"
                     f"<guid>{base}/notes/{p['slug']}.html</guid><pubDate>{format_datetime(dt.datetime.fromisoformat(p['date']).replace(tzinfo=dt.timezone.utc))}</pubDate>"
