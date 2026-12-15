@@ -1,0 +1,11 @@
+# CyberLabX - réglages du site
+name: CyberLabX
+tagline: Security lab notes, purple team and threat research from Switzerland
+url: https://cyberlabx.ch/            # adresse finale (domaine à brancher, voir README)
+author: CyberLabX
+contact: contact@exploitwatch.net     # à remplacer par une adresse @cyberlabx.ch si créée
+launched: false                       # false = page « bientôt » ; true = blog complet
+projects:
+  - name: ExploitWatch
+    url: https://exploitwatch.net/
+    desc: Live threat intelligence for Switzerland and the world - exploited vulnerabilities, zero-days, ransomware and attacks, updated every hour.
