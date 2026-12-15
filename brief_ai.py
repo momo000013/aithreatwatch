@@ -1,0 +1,71 @@
+"""Brief hebdo AI Threat Watch : brief.html + brief.md, et envoi Buttondown le lundi matin (si clé)."""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import os
+from pathlib import Path
+
+import requests
+
+esc = html.escape
+NOW = dt.datetime.now(dt.timezone.utc)
+
+
+def build(data_path: Path, out: Path, cfg: dict) -> None:
+    d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": []}
+    week = NOW - dt.timedelta(days=7)
+    st = [s for s in d["stories"] if dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00")) >= week]
+    cv = [c for c in d["cves"] if c["published"] >= str(week.date()) and (c["cvss"] or 0) >= 8]
+    start, end = week.strftime("%d %b"), NOW.strftime("%d %b %Y")
+    secs = [("AI-driven attacks", [s for s in st if s["topic"] == "attack"][:8]),
+            ("Vulnerabilities & prompt injection", [s for s in st if s["topic"] == "vuln"][:8]),
+            ("Policy & regulation", [s for s in st if s["topic"] == "policy"][:5]),
+            ("Research", [s for s in st if s["topic"] == "research"][:6])]
+    li = lambda s: f'<li><a href="{esc(s["link"])}">{esc(s["title"])}</a> <span>· {esc(", ".join(s["sources"][:2]))}</span></li>'
+    body = "".join(f"<section><h2>{t}</h2><ul>{''.join(map(li, L))}</ul></section>" for t, L in secs if L)
+    if cv:
+        body = ("<section><h2>Critical flaws in AI tools</h2><table><tr><th>CVE</th><th>Product</th><th>CVSS</th></tr>"
+                + "".join(f'<tr><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}">{c["cve"]}</a>{" · <b>exploited</b>" if c["exploited"] else ""}</td><td>{esc(c["product"])}</td><td>{c["cvss"]}</td></tr>' for c in cv[:12])
+                + "</table></section>") + body
+    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Threat Watch · Weekly brief {end}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>:root{{--bg:#0a0d12;--panel:#121821;--line:#222c39;--text:#e6edf3;--muted:#8d99a8;--acc:#58a6ff;color-scheme:dark}}
+@media print{{:root{{--bg:#fff;--panel:#fff;--line:#d0d7de;--text:#0d1117;--muted:#57606a;--acc:#0969da;color-scheme:light}}}}
+body{{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:860px;margin:0 auto;padding:40px 24px}}a{{color:var(--acc)}}
+header{{border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:24px}}header b{{font-size:13px;letter-spacing:.14em;color:var(--acc)}}h1{{margin:6px 0 2px;font-size:30px}}header p{{color:var(--muted);margin:0}}
+h2{{font-size:18px;margin:26px 0 8px;border-left:4px solid var(--acc);padding-left:10px}}li{{margin:6px 0}}li span{{color:var(--muted);font-size:13px}}
+table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}}footer{{margin-top:36px;color:var(--muted);font-size:13px}}.bar{{display:flex;gap:12px;margin-bottom:18px}}
+@media print{{.bar{{display:none}}}}</style></head><body>
+<div class="bar"><a href="index.html">← AI Threat Watch</a><a href="#" onclick="print();return false">Print / PDF</a></div>
+<header><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
+{body or '<p>No AI security story this week.</p>'}
+<footer>AI Threat Watch · by CyberLabX · https://cyberlabx.ch · sister site: ExploitWatch https://exploitwatch.net</footer></body></html>"""
+    (out / "brief.html").write_text(page, encoding="utf-8")
+    md = [f"**{start} – {end}** · AI × cybersecurity, worldwide.", ""]
+    if cv:
+        md += ["## Critical flaws in AI tools", ""] + [f"- **[{c['cve']}](https://nvd.nist.gov/vuln/detail/{c['cve']})** · {c['product']} · CVSS {c['cvss']}" + (" · **exploited**" if c["exploited"] else "") for c in cv[:10]] + [""]
+    for t, L in secs:
+        if L:
+            md += [f"## {t}", ""] + [f"- [{s['title']}]({s['link']}) · {', '.join(s['sources'][:2])}" for s in L] + [""]
+    md += ["---", "Live, every hour: [AI Threat Watch](https://cyberlabx.ch/) · all cyber threats: [ExploitWatch](https://exploitwatch.net/)"]
+    (out / "brief.md").write_text("\n".join(md), encoding="utf-8")
+    send(out, cfg)
+
+
+def send(out: Path, cfg: dict) -> None:
+    key = os.environ.get("BUTTONDOWN_API_KEY")
+    nl = cfg.get("newsletter") or {}
+    if not key or NOW.weekday() != int(nl.get("weekday", 0)) or NOW.hour != int(nl.get("hour_utc", 6)):
+        return   # workflow horaire : une seule exécution par semaine tombe sur lundi 06 h UTC
+    hdr = {"Authorization": f"Token {key}", "Content-Type": "application/json"}
+    try:
+        r = requests.post("https://api.buttondown.com/v1/emails", headers=hdr, timeout=60,
+                          json={"subject": f"AI Threat Watch weekly · {NOW.strftime('%d %b %Y')}",
+                                "body": (out / "brief.md").read_text(encoding="utf-8"), "status": "draft"})
+        r.raise_for_status()
+        requests.post(f"https://api.buttondown.com/v1/emails/{r.json()['id']}/publish", headers=hdr, json={}, timeout=60).raise_for_status()
+        print("newsletter sent")
+    except Exception as e:  # noqa: BLE001
+        print(f"newsletter error: {str(e)[:200]}")

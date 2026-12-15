@@ -122,6 +122,8 @@ def build() -> None:
     except Exception:  # noqa: BLE001
         pass
     (OUT / "index.html").write_text(render_ai.render(ROOT / "data" / "ai.json", CFG), encoding="utf-8")
+    import brief_ai
+    brief_ai.build(ROOT / "data" / "ai.json", OUT, CFG)
     (OUT / "notes").mkdir(exist_ok=True)
     for p in posts:
         art = f'<article class="post"><p class="d">{p["date"]} · {" ".join("#" + esc(t) for t in p["tags"])}</p><h1>{esc(p["title"])}</h1>{p["html"]}<p><a href="../index.html#notes">← All notes</a></p></article>'

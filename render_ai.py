@@ -12,19 +12,35 @@ NOW = dt.datetime.now(dt.timezone.utc)
 
 GUIDES = [
     ("OWASP Top 10 for LLM Applications", "https://genai.owasp.org/llm-top-10/", "Reference list of risks for LLM apps: prompt injection, data leakage, excessive agency.", "guide"),
-    ("OWASP Top 10 for Agentic Applications", "https://genai.owasp.org/", "Risks specific to autonomous AI agents and tool use.", "guide"),
-    ("MITRE ATLAS", "https://atlas.mitre.org/", "ATT&CK-style matrix of real attack techniques against AI systems.", "reference"),
+    ("OWASP Top 10 for Agentic Applications", "https://genai.owasp.org/", "Risks specific to autonomous AI agents, tools and memory.", "guide"),
+    ("OWASP AI Exchange", "https://owaspai.org/", "Open, detailed guidance on AI threats and controls, feeding EU and ISO standards.", "reference"),
+    ("MITRE ATLAS", "https://atlas.mitre.org/", "ATT&CK-style matrix of real attack techniques and case studies against AI systems.", "reference"),
     ("NIST AI Risk Management Framework", "https://www.nist.gov/itl/ai-risk-management-framework", "Framework to map, measure and manage AI risk.", "reference"),
-    ("NCSC (UK) · Secure AI system development", "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development", "Joint guidance from 20+ agencies on building AI systems securely.", "guide"),
-    ("Swiss NCSC · AI agents", "https://www.bacs.admin.ch/en/hot-topics", "First confirmed AI-agent attacks in Switzerland and advice.", "guide"),
+    ("NIST AI 600-1 · Generative AI profile", "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf", "NIST risk profile dedicated to generative AI (PDF).", "reference"),
+    ("Google Secure AI Framework (SAIF)", "https://saif.google/", "Google's framework and risk map for securing AI systems end to end.", "guide"),
+    ("CISA · Artificial intelligence", "https://www.cisa.gov/ai", "US guidance: deploying AI securely, AI data security, joint advisories.", "guide"),
+    ("NCSC (UK) · Secure AI system development", "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development", "Joint guidance from 20+ agencies on designing, building and running AI securely.", "guide"),
+    ("Swiss NCSC · hot topics", "https://www.bacs.admin.ch/en/hot-topics", "First confirmed AI-agent attacks in Switzerland and current advice.", "guide"),
+    ("EU AI Act", "https://artificialintelligenceact.eu/", "Text, timeline and obligations of the European AI regulation.", "reference"),
+    ("ISO/IEC 42001", "https://www.iso.org/standard/81230.html", "Management-system standard for organisations that build or use AI.", "reference"),
+    ("AI Incident Database", "https://incidentdatabase.ai/", "Searchable record of real-world AI failures and harms.", "reference"),
+    ("AVID · AI Vulnerability Database", "https://avidml.org/", "Open database of AI model vulnerabilities and failure modes.", "reference"),
 ]
 TOOLS = [
     ("garak", "https://github.com/NVIDIA/garak", "LLM vulnerability scanner (NVIDIA): jailbreaks, prompt injection, data leakage.", "red"),
     ("PyRIT", "https://github.com/Azure/PyRIT", "Microsoft's red-teaming framework for generative AI systems.", "red"),
-    ("promptfoo", "https://github.com/promptfoo/promptfoo", "Test and red-team LLM apps and agents in CI.", "purple"),
-    ("Giskard", "https://github.com/Giskard-AI/giskard", "Open-source scanner for LLM and ML model weaknesses.", "purple"),
+    ("promptfoo", "https://github.com/promptfoo/promptfoo", "Test and red-team LLM apps and agents, also in CI.", "purple"),
+    ("Inspect (UK AI Security Institute)", "https://github.com/UKGovernmentBEIS/inspect_ai", "Evaluation framework used by AISI to test model safety and security.", "purple"),
+    ("PurpleLlama · LlamaFirewall / Prompt Guard", "https://github.com/meta-llama/PurpleLlama", "Meta's tools to detect prompt injection and secure LLM apps.", "blue"),
+    ("LLM Guard", "https://github.com/protectai/llm-guard", "Input/output scanners for LLM apps: injection, secrets, PII, toxicity.", "blue"),
+    ("NeMo Guardrails", "https://github.com/NVIDIA/NeMo-Guardrails", "Programmable guardrails to keep LLM apps on safe paths.", "blue"),
+    ("mcp-scan", "https://github.com/invariantlabs-ai/mcp-scan", "Scans MCP servers and agent configs for tool poisoning and injection.", "blue"),
     ("ModelScan", "https://github.com/protectai/modelscan", "Detects malicious code hidden in model files (pickle, H5, SavedModel).", "blue"),
-    ("Microsoft AI Red Team", "https://learn.microsoft.com/en-us/security/ai-red-team/", "How Microsoft red-teams AI: methods and lessons.", "purple"),
+    ("Giskard", "https://github.com/Giskard-AI/giskard", "Open-source scanner for LLM and ML model weaknesses.", "purple"),
+    ("Adversarial Robustness Toolbox", "https://github.com/Trusted-AI/adversarial-robustness-toolbox", "Library to attack and defend ML models (evasion, poisoning, extraction).", "purple"),
+    ("Counterfit", "https://github.com/Azure/counterfit", "Microsoft CLI to assess ML model security.", "red"),
+    ("Gandalf (Lakera)", "https://gandalf.lakera.ai/", "Prompt-injection training game: learn by breaking an LLM's defences.", "purple"),
+    ("Microsoft AI Red Team", "https://learn.microsoft.com/en-us/security/ai-red-team/", "How Microsoft red-teams AI: methods, lessons and resources.", "purple"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
 ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
@@ -110,7 +126,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="hero-top"><div>
 <h1>AI under <em>attack</em>.<br>AI on the <em>attack</em>.</h1>
 <p class="lede">Agent-driven intrusions, prompt injection, vulnerable AI tools and deepfake fraud, tracked worldwide from professional sources and specialist AI security research. De-duplicated, refreshed every hour; every item links to its original source.</p>
-<div class="hero-actions"><a class="btn" href="#cves">Vulnerabilities in AI tools →</a><a class="btn ghost" href="#news">Latest stories</a><a class="btn ghost" href="feed.xml">RSS</a></div>
+<div class="hero-actions"><a class="btn" href="#cves">Vulnerabilities in AI tools →</a><a class="btn ghost" href="#news">Latest stories</a><a class="btn ghost" href="brief.html">Weekly brief</a>{('<a class="btn ghost" href="#subscribe">✉ Subscribe</a>') if (cfg.get("newsletter") or {}).get("username") else ''}<a class="btn ghost" href="feed.xml">RSS</a></div>
 </div><aside class="now"><h3><span class="livedot"></span> Right now</h3>{"".join(now_rows)}</aside></div>
 <div class="kpis">{kpi("AI security stories · 7d", len(week), "worldwide, de-duplicated", "var(--violet)")}{kpi("CVEs in AI tools · 30d", len(cv), "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi("Critical · CVSS ≥ 9", len(crit), "in AI tools, 30 days", "var(--red)")}{kpi("Exploited in the wild", len(expl), "AI-tool CVEs in CISA KEV", "var(--red)")}{kpi("AI-driven attacks · 7d", len([s for s in week if s["topic"] == "attack"]), "reported by the press", "var(--teal)")}</div>
 </section>
@@ -118,11 +134,12 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
 <div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div></section>
+{('<form class="subscribe" id="subscribe" method="post" target="_blank" action="https://buttondown.com/api/emails/embed-subscribe/' + esc(cfg["newsletter"]["username"]) + '"><div><b>AI Threat Watch weekly, by e-mail</b><span class="desc">Every Monday: AI-driven attacks, critical flaws in AI tools, prompt injection research, regulation. Free.</span></div><input type="email" name="email" placeholder="you@company.ch" required aria-label="E-mail"><input type="hidden" name="embed" value="1"><button type="submit">Subscribe</button></form>') if (cfg.get("newsletter") or {}).get("username") else ''}
 <section id="cves"><div class="sec-head"><h2>Vulnerabilities in AI tools · 30 days</h2><p>LangChain, Langflow, LlamaIndex, Ollama, vLLM, MLflow, ComfyUI, Open WebUI, Flowise, MCP servers, Copilot and more, from NIST NVD. Exploited ones come first.</p></div>
 <div class="card table-wrap"><table id="aicves"><thead><tr><th>CVE</th><th>Product · description</th><th class="num">CVSS</th><th class="num">Published</th></tr></thead><tbody>{rows or '<tr><td colspan="4"><div class="empty">No CVE yet.</div></td></tr>'}</tbody></table></div></section>
 <a class="promo" href="https://exploitwatch.net/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M16 16 L27.5 9 A13.5 13.5 0 0 0 16 2.5z" fill="currentColor" opacity=".35"/><circle cx="22.5" cy="11" r="2" fill="var(--red)"/></svg><div><b>ExploitWatch · all cyber threats, Switzerland &amp; worldwide</b><p>Exploited vulnerabilities, zero-days, Patch Tuesday, ransomware, data breaches, phishing and live attack map, updated every hour.</p></div><span class="btn">Open ExploitWatch →</span></a>
-<section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p>The references to secure AI systems and assess AI risk.</p></div><div class="tools">{tl(GUIDES)}</div></section>
-<section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Open-source tools to red-team and scan LLM apps and models. Authorised testing only.</p></div><div class="tools">{tl(TOOLS)}</div></section>
+<section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p>The references to secure AI systems, assess AI risk and follow regulation (OWASP, MITRE, NIST, ISO, EU, CISA, NCSC).</p></div><div class="tools">{tl(GUIDES)}</div></section>
+<section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Open-source tools to red-team, scan and protect LLM apps, agents and models. Red = offensive testing, blue = protection. Authorised testing only.</p></div><div class="tools">{tl(TOOLS)}</div></section>
 </main>
 <footer><span>AI Threat Watch · by CyberLabX{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>

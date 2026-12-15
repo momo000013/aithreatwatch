@@ -25,6 +25,8 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
       - run: python build.py
+        env:
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
