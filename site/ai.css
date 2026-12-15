@@ -1,0 +1,16 @@
+/* AI Threat Watch : touches IA sur le gabarit ExploitWatch */
+.ai-hero{position:relative;overflow:hidden;isolation:isolate}
+.neural{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.55;pointer-events:none}
+.neural .ln line{stroke:var(--violet);stroke-width:.8;opacity:.35}
+.neural .nd circle{fill:var(--violet);opacity:.7;animation:nn 6s ease-in-out infinite}
+.neural .nd circle:nth-child(5n){fill:#22d3ee}.neural .nd circle:nth-child(11n){fill:var(--red)}
+@keyframes nn{0%,100%{opacity:.25}50%{opacity:.95}}
+@media (prefers-reduced-motion:reduce){.neural .nd circle{animation:none}}
+.brand svg{color:var(--violet)}
+.ai .list .it[hidden]{display:none}
+.aisearch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.aisearch input{flex:1 1 260px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 12px;font:14px var(--sans)}
+.aisearch .cnt{font:12px var(--mono);color:var(--muted)}
+.promo{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin:24px 0;color:var(--text)}
+.promo:hover{border-color:var(--violet2);text-decoration:none}.promo svg{width:40px;height:40px;color:var(--violet)}.promo p{margin:2px 0 0;color:var(--muted);font-size:14px}
+@media (max-width:700px){.promo{grid-template-columns:1fr}}

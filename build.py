@@ -113,8 +113,15 @@ def build() -> None:
     shutil.copytree(ROOT / "site", OUT)
     posts = load_posts()
     launched = CFG.get("launched") and posts
-    body = ai_page()
-    (OUT / "index.html").write_text(page(f"AI Threat Watch · {CFG['name']}", body, "Live AI security threat intelligence: AI-driven attacks, prompt injection, vulnerable AI tools, deepfakes. Updated every hour.", notes_link=bool(launched)), encoding="utf-8")
+    import render_ai
+    try:   # gabarit commun : dernière version de la feuille de style d'ExploitWatch
+        import urllib.request
+        css = urllib.request.urlopen("https://exploitwatch.net/style.css", timeout=20).read()
+        if len(css) > 5000:
+            (OUT / "ew.css").write_bytes(css)
+    except Exception:  # noqa: BLE001
+        pass
+    (OUT / "index.html").write_text(render_ai.render(ROOT / "data" / "ai.json", CFG), encoding="utf-8")
     (OUT / "notes").mkdir(exist_ok=True)
     for p in posts:
         art = f'<article class="post"><p class="d">{p["date"]} · {" ".join("#" + esc(t) for t in p["tags"])}</p><h1>{esc(p["title"])}</h1>{p["html"]}<p><a href="../index.html#notes">← All notes</a></p></article>'
