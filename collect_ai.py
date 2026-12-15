@@ -108,7 +108,7 @@ def main() -> None:
     out["stories"] = uniq[:400]
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
-    start = (NOW - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000")
+    start = (NOW - dt.timedelta(days=119)).strftime("%Y-%m-%dT%H:%M:%S.000")
     end = NOW.strftime("%Y-%m-%dT%H:%M:%S.000")
     cves = {}
     for kw in AI_PRODUCTS:
@@ -126,7 +126,7 @@ def main() -> None:
         except Exception:  # noqa: BLE001
             pass
         time.sleep(0.8 if key else 6.5)
-    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:120]
+    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:300]
     # EPSS (FIRST) : probabilité d'exploitation dans les 30 jours
     ids = [c["cve"] for c in out["cves"]]
     for i in range(0, len(ids), 80):

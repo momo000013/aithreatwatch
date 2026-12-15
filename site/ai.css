@@ -16,3 +16,4 @@
 @media (max-width:700px){.promo{grid-template-columns:1fr}}
 .aimap{width:100%;height:auto;display:block}.aimap .mk .halo{animation:halo 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes halo{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.6);opacity:0}}
+.ewbtn{display:inline-flex;align-items:center;gap:7px;border-color:color-mix(in srgb,var(--violet) 45%,var(--line))!important}.ewbtn:hover{border-color:var(--violet)!important}
