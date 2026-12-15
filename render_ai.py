@@ -148,8 +148,9 @@ def render(data_path: Path, cfg: dict) -> str:
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2' fill='%23f85149'/%3E%3C/svg%3E">
 </head><body class="ai">
 <header class="top"><div class="brand">{ICON}<div><strong>AI Threat Watch</strong><span>by CyberLabX · AI × cybersecurity</span></div></div>
-<nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#news">Latest</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><a href="https://exploitwatch.net/" class="navbtn">ExploitWatch ↗</a></nav>
+<nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#news">Latest</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><a href="brief.html" class="navbtn">Weekly brief</a><a href="https://exploitwatch.net/" class="navbtn">ExploitWatch ↗</a></nav>
 <button class="sbtn" id="sbtn" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+<button class="sbtn" id="wallbtn" title="Wall mode: full screen, views rotate every 20 s (Esc to exit)"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Wall</span></button>
 <div class="pulse ok"><i></i><span>{len(ok)} sources · {ago(d.get("generated", NOW.isoformat()))}</span></div></header>
 <div class="ticker"><span class="tk-label">LIVE</span><div class="tk-track"><div class="tk-move" style="--tk-dur:{max(40, len(tk) * 7)}s">{tkh}{tkh}</div></div></div>
 <main>
@@ -183,6 +184,11 @@ let m=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const ok=!q||
 document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();apply()}};
 const go=()=>{{document.getElementById('news').scrollIntoView({{behavior:'smooth'}});setTimeout(()=>qi.focus(),400)}};document.getElementById('sbtn').onclick=go;
-addEventListener('keydown',e=>{{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){{e.preventDefault();go()}}}});
+addEventListener('keydown',e=>{{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){{e.preventDefault();go()}}if(e.key==='Escape')wall(false)}});
+let wt=null;function wall(on){{document.body.classList.toggle('wall',on);clearInterval(wt);if(!on){{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{{}});return}}
+try{{document.documentElement.requestFullscreen()}}catch(e){{}}const v=['#overview','#map','#news','#cves'];let i=0;const g=()=>{{document.querySelector(v[i%v.length]).scrollIntoView({{behavior:'smooth'}});i++}};g();wt=setInterval(g,20000);
+setTimeout(()=>location.reload(),1800000)}}
+document.getElementById('wallbtn').onclick=()=>wall(!document.body.classList.contains('wall'));
+document.addEventListener('fullscreenchange',()=>{{if(!document.fullscreenElement&&document.body.classList.contains('wall'))wall(false)}});
 const tt=document.getElementById('totop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{{passive:true}});tt.onclick=()=>scrollTo({{top:0,behavior:'smooth'}});
 </script></body></html>'''
