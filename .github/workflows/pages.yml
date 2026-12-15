@@ -2,6 +2,8 @@ name: CyberLabX
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "37 * * * *"     # toutes les heures, 30 min après ExploitWatch
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +21,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python collect_ai.py
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
       - run: python build.py
       - uses: actions/upload-pages-artifact@v3
         with:

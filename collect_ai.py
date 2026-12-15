@@ -1,0 +1,119 @@
+"""AI Threat Watch : collecte horaire de l'actualité IA × cybersécurité (monde) -> data/ai.json."""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+import feedparser
+import requests
+
+NOW = dt.datetime.now(dt.timezone.utc)
+UA = "Mozilla/5.0 (compatible; CyberLabX-AIWatch/1.0; +https://cyberlabx.ch/)"
+HTTP = requests.Session()
+HTTP.headers["User-Agent"] = UA
+
+AI_RE = re.compile(r"\b(AI|A\.I\.|LLMs?|GenAI|generative AI|ChatGPT|OpenAI|Claude|Anthropic|Gemini|Copilot|DeepSeek|Llama|Mistral|"
+                   r"agentic|AI agents?|prompt injection|jailbreak\w*|deepfakes?|MCP|model context protocol|machine learning|"
+                   r"Hugging ?Face|LangChain|Langflow|Ollama|vLLM|MLflow|ComfyUI|Open WebUI|Flowise|AnythingLLM|n8n|"
+                   r"PyTorch|TensorFlow|Triton|Gradio|Cursor|Windsurf|chatbots?|large language models?)\b")
+NOISE_RE = re.compile(r"\b(raises?|funding|series [a-e]|acquires?|acquisition|webinar|podcast|partners? with)\b", re.I)
+TOPICS = [
+    ("attack", re.compile(r"attack|exploit|abus|hack|breach|campaign|malware|phishing|scam|fraud|deepfake|stolen|steal|weaponi", re.I)),
+    ("vuln", re.compile(r"vulnerab|CVE-|flaw|bug|patch|injection|jailbreak|bypass|RCE|remote code|zero-?day", re.I)),
+    ("policy", re.compile(r"regulat|law|act\b|guidance|framework|standard|ban|govern|NIST|ENISA|NCSC|CISA|EU AI", re.I)),
+]
+EXTRA_FEEDS = [
+    ("InfoQ AI Security", "https://feed.infoq.com/ai-security/articles/"),
+    ("OWASP GenAI Security", "https://genai.owasp.org/feed/"),
+    ("Embrace The Red", "https://embracethered.com/blog/index.xml"),
+    ("Simon Willison · prompt injection", "https://simonwillison.net/tags/prompt-injection.atom"),
+]
+AI_PRODUCTS = ["LangChain", "Langflow", "LlamaIndex", "Ollama", "vLLM", "MLflow", "ComfyUI", "Open WebUI", "Flowise",
+               "AnythingLLM", "Hugging Face", "Model Context Protocol", "MCP server", "Copilot", "ChatGPT", "Gradio", "Triton Inference"]
+
+
+def clean(t: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
+
+
+def topic(title: str) -> str:
+    for name, rx in TOPICS:
+        if rx.search(title):
+            return name
+    return "research"
+
+
+def main() -> None:
+    out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
+    # 1) ExploitWatch : 47 sources pro déjà dédoublonnées
+    try:
+        d = HTTP.get("https://exploitwatch.net/data.json", timeout=60).json()
+        names = d.get("source_names", {})
+        for c in d.get("stories", []):
+            if AI_RE.search(c["title"]) and not NOISE_RE.search(c["title"]):
+                out["stories"].append({"title": c["title"], "link": c["link"], "date": c["last"], "summary": c.get("summary", "")[:260],
+                                       "sources": [names.get(s, s) for s in c["sources"]][:4], "topic": topic(c["title"]),
+                                       "swiss": c.get("swiss", False)})
+        kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
+        exploited = {r["cve"] for r in kev}
+        out["sources"].append({"name": "ExploitWatch (47 professional sources)", "ok": True})
+    except Exception as e:  # noqa: BLE001
+        exploited = set()
+        out["sources"].append({"name": "ExploitWatch", "ok": False, "error": str(e)[:120]})
+    # 2) flux spécialisés IA
+    for name, url in EXTRA_FEEDS:
+        try:
+            f = feedparser.parse(HTTP.get(url, timeout=40).content)
+            n = 0
+            for e in f.entries[:30]:
+                tp = e.get("published_parsed") or e.get("updated_parsed")
+                when = dt.datetime(*tp[:6], tzinfo=dt.timezone.utc) if tp else NOW
+                if NOW - when > dt.timedelta(days=120):
+                    continue
+                out["stories"].append({"title": clean(e.get("title", "")), "link": e.get("link", ""), "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                       "summary": clean(e.get("summary", ""))[:260], "sources": [name], "topic": topic(e.get("title", "")),
+                                       "swiss": False, "specialist": True})
+                n += 1
+            out["sources"].append({"name": name, "ok": True, "items": n})
+        except Exception as e:  # noqa: BLE001
+            out["sources"].append({"name": name, "ok": False, "error": str(e)[:120]})
+    seen, uniq = set(), []
+    for s in sorted(out["stories"], key=lambda s: s["date"], reverse=True):
+        k = re.sub(r"\W+", "", s["title"].lower())[:80]
+        if k and k not in seen:
+            seen.add(k)
+            uniq.append(s)
+    out["stories"] = uniq[:400]
+    # 3) CVE des produits IA (NVD, 30 jours)
+    key = os.environ.get("NVD_API_KEY")
+    start = (NOW - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000")
+    end = NOW.strftime("%Y-%m-%dT%H:%M:%S.000")
+    cves = {}
+    for kw in AI_PRODUCTS:
+        try:
+            r = HTTP.get("https://services.nvd.nist.gov/rest/json/cves/2.0", timeout=60, headers={"apiKey": key} if key else {},
+                         params={"keywordSearch": kw, "pubStartDate": start, "pubEndDate": end, "resultsPerPage": 200})
+            r.raise_for_status()
+            for v in r.json().get("vulnerabilities", []):
+                c = v["cve"]
+                m = c.get("metrics", {})
+                score = next((m[k][0]["cvssData"]["baseScore"] for k in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30") if m.get(k)), None)
+                desc = next((x["value"] for x in c.get("descriptions", []) if x["lang"] == "en"), "")
+                cves[c["id"]] = {"cve": c["id"], "product": kw, "published": c.get("published", "")[:10], "cvss": score,
+                                 "desc": desc[:240], "exploited": c["id"] in exploited}
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.8 if key else 6.5)
+    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:120]
+    Path("data").mkdir(exist_ok=True)
+    Path("data/ai.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs")
+
+
+if __name__ == "__main__":
+    main()

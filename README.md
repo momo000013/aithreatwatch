@@ -1,6 +1,6 @@
 # CyberLabX
 
-Static site for **cyberlabx.ch**: security lab notes, purple team write-ups and projects (including [ExploitWatch](https://exploitwatch.net/)).
+Static site for **cyberlabx.ch**: **AI Threat Watch**, live AI security threat intelligence (AI-driven attacks, prompt injection, vulnerable AI tools, deepfakes), rebuilt every hour by `collect_ai.py`. Companion of [ExploitWatch](https://exploitwatch.net/). Optional secret: `NVD_API_KEY` (faster CVE lookups).
 
 Built by GitHub Actions on every push and published with GitHub Pages. No server, no database.
 
