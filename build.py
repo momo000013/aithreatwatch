@@ -33,7 +33,7 @@ def load_posts() -> list[dict]:
     return sorted(posts, key=lambda x: x["date"], reverse=True)
 
 
-def page(title: str, body: str, desc: str = "") -> str:
+def page(title: str, body: str, desc: str = "", notes_link: bool = True) -> str:
     name = CFG["name"]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc or CFG['tagline'])}">
@@ -41,7 +41,7 @@ def page(title: str, body: str, desc: str = "") -> str:
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f14'/%3E%3Cpath d='M9 22V10h5a4 4 0 010 8H9m8 4l6-12m0 12l-6-12' stroke='%2322d3ee' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css"></head><body>
 <header class="top"><a class="brand" href="/"><span class="logo">C<b>X</b></span>{esc(name)}</a>
-<nav><a href="/#notes">Notes</a><a href="/#projects">Projects</a><a href="/#contact">Contact</a></nav></header>
+<nav>{'<a href="/#notes">Notes</a>' if notes_link else ''}<a href="/#projects">Projects</a><a href="/#contact">Contact</a></nav></header>
 <main>{body}</main>
 <footer>{esc(name)} · <a href="mailto:{esc(CFG['contact'])}">{esc(CFG['contact'])}</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>"""
@@ -64,7 +64,7 @@ def build() -> None:
         body += f'<section id="notes"><h2>Lab notes</h2><div class="notes">{notes}</div></section>'
     body += f'<section id="projects"><h2>Projects</h2><div class="cards">{projects}</div></section>'
     body += f'<section id="contact"><h2>Contact</h2><p><a href="mailto:{esc(CFG["contact"])}">{esc(CFG["contact"])}</a></p></section>'
-    (OUT / "index.html").write_text(page(f"{CFG['name']} · {CFG['tagline']}", body), encoding="utf-8")
+    (OUT / "index.html").write_text(page(f"{CFG['name']} · {CFG['tagline']}", body, notes_link=bool(launched)), encoding="utf-8")
     (OUT / "notes").mkdir(exist_ok=True)
     for p in posts:
         art = f'<article class="post"><p class="d">{p["date"]} · {" ".join("#" + esc(t) for t in p["tags"])}</p><h1>{esc(p["title"])}</h1>{p["html"]}<p><a href="/#notes">← All notes</a></p></article>'
