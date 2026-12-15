@@ -41,6 +41,14 @@ TOOLS = [
     ("Counterfit", "https://github.com/Azure/counterfit", "Microsoft CLI to assess ML model security.", "red"),
     ("Gandalf (Lakera)", "https://gandalf.lakera.ai/", "Prompt-injection training game: learn by breaking an LLM's defences.", "purple"),
     ("Microsoft AI Red Team", "https://learn.microsoft.com/en-us/security/ai-red-team/", "How Microsoft red-teams AI: methods, lessons and resources.", "purple"),
+    ("Agentic Radar", "https://github.com/splx-ai/agentic-radar", "Maps the tools, agents and data flows of agentic apps and flags risky ones.", "blue"),
+    ("ps-fuzz (Prompt Fuzzer)", "https://github.com/prompt-security/ps-fuzz", "Fuzzes your system prompt against dozens of injection and jailbreak attacks.", "red"),
+    ("Vigil", "https://github.com/deadbits/vigil-llm", "Detects prompt injection and jailbreak attempts in LLM inputs.", "blue"),
+    ("Microsoft Presidio", "https://github.com/microsoft/presidio", "Finds and masks personal data before it reaches an LLM.", "blue"),
+    ("HarmBench", "https://github.com/centerforaisafety/HarmBench", "Standard benchmark to evaluate automated red-teaming and model refusals.", "purple"),
+    ("MITRE ATLAS Arsenal", "https://github.com/mitre-atlas/arsenal", "CALDERA plugin that emulates ATLAS attacks on AI systems.", "red"),
+    ("Damn Vulnerable LLM Agent", "https://github.com/WithSecureLabs/damn-vulnerable-llm-agent", "Deliberately vulnerable agent to practise prompt-injection attacks (WithSecure).", "red"),
+    ("AI Goat", "https://github.com/orcasecurity-research/AIGoat", "Vulnerable AI infrastructure lab mapped to the OWASP ML Top 10.", "red"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
 ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
@@ -98,7 +106,7 @@ def world_map(stories: list, countries: dict) -> str:
             lb.append(f'<text x="{x + r + .8:.1f}" y="{y + .9:.1f}" font-size="2.6" font-weight="600" font-family="JetBrains Mono,monospace" fill="currentColor" stroke="var(--bg,#0a0d12)" stroke-width=".8" paint-order="stroke">{esc(c["name"])} · {n}</text>')
     legend = "".join(f'<div class="hbar"><span class="n">{esc(countries.get(cc, {}).get("name", cc))}</span><span class="t"><i style="width:{n / max(1, top[0][1]) * 100:.0f}%"></i></span><span class="c">{n}</span></div>' for cc, n in top[:10]) if top else '<div class="empty">No data</div>'
     return f'''<div class="grid-2 wide-left"><div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}" style="width:100%;height:auto;display:block;color:var(--text)"><g class="land" fill="currentColor" fill-opacity=".22">{dots}</g>{"".join(mk)}<g class="lbl">{"".join(lb)}</g></svg>
-<p class="src">Countries named in AI security stories over the last 30 days (attacks, victims, takedowns, regulation). Circle size = number of stories.</p></div>
+<p class="src">Countries named in AI-related attacks and vulnerability stories over the last 30 days (victims, attackers, affected services). Circle size = number of stories.</p></div>
 <div class="card"><h3>Most cited countries · 30 days</h3>{legend}</div></div>'''
 
 
@@ -113,7 +121,7 @@ def render(data_path: Path, cfg: dict) -> str:
     expl, crit = [c for c in cv if c["exploited"]], [c for c in cv if (c["cvss"] or 0) >= 9]
     attacks = [s for s in st if s["topic"] == "attack"]
     ok = [x for x in d["sources"] if x.get("ok")]
-    mapsec = world_map([s for s in st if age(s) < 30], d.get("countries", {}))
+    mapsec = world_map([s for s in st if age(s) < 30 and s["topic"] in ("attack", "vuln")], d.get("countries", {}))
 
     def kpi(label, value, sub, color):
         return f'<div class="kpi" style="--c:{color}"><div class="l">{label}</div><div class="v">{value}</div><div class="s">{sub}</div></div>'
@@ -166,7 +174,7 @@ def render(data_path: Path, cfg: dict) -> str:
 </div><aside class="now"><h3><span class="livedot"></span> Right now</h3>{"".join(now_rows)}</aside></div>
 <div class="kpis">{kpi("AI security stories · 7d", len(week), "worldwide, de-duplicated", "var(--violet)")}{kpi("CVEs in AI tools · 30d", len(cv), "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi("Critical · CVSS ≥ 9", len(crit), "in AI tools, 30 days", "var(--red)")}{kpi("Exploited in the wild", len(expl), "AI-tool CVEs in CISA KEV", "var(--red)")}{kpi("AI-driven attacks · 7d", len([s for s in week if s["topic"] == "attack"]), "reported by the press", "var(--teal)")}</div>
 </section>
-<section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Worldwide view of AI-related attacks, victims and actions, from the stories of the last 30 days.</p></div>{mapsec}</section>
+<section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Worldwide view of AI-related attacks and exploited AI flaws over the last 30 days. Policy and research stories are not counted.</p></div>{mapsec}</section>
 <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
