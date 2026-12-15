@@ -124,7 +124,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p>The references to secure AI systems and assess AI risk.</p></div><div class="tools">{tl(GUIDES)}</div></section>
 <section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Open-source tools to red-team and scan LLM apps and models. Authorised testing only.</p></div><div class="tools">{tl(TOOLS)}</div></section>
 </main>
-<footer><span>AI Threat Watch · by CyberLabX · <a href="mailto:{esc(cfg["contact"])}">{esc(cfg["contact"])}</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
+<footer><span>AI Threat Watch · by CyberLabX{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>
 <script>
 let T='all',Q='';

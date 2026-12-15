@@ -3,7 +3,7 @@ name: CyberLabX
 tagline: AI Threat Watch - live AI security threat intelligence
 url: https://cyberlabx.ch/            # adresse finale (domaine à brancher, voir README)
 author: CyberLabX
-contact: contact@exploitwatch.net     # à remplacer par une adresse @cyberlabx.ch si créée
+contact: ""                            # à remplir quand contact@cyberlabx.ch existera
 launched: false                       # false = page « bientôt » ; true = blog complet
 projects:
   - name: ExploitWatch
