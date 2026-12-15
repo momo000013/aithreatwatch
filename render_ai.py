@@ -49,6 +49,16 @@ TOOLS = [
     ("MITRE ATLAS Arsenal", "https://github.com/mitre-atlas/arsenal", "CALDERA plugin that emulates ATLAS attacks on AI systems.", "red"),
     ("Damn Vulnerable LLM Agent", "https://github.com/WithSecureLabs/damn-vulnerable-llm-agent", "Deliberately vulnerable agent to practise prompt-injection attacks (WithSecure).", "red"),
     ("AI Goat", "https://github.com/orcasecurity-research/AIGoat", "Vulnerable AI infrastructure lab mapped to the OWASP ML Top 10.", "red"),
+    ("DeepTeam", "https://github.com/confident-ai/deepteam", "Open-source red-teaming framework covering 40+ LLM vulnerabilities and attack methods.", "red"),
+    ("LLMFuzzer", "https://github.com/mnns/LLMFuzzer", "Fuzzing framework for LLM APIs and integrations.", "red"),
+    ("Rebuff", "https://github.com/protectai/rebuff", "Self-hardening prompt-injection detector (heuristics, LLM check, canary tokens).", "blue"),
+    ("Fickling", "https://github.com/trailofbits/fickling", "Trail of Bits tool to decompile and audit Python pickle files used for models.", "blue"),
+    ("Picklescan", "https://github.com/mmaitre314/picklescan", "Scans pickle model files (Hugging Face, PyTorch) for dangerous imports.", "blue"),
+    ("Azure AI Content Safety · Prompt Shields", "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection", "Microsoft service that detects direct and indirect prompt injection.", "blue"),
+    ("Google Model Armor", "https://cloud.google.com/security-command-center/docs/model-armor-overview", "Google Cloud filter for prompts and responses: injection, data leaks, harmful content.", "blue"),
+    ("Amazon Bedrock Guardrails", "https://aws.amazon.com/bedrock/guardrails/", "AWS guardrails for prompt attacks, sensitive data and denied topics.", "blue"),
+    ("PortSwigger · LLM attacks labs", "https://portswigger.net/web-security/llm-attacks", "Free hands-on labs on attacking LLM-integrated web apps.", "purple"),
+    ("Crucible (Dreadnode)", "https://crucible.dreadnode.io/", "AI hacking challenges: prompt injection, model evasion, data extraction.", "purple"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
 ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
@@ -146,7 +156,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st[:800])
     rows = "".join(f'''<tr class="{'hl' if c["exploited"] else ''}" data-d="{c["published"]}" data-x="{1 if c["exploited"] else 0}" data-c="{c["cvss"] or 0}"><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}" target="_blank" rel="noopener">{c["cve"]}</a>{' <span class="tag zd">exploited</span>' if c["exploited"] else ''}</td>
 <td><b>{esc(c["product"])}</b><div class="desc">{esc(c["desc"])}</div></td><td class="num"><span class="sev {'c' if (c["cvss"] or 0) >= 9 else 'h' if (c["cvss"] or 0) >= 7 else 'm'}">{c["cvss"] if c["cvss"] is not None else "–"}</span></td><td class="num">{(str(round(c["epss"] * 100, 1)) + " %") if c.get("epss") is not None else "–"}</td><td class="num">{c["published"]}</td></tr>''' for c in cv[:600])
-    tl = lambda L: "".join(f'<a class="tl" href="{esc(u)}" target="_blank" rel="noopener"><b>{esc(n)} ↗</b><p>{esc(t)}</p><div class="tg"><span class="{k}">{k}</span></div></a>' for n, u, t, k in L)
+    tl = lambda L: "".join(f'<a class="tl" data-team="{k}" href="{esc(u)}" target="_blank" rel="noopener"><b>{esc(n)} ↗</b><p>{esc(t)}</p><div class="tg"><span class="{k}">{k}</span></div></a>' for n, u, t, k in L)
 
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Threat Watch · live AI security threat intelligence</title>
@@ -185,7 +195,9 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="card table-wrap"><table id="aicves"><thead><tr><th>CVE</th><th>Product · description</th><th class="num">CVSS</th><th class="num">EPSS</th><th class="num">Published</th></tr></thead><tbody>{rows or '<tr><td colspan="5"><div class="empty">No CVE yet.</div></td></tr>'}</tbody></table></div></section>
 <a class="promo" href="https://exploitwatch.net/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M16 16 L27.5 9 A13.5 13.5 0 0 0 16 2.5z" fill="currentColor" opacity=".35"/><circle cx="22.5" cy="11" r="2" fill="var(--red)"/></svg><div><b>ExploitWatch · all cyber threats, Switzerland &amp; worldwide</b><p>Exploited vulnerabilities, zero-days, Patch Tuesday, ransomware, data breaches, phishing and live attack map, updated every hour.</p></div><span class="btn">Open ExploitWatch →</span></a>
 <section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p>The references to secure AI systems, assess AI risk and follow regulation (OWASP, MITRE, NIST, ISO, EU, CISA, NCSC).</p></div><div class="tools">{tl(GUIDES)}</div></section>
-<section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Open-source tools to red-team, scan and protect LLM apps, agents and models. Red = offensive testing, blue = protection. Authorised testing only.</p></div><div class="tools">{tl(TOOLS)}</div></section>
+<section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Tools to attack, test and protect LLM apps, agents and models, by team: blue = protection, purple = testing and training, red = offensive testing. Authorised testing only.</p></div>
+<div class="seg" id="teamseg" style="margin-bottom:14px"><button data-v="all" class="on">All teams · {len(TOOLS)}</button><button data-v="blue">Blue · protect · {sum(1 for x in TOOLS if x[3] == "blue")}</button><button data-v="purple">Purple · test &amp; learn · {sum(1 for x in TOOLS if x[3] == "purple")}</button><button data-v="red">Red · attack · {sum(1 for x in TOOLS if x[3] == "red")}</button></div>
+<div class="tools" id="aitools">{tl(TOOLS)}</div></section>
 </main>
 <footer><span>AI Threat Watch · by CyberLabX · Sister site: <a href="https://exploitwatch.net/">ExploitWatch</a>{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>
@@ -197,7 +209,9 @@ let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')?P+' days':P+'d');
 document.getElementById('aicnt').textContent=q?`${{n}} stories · ${{m}} CVEs`:''}}
-document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;apply()}});
+document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#aitools .tl').forEach(t=>t.hidden=b.dataset.v!=='all'&&t.dataset.team!==b.dataset.v)}});
+document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#aitools .tl').forEach(t=>t.hidden=b.dataset.v!=='all'&&t.dataset.team!==b.dataset.v)}});
+document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;apply()}});
 apply();
 document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();apply()}};
