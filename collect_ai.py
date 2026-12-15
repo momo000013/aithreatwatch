@@ -83,6 +83,22 @@ def main() -> None:
             out["sources"].append({"name": name, "ok": True, "items": n})
         except Exception as e:  # noqa: BLE001
             out["sources"].append({"name": name, "ok": False, "error": str(e)[:120]})
+    # pays cités (titre + résumé) pour tous les sujets, y compris les sources spécialisées
+    C = out.get("countries", {})
+    alias = {"U.S.": "US", "US": "US", "USA": "US", "American": "US", "FBI": "US", "CISA": "US", "Chinese": "CN", "Russian": "RU",
+             "Russia": "RU", "North Korea": "KP", "North Korean": "KP", "Iranian": "IR", "Israeli": "IL", "Ukrainian": "UA",
+             "British": "GB", "UK": "GB", "NCSC UK": "GB", "German": "DE", "French": "FR", "Italian": "IT", "Spanish": "ES",
+             "Dutch": "NL", "Japanese": "JP", "Korean": "KR", "South Korea": "KR", "Indian": "IN", "Australian": "AU",
+             "Canadian": "CA", "Brazilian": "BR", "Swiss": "CH", "Taiwanese": "TW", "Singapore": "SG", "European": "EU"}
+    names = {v["name"]: cc for cc, v in C.items()}
+    names.update({k: v for k, v in alias.items() if v in C})
+    if names:
+        crx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
+        for s in out["stories"]:
+            found = set(s.get("cc") or []) | {names[m] for m in crx.findall(f"{s['title']} {s.get('summary', '')}")}
+            if s.get("swiss"):
+                found.add("CH")
+            s["cc"] = sorted(found)
     seen, uniq = set(), []
     for s in sorted(out["stories"], key=lambda s: s["date"], reverse=True):
         k = re.sub(r"\W+", "", s["title"].lower())[:80]
