@@ -14,7 +14,5 @@
 .promo{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin:24px 0;color:var(--text)}
 .promo:hover{border-color:var(--violet2);text-decoration:none}.promo svg{width:40px;height:40px;color:var(--violet)}.promo p{margin:2px 0 0;color:var(--muted);font-size:14px}
 @media (max-width:700px){.promo{grid-template-columns:1fr}}
-.aimap{width:100%;height:auto;display:block}.aimap .land rect{fill:color-mix(in srgb,var(--text) 22%,transparent)}
-.aimap .mk circle{fill:var(--red)}.aimap .mk .halo{fill:var(--red);opacity:.18;animation:halo 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.aimap{width:100%;height:auto;display:block}.aimap .mk .halo{animation:halo 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes halo{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.6);opacity:0}}
-.aimap .lbl text{font:600 2.6px var(--mono);fill:var(--text);paint-order:stroke;stroke:var(--bg);stroke-width:.8px}

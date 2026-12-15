@@ -93,13 +93,16 @@ def world_map(stories: list, countries: dict) -> str:
             continue
         x, y = proj(c["lat"], c["lon"])
         r = 0.9 + min(n, 30) ** .5 * 0.55
-        mk.append(f'<g class="mk"><circle class="halo" cx="{x:.1f}" cy="{y:.1f}" r="{r * 2:.1f}"/><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"><title>{esc(c["name"])}: {n} AI security stories</title></circle></g>')
+        mk.append(f'<g class="mk"><circle class="halo" fill="#f85149" fill-opacity=".18" cx="{x:.1f}" cy="{y:.1f}" r="{r * 2:.1f}"/><circle fill="#f85149" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"><title>{esc(c["name"])}: {n} AI security stories</title></circle></g>')
         if i < 8:
-            lb.append(f'<text x="{x + r + .8:.1f}" y="{y + .9:.1f}">{esc(c["name"])} · {n}</text>')
+            lb.append(f'<text x="{x + r + .8:.1f}" y="{y + .9:.1f}" font-size="2.6" font-weight="600" font-family="JetBrains Mono,monospace" fill="currentColor" stroke="var(--bg,#0a0d12)" stroke-width=".8" paint-order="stroke">{esc(c["name"])} · {n}</text>')
     legend = "".join(f'<div class="hbar"><span class="n">{esc(countries.get(cc, {}).get("name", cc))}</span><span class="t"><i style="width:{n / max(1, top[0][1]) * 100:.0f}%"></i></span><span class="c">{n}</span></div>' for cc, n in top[:10]) if top else '<div class="empty">No data</div>'
-    return f'''<div class="grid-2 wide-left"><div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}"><g class="land">{dots}</g>{"".join(mk)}<g class="lbl">{"".join(lb)}</g></svg>
+    return f'''<div class="grid-2 wide-left"><div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}" style="width:100%;height:auto;display:block;color:var(--text)"><g class="land" fill="currentColor" fill-opacity=".22">{dots}</g>{"".join(mk)}<g class="lbl">{"".join(lb)}</g></svg>
 <p class="src">Countries named in AI security stories over the last 30 days (attacks, victims, takedowns, regulation). Circle size = number of stories.</p></div>
 <div class="card"><h3>Most cited countries · 30 days</h3>{legend}</div></div>'''
+
+
+VER = NOW.strftime("%Y%m%d%H%M")
 
 
 def render(data_path: Path, cfg: dict) -> str:
@@ -144,7 +147,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <link rel="alternate" type="application/rss+xml" title="AI Threat Watch" href="feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ew.css"><link rel="stylesheet" href="ai.css">
+<link rel="stylesheet" href="ew.css?v={VER}"><link rel="stylesheet" href="ai.css?v={VER}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2' fill='%23f85149'/%3E%3C/svg%3E">
 </head><body class="ai">
 <header class="top"><div class="brand">{ICON}<div><strong>AI Threat Watch</strong><span>by CyberLabX · AI × cybersecurity</span></div></div>
