@@ -74,7 +74,7 @@ def main() -> None:
             for e in f.entries[:30]:
                 tp = e.get("published_parsed") or e.get("updated_parsed")
                 when = dt.datetime(*tp[:6], tzinfo=dt.timezone.utc) if tp else NOW
-                if NOW - when > dt.timedelta(days=120):
+                if NOW - when > dt.timedelta(days=365):
                     continue
                 out["stories"].append({"title": clean(e.get("title", "")), "link": e.get("link", ""), "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
                                        "summary": clean(e.get("summary", ""))[:260], "sources": [name], "topic": topic(e.get("title", "")),
@@ -105,28 +105,30 @@ def main() -> None:
         if k and k not in seen:
             seen.add(k)
             uniq.append(s)
-    out["stories"] = uniq[:400]
+    out["stories"] = uniq[:800]
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
-    start = (NOW - dt.timedelta(days=119)).strftime("%Y-%m-%dT%H:%M:%S.000")
-    end = NOW.strftime("%Y-%m-%dT%H:%M:%S.000")
     cves = {}
+    # NVD limite une recherche à 120 jours : 3 fenêtres pour couvrir l'année
+    windows = [(NOW - dt.timedelta(days=120 * (k + 1)), NOW - dt.timedelta(days=120 * k)) for k in range(3)]
     for kw in AI_PRODUCTS:
-        try:
-            r = HTTP.get("https://services.nvd.nist.gov/rest/json/cves/2.0", timeout=60, headers={"apiKey": key} if key else {},
-                         params={"keywordSearch": kw, "pubStartDate": start, "pubEndDate": end, "resultsPerPage": 200})
-            r.raise_for_status()
-            for v in r.json().get("vulnerabilities", []):
-                c = v["cve"]
-                m = c.get("metrics", {})
-                score = next((m[k][0]["cvssData"]["baseScore"] for k in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30") if m.get(k)), None)
-                desc = next((x["value"] for x in c.get("descriptions", []) if x["lang"] == "en"), "")
-                cves[c["id"]] = {"cve": c["id"], "product": kw, "published": c.get("published", "")[:10], "cvss": score,
-                                 "desc": desc[:240], "exploited": c["id"] in exploited}
-        except Exception:  # noqa: BLE001
-            pass
-        time.sleep(0.8 if key else 6.5)
-    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:300]
+        for a, b in windows:
+            try:
+                r = HTTP.get("https://services.nvd.nist.gov/rest/json/cves/2.0", timeout=60, headers={"apiKey": key} if key else {},
+                             params={"keywordSearch": kw, "pubStartDate": a.strftime("%Y-%m-%dT%H:%M:%S.000"),
+                                     "pubEndDate": b.strftime("%Y-%m-%dT%H:%M:%S.000"), "resultsPerPage": 300})
+                r.raise_for_status()
+                for v in r.json().get("vulnerabilities", []):
+                    c = v["cve"]
+                    m = c.get("metrics", {})
+                    score = next((m[k][0]["cvssData"]["baseScore"] for k in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30") if m.get(k)), None)
+                    desc = next((x["value"] for x in c.get("descriptions", []) if x["lang"] == "en"), "")
+                    cves[c["id"]] = {"cve": c["id"], "product": kw, "published": c.get("published", "")[:10], "cvss": score,
+                                     "desc": desc[:240], "exploited": c["id"] in exploited}
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.8 if key else 6.5)
+    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:600]
     # EPSS (FIRST) : probabilité d'exploitation dans les 30 jours
     ids = [c["cve"] for c in out["cves"]]
     for i in range(0, len(ids), 80):
