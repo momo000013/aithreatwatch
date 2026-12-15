@@ -21,7 +21,7 @@ AI_RE = re.compile(r"\b(AI|A\.I\.|LLMs?|GenAI|generative AI|ChatGPT|OpenAI|Claud
                    r"agentic|AI agents?|prompt injection|jailbreak\w*|deepfakes?|MCP|model context protocol|machine learning|"
                    r"Hugging ?Face|LangChain|Langflow|Ollama|vLLM|MLflow|ComfyUI|Open WebUI|Flowise|AnythingLLM|n8n|"
                    r"PyTorch|TensorFlow|Triton|Gradio|Cursor|Windsurf|chatbots?|large language models?)\b")
-NOISE_RE = re.compile(r"\b(raises?|funding|series [a-e]|acquires?|acquisition|webinar|podcast|partners? with)\b", re.I)
+NOISE_RE = re.compile(r"\b(raises?|funding|series [a-e]|acquires?|acquisition|webinar|podcast|partners? with|deal|brings|expands?|launch(es)?|unveils?|announces?|earnings|revenue|IPO)\b", re.I)
 TOPICS = [
     ("attack", re.compile(r"attack|exploit|abus|hack|breach|campaign|malware|phishing|scam|fraud|deepfake|stolen|steal|weaponi", re.I)),
     ("vuln", re.compile(r"vulnerab|CVE-|flaw|bug|patch|injection|jailbreak|bypass|RCE|remote code|zero-?day", re.I)),
