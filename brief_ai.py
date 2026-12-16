@@ -104,7 +104,7 @@ def archive_brief(page: str, root, out, now, title: str) -> None:
 <title>Past briefs · {title}</title><meta name="description" content="Archive of the {title} weekly briefs.">
 <style>body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px}}
 a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}li{{margin:8px 0}}.b{{font:12px monospace;text-transform:uppercase;letter-spacing:.08em}}</style></head><body>
-<p><a class="b" href="../">← Dashboard</a> · <a class="b" href="../brief.html">This week</a></p><h1>Past briefs · {title}</h1>
+<p><a class="b" href="../">← Dashboard</a> · <a class="b" href="../brief.html">This week</a> · <a class="b" href="../retro/">Monthly retrospectives since 2023</a></p><h1>Past briefs · {title}</h1>
 <ul>{items or '<li>No archived brief yet.</li>'}</ul></body></html>""", encoding="utf-8")
 
 

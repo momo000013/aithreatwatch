@@ -1,0 +1,31 @@
+name: Monthly retrospectives
+on:
+  push:
+    branches: [main]
+    paths: [retro_ai.py, .github/workflows/retro.yml]
+  schedule:
+    - cron: "47 3 1 * *"   # le 1er de chaque mois : ajoute le mois qui vient de se terminer
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: retro, cancel-in-progress: false }
+jobs:
+  retro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python retro_ai.py
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - name: Commit
+        run: |
+          git config user.name "CyberLabX bot"
+          git config user.email "contact@cyberlabx.ch"
+          git add site/retro
+          git diff --cached --quiet && exit 0
+          git commit -m "Monthly retrospectives"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          exit 1
