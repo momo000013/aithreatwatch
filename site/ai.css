@@ -18,3 +18,4 @@
 @keyframes halo{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.6);opacity:0}}
 .ewbtn{display:inline-flex;align-items:center;gap:7px;border-color:color-mix(in srgb,var(--violet) 45%,var(--line))!important}.ewbtn:hover{border-color:var(--violet)!important}
 .tools .tl[hidden]{display:none}
+footer .srcnote{flex-basis:100%;margin:0 0 8px;font-size:12px;color:var(--muted)}
