@@ -171,10 +171,19 @@ def main() -> None:
         out["sources"].append({"name": "AI Incident Database", "ok": False, "error": str(e)[:120]})
     try:
         import yaml
-        atl = yaml.safe_load(HTTP.get("https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS-latest.yaml", timeout=60).text)
-        cs = atl.get("case-studies") or atl.get("case_studies") or []
-        out["atlas"] = sorted(({"id": c.get("id"), "name": c.get("name"), "date": str(c.get("incident-date") or "")[:10],
-                                "type": c.get("case-study-type") or c.get("type") or "", "summary": clean(str(c.get("summary") or ""))[:300]}
+        import posixpath
+        base, path = "https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/", "dist/ATLAS-latest.yaml"
+        for _ in range(4):  # les fichiers « latest » sont des liens symboliques en texte
+            txt = HTTP.get(base + path, timeout=60).text
+            if len(txt) < 200 and txt.strip().endswith((".yaml", ".yml")):
+                path = posixpath.normpath(posixpath.join(posixpath.dirname(path), txt.strip()))
+                continue
+            break
+        cs = yaml.safe_load(txt).get("case-studies") or {}
+        cs = list(cs.values()) if isinstance(cs, dict) else cs
+        out["atlas"] = sorted(({"id": c.get("id"), "name": c.get("name"), "date": str(c.get("start-date") or c.get("incident-date") or c.get("created-date") or "")[:10],
+                                "type": c.get("type") or "", "target": c.get("target") or "", "reporter": c.get("reporter") or "",
+                                "summary": clean(str(c.get("description") or c.get("summary") or ""))[:300]}
                                for c in cs if c.get("id")), key=lambda c: c["date"], reverse=True)
         out["sources"].append({"name": "MITRE ATLAS", "ok": True})
     except Exception as e:  # noqa: BLE001
