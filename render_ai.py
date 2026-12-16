@@ -104,16 +104,8 @@ def world_map(stories: list, countries: dict) -> str:
     W = max(x for x, _ in m["dots"]) + 2
     H = max(y for _, y in m["dots"]) + 2
     proj = lambda lat, lon: ((lon - m["lon0"]) * m["kx"] / m["step"], (m["lat1"] - lat) / m["step"])
-    seen = sorted({cc for s in stories for cc in (s.get("cc") or []) if countries.get(cc)})
-    dots = "".join(f'<rect x="{x - .35}" y="{y - .35}" width=".7" height=".7"/>' for x, y in m["dots"])
-    mk = []
-    for cc in seen:
-        c = countries[cc]
-        x, y = proj(c["lat"], c["lon"])
-        mk.append(f'<g class="mk" data-cc="{cc}" data-n="{esc(c["name"])}" data-x="{x:.1f}" data-y="{y:.1f}" style="cursor:pointer;display:none"><circle class="halo" fill="#f85149" fill-opacity=".16" pointer-events="none" cx="{x:.1f}" cy="{y:.1f}" r="2"/><circle class="dot" fill="#f85149" cx="{x:.1f}" cy="{y:.1f}" r="1"><title>{esc(c["name"])}</title></circle>'
-                  f'<text class="lb" pointer-events="none" x="{x:.1f}" y="{y:.1f}" font-size="2.9" font-weight="600" font-family="JetBrains Mono,monospace" fill="currentColor" stroke="var(--bg,#0a0d12)" stroke-width="1" paint-order="stroke" style="display:none"></text></g>')
-    return f'''<div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}" style="width:100%;height:auto;display:block;color:var(--text)"><g class="land" fill="currentColor" fill-opacity=".28">{dots}</g>{"".join(mk)}</svg>
-<p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Circle size = number of stories. <b>Click a country</b> to see its stories.</p></div>
+    return '''<div class="card"><div id="aiworld" class="aiworld"><div class="empty">Loading map…</div></div>
+<p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Darker = more stories. <b>Click a country</b> to see its stories. Map: Natural Earth.</p></div>
 <div class="card" style="margin-top:16px"><h3>Most cited countries · <span class="pp">7 days</span></h3><div id="cleg" class="cleg"></div></div>'''
 
 
@@ -211,12 +203,12 @@ document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document
 document.getElementById('tmore').onclick=()=>{{TL+=12;tools()}};tools();
 document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;apply()}});
 function setCC(cc,name){{CC=cc;const ch=document.getElementById('cchip');if(cc){{ch.hidden=false;ch.innerHTML=`Country: <b>${{name}}</b> <button aria-label="Clear country filter">✕ clear</button>`;ch.querySelector('button').onclick=()=>setCC('');document.getElementById('news').scrollIntoView({{behavior:'smooth'}})}}else ch.hidden=true;apply()}}
+let WM=null;const DN=(()=>{{try{{return new Intl.DisplayNames(['en'],{{type:'region'}})}}catch(e){{return null}}}})();const cname=c=>(DN&&DN.of(c))||c;
+fetch('world.json').then(r=>r.json()).then(j=>{{WM=j;const el=document.getElementById('aiworld');el.innerHTML=`<svg viewBox="0 0 ${{j.W}} ${{j.H}}" role="img" aria-label="AI security stories by country">${{Object.entries(j.countries).map(([c,d])=>`<path class="wc" data-cc="${{c}}" d="${{d}}"><title></title></path>`).join('')}}</svg>`;el.querySelectorAll('.wc').forEach(p=>p.onclick=()=>{{if(p.dataset.n>0)setCC(p.dataset.cc,cname(p.dataset.cc))}});mapUpd()}}).catch(()=>{{}});
 function mapUpd(){{const cnt={{}};document.querySelectorAll('#ailist .it').forEach(i=>{{if(!inP(i.dataset.d)||!i.dataset.cc)return;new Set(i.dataset.cc.split(',')).forEach(c=>cnt[c]=(cnt[c]||0)+1)}});
-const mks=[...document.querySelectorAll('.aimap .mk')];const top=mks.map(g=>[g,cnt[g.dataset.cc]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
-mks.forEach(g=>g.style.display='none');const placed=[];top.forEach(([g,n],k)=>{{g.style.display='';const r=.7+Math.sqrt(Math.min(n,60))*.32;g.querySelector('.dot').setAttribute('r',r);g.querySelector('.halo').setAttribute('r',r*2);g.querySelector('title').textContent=g.dataset.n+': '+n+' stories';
-const t=g.querySelector('.lb');const lx=+g.dataset.x+r+.8,ly=+g.dataset.y+1;const clash=placed.some(([px,py])=>Math.abs(px-lx)<22&&Math.abs(py-ly)<4.5);const show=k<8&&!clash;if(show)placed.push([lx,ly]);t.style.display=show?'':'none';t.setAttribute('x',lx);t.setAttribute('y',ly);t.textContent=g.dataset.n+' · '+n;g.classList.toggle('sel',g.dataset.cc===CC);g.onclick=()=>setCC(g.dataset.cc,g.dataset.n)}});
-const mx=top.length?top[0][1]:1;const L=document.getElementById('cleg');if(L)L.innerHTML=top.length?top.slice(0,12).map(([g,n])=>`<a class="hbar${{g.dataset.cc===CC?' on':''}}" href="#news" data-cc="${{g.dataset.cc}}" data-n="${{g.dataset.n}}"><span class="n">${{g.dataset.n}}</span><span class="t"><i style="width:${{n/mx*100}}%"></i></span><span class="c">${{n}}</span></a>`).join(''):'<div class="empty">No country named in this period</div>';
-if(L)L.querySelectorAll('a').forEach(a=>a.onclick=e=>{{e.preventDefault();setCC(a.dataset.cc,a.dataset.n)}})}}
+const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
+document.querySelectorAll('#aiworld .wc').forEach(p=>{{const n=cnt[p.dataset.cc]||0;p.dataset.n=n;p.style.fill=n?`rgba(167,139,250,${{(.25+.75*Math.sqrt(n/mx)).toFixed(2)}})`:'';p.classList.toggle('on',n>0);p.classList.toggle('sel',p.dataset.cc===CC);p.querySelector('title').textContent=cname(p.dataset.cc)+(n?` · ${{n}} stor${{n>1?'ies':'y'}}`:' · no story')}});
+const L=document.getElementById('cleg');if(L){{L.innerHTML=top.length?top.slice(0,12).map(([c,n])=>`<a class="hbar${{c===CC?' on':''}}" href="#news" data-cc="${{c}}"><span class="n">${{cname(c)}}</span><span class="t"><i style="width:${{n/mx*100}}%"></i></span><span class="c">${{n}}</span></a>`).join(''):'<div class="empty">No country named in this period</div>';L.querySelectorAll('a').forEach(a=>a.onclick=e=>{{e.preventDefault();setCC(a.dataset.cc,cname(a.dataset.cc))}})}}}}
 apply();
 document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();apply()}};
