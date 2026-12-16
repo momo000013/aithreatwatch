@@ -104,26 +104,17 @@ def world_map(stories: list, countries: dict) -> str:
     W = max(x for x, _ in m["dots"]) + 2
     H = max(y for _, y in m["dots"]) + 2
     proj = lambda lat, lon: ((lon - m["lon0"]) * m["kx"] / m["step"], (m["lat1"] - lat) / m["step"])
-    cnt: dict = {}
-    for s in stories:
-        for cc in set(s.get("cc") or []):
-            cnt[cc] = cnt.get(cc, 0) + 1
+    seen = sorted({cc for s in stories for cc in (s.get("cc") or []) if countries.get(cc)})
     dots = "".join(f'<rect x="{x - .35}" y="{y - .35}" width=".7" height=".7"/>' for x, y in m["dots"])
-    mk, lb = [], []
-    top = sorted(cnt.items(), key=lambda kv: -kv[1])
-    for i, (cc, n) in enumerate(top[:25]):
-        c = countries.get(cc)
-        if not c:
-            continue
+    mk = []
+    for cc in seen:
+        c = countries[cc]
         x, y = proj(c["lat"], c["lon"])
-        r = 0.9 + min(n, 30) ** .5 * 0.55
-        mk.append(f'<g class="mk"><circle class="halo" fill="#f85149" fill-opacity=".18" cx="{x:.1f}" cy="{y:.1f}" r="{r * 2:.1f}"/><circle fill="#f85149" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"><title>{esc(c["name"])}: {n} AI security stories</title></circle></g>')
-        if i < 8:
-            lb.append(f'<text x="{x + r + .8:.1f}" y="{y + .9:.1f}" font-size="2.6" font-weight="600" font-family="JetBrains Mono,monospace" fill="currentColor" stroke="var(--bg,#0a0d12)" stroke-width=".8" paint-order="stroke">{esc(c["name"])} · {n}</text>')
-    legend = "".join(f'<div class="hbar"><span class="n">{esc(countries.get(cc, {}).get("name", cc))}</span><span class="t"><i style="width:{n / max(1, top[0][1]) * 100:.0f}%"></i></span><span class="c">{n}</span></div>' for cc, n in top[:10]) if top else '<div class="empty">No data</div>'
-    return f'''<div class="grid-2 wide-left"><div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}" style="width:100%;height:auto;display:block;color:var(--text)"><g class="land" fill="currentColor" fill-opacity=".22">{dots}</g>{"".join(mk)}<g class="lbl">{"".join(lb)}</g></svg>
-<p class="src">Countries named in AI-related attacks and vulnerability stories over the last 30 days (victims, attackers, affected services). Circle size = number of stories.</p></div>
-<div class="card"><h3>Most cited countries · 30 days</h3>{legend}</div></div>'''
+        mk.append(f'<g class="mk" data-cc="{cc}" data-n="{esc(c["name"])}" data-x="{x:.1f}" data-y="{y:.1f}" style="cursor:pointer;display:none"><circle class="halo" fill="#f85149" fill-opacity=".16" pointer-events="none" cx="{x:.1f}" cy="{y:.1f}" r="2"/><circle class="dot" fill="#f85149" cx="{x:.1f}" cy="{y:.1f}" r="1"><title>{esc(c["name"])}</title></circle>'
+                  f'<text class="lb" pointer-events="none" x="{x:.1f}" y="{y:.1f}" font-size="2.9" font-weight="600" font-family="JetBrains Mono,monospace" fill="currentColor" stroke="var(--bg,#0a0d12)" stroke-width="1" paint-order="stroke" style="display:none"></text></g>')
+    return f'''<div class="card"><svg class="aimap" viewBox="-1 -1 {W} {H}" style="width:100%;height:auto;display:block;color:var(--text)"><g class="land" fill="currentColor" fill-opacity=".28">{dots}</g>{"".join(mk)}</svg>
+<p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Circle size = number of stories. <b>Click a country</b> to see its stories.</p></div>
+<div class="card" style="margin-top:16px"><h3>Most cited countries · <span class="pp">7 days</span></h3><div id="cleg" class="cleg"></div></div>'''
 
 
 VER = NOW.strftime("%Y%m%d%H%M")
@@ -137,7 +128,7 @@ def render(data_path: Path, cfg: dict) -> str:
     expl, crit = [c for c in cv if c["exploited"]], [c for c in cv if (c["cvss"] or 0) >= 9]
     attacks = [s for s in st if s["topic"] == "attack"]
     ok = [x for x in d["sources"] if x.get("ok")]
-    mapsec = world_map([s for s in st if age(s) < 30 and s["topic"] in ("attack", "vuln")], d.get("countries", {}))
+    mapsec = world_map(st, d.get("countries", {}))
 
     def kpi(label, value, sub, color):
         return f'<div class="kpi" style="--c:{color}"><div class="l">{label}</div><div class="v">{value}</div><div class="s">{sub}</div></div>'
@@ -157,7 +148,7 @@ def render(data_path: Path, cfg: dict) -> str:
         now_rows.append(f'<a class="row" href="{esc(ch["link"])}" target="_blank" rel="noopener"><span class="l">Switzerland · {ago(ch["date"])}</span><b>{esc(ch["title"])}</b></a>')
     now_rows.append(f'<a class="row" href="#news"><span class="l">AI security stories in the last 24 h</span><b class="big2">{len(day)}</b></a>')
 
-    items = "".join(f'''<div class="it" data-t="{s["topic"]}" data-d="{s["date"][:10]}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
+    items = "".join(f'''<div class="it" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
 <div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st[:800])
     rows = "".join(f'''<tr class="{'hl' if c["exploited"] else ''}" data-d="{c["published"]}" data-x="{1 if c["exploited"] else 0}" data-c="{c["cvss"] or 0}"><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}" target="_blank" rel="noopener">{c["cve"]}</a>{' <span class="tag zd">exploited</span>' if c["exploited"] else ''}</td>
@@ -191,11 +182,11 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="period" style="margin-top:22px"><span>Period</span><div class="seg" id="period"><button data-v="7" class="on">7 days</button><button data-v="30">30 days</button><button data-v="60">60 days</button><button data-v="90">90 days</button><button data-v="180">6 months</button><button data-v="365">1 year</button></div></div>
 <div class="kpis" id="kpis">{kpi('AI security stories · <span class="pp">7d</span>', '<span id="k1">–</span>', "worldwide, de-duplicated", "var(--violet)")}{kpi('AI-driven attacks · <span class="pp">7d</span>', '<span id="k2">–</span>', "reported by the press", "var(--red)")}{kpi('CVEs in AI tools · <span class="pp">7d</span>', '<span id="k3">–</span>', "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi('Critical · CVSS ≥ 9 · <span class="pp">7d</span>', '<span id="k4">–</span>', "in AI tools", "var(--red)")}{kpi('Exploited in the wild · <span class="pp">7d</span>', '<span id="k5">–</span>', "AI-tool CVEs in CISA KEV", "var(--teal)")}</div>
 </section>
-<section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Worldwide view of AI-related attacks and exploited AI flaws over the last 30 days. Policy and research stories are not counted.</p></div>{mapsec}</section>
+<section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Where AI security stories happen, over the selected period. Click a country on the map or in the list to filter the stories below.</p></div>{mapsec}</section>
 <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
-<div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div></section>
+<div id="cchip" class="cchip" hidden></div><div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div></section>
 {('<form class="subscribe" id="subscribe" method="post" target="_blank" action="https://buttondown.com/api/emails/embed-subscribe/' + esc(cfg["newsletter"]["username"]) + '"><div><b>AI Threat Watch weekly, by e-mail</b><span class="desc">Every Monday: AI-driven attacks, critical flaws in AI tools, prompt injection research, regulation. Free.</span></div><input type="email" name="email" placeholder="you@company.ch" required aria-label="E-mail"><input type="hidden" name="embed" value="1"><button type="submit">Subscribe</button></form>') if (cfg.get("newsletter") or {}).get("username") else ''}
 <section id="cves"><div class="sec-head"><h2>Vulnerabilities in AI tools · <span class="pp">7 days</span></h2><p>LangChain, Langflow, LlamaIndex, Ollama, vLLM, MLflow, ComfyUI, Open WebUI, Flowise, MCP servers, Copilot and more, from NIST NVD. CVSS = severity; EPSS = probability of exploitation within 30 days (FIRST). Exploited ones come first.</p></div>
 <div class="card table-wrap"><table id="aicves"><thead><tr><th>CVE</th><th>Product · description</th><th class="num">CVSS</th><th class="num">EPSS</th><th class="num">Published</th></tr></thead><tbody>{rows or '<tr><td colspan="5"><div class="empty">No CVE yet.</div></td></tr>'}</tbody></table></div></section>
@@ -208,16 +199,22 @@ def render(data_path: Path, cfg: dict) -> str:
 <footer><p class="srcnote">Content is collected automatically from public sources and depends on their accuracy and availability; always check the original source before acting. <a href="privacy.html#6">Disclaimer</a></p><span>AI Threat Watch · by CyberLabX · Sister site: <a href="https://exploitwatch.net/">ExploitWatch</a>{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a> · <a href="privacy.html">Privacy &amp; disclaimer</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>
 <script>
-let T='all',Q='',P=7;
+let T='all',Q='',P=7,CC='';
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
-function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok;if(ok)n++}});
+function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok;if(ok)n++}});mapUpd();
 let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inP(r.dataset.d);if(p){{c++;if(+r.dataset.c>=9)cr++;if(r.dataset.x==='1')x++}}const ok=p&&(!q||r.textContent.toLowerCase().includes(q));r.hidden=!ok;if(ok)m++}});
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')?P+' days':P+'d');
 document.getElementById('aicnt').textContent=q?`${{n}} stories · ${{m}} CVEs`:''}}
 document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#aitools .tl').forEach(t=>t.hidden=b.dataset.v!=='all'&&t.dataset.team!==b.dataset.v)}});
-document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#aitools .tl').forEach(t=>t.hidden=b.dataset.v!=='all'&&t.dataset.team!==b.dataset.v)}});
-document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;apply()}});
+document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;apply()}});
+function setCC(cc,name){{CC=cc;const ch=document.getElementById('cchip');if(cc){{ch.hidden=false;ch.innerHTML=`Country: <b>${{name}}</b> <button aria-label="Clear country filter">✕ clear</button>`;ch.querySelector('button').onclick=()=>setCC('');document.getElementById('news').scrollIntoView({{behavior:'smooth'}})}}else ch.hidden=true;apply()}}
+function mapUpd(){{const cnt={{}};document.querySelectorAll('#ailist .it').forEach(i=>{{if(!inP(i.dataset.d)||!i.dataset.cc)return;new Set(i.dataset.cc.split(',')).forEach(c=>cnt[c]=(cnt[c]||0)+1)}});
+const mks=[...document.querySelectorAll('.aimap .mk')];const top=mks.map(g=>[g,cnt[g.dataset.cc]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+mks.forEach(g=>g.style.display='none');const placed=[];top.forEach(([g,n],k)=>{{g.style.display='';const r=.7+Math.sqrt(Math.min(n,60))*.32;g.querySelector('.dot').setAttribute('r',r);g.querySelector('.halo').setAttribute('r',r*2);g.querySelector('title').textContent=g.dataset.n+': '+n+' stories';
+const t=g.querySelector('.lb');const lx=+g.dataset.x+r+.8,ly=+g.dataset.y+1;const clash=placed.some(([px,py])=>Math.abs(px-lx)<22&&Math.abs(py-ly)<4.5);const show=k<8&&!clash;if(show)placed.push([lx,ly]);t.style.display=show?'':'none';t.setAttribute('x',lx);t.setAttribute('y',ly);t.textContent=g.dataset.n+' · '+n;g.classList.toggle('sel',g.dataset.cc===CC);g.onclick=()=>setCC(g.dataset.cc,g.dataset.n)}});
+const mx=top.length?top[0][1]:1;const L=document.getElementById('cleg');if(L)L.innerHTML=top.length?top.slice(0,12).map(([g,n])=>`<a class="hbar${{g.dataset.cc===CC?' on':''}}" href="#news" data-cc="${{g.dataset.cc}}" data-n="${{g.dataset.n}}"><span class="n">${{g.dataset.n}}</span><span class="t"><i style="width:${{n/mx*100}}%"></i></span><span class="c">${{n}}</span></a>`).join(''):'<div class="empty">No country named in this period</div>';
+if(L)L.querySelectorAll('a').forEach(a=>a.onclick=e=>{{e.preventDefault();setCC(a.dataset.cc,a.dataset.n)}})}}
 apply();
 document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();apply()}};
