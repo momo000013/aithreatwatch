@@ -6,7 +6,7 @@ on:
     - cron: "37 * * * *"     # toutes les heures, 30 min après ExploitWatch
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -27,6 +27,14 @@ jobs:
       - run: python build.py
         env:
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+      - name: Keep the weekly brief archive
+        run: |
+          git config user.name "CyberLabX bot"
+          git config user.email "contact@cyberlabx.ch"
+          git add -f data/briefs 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
+          git pull --rebase --autostash || true
+          git push || echo "push impossible, retried next run"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

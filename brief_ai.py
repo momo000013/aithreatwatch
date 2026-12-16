@@ -39,10 +39,14 @@ h2{{font-size:18px;margin:26px 0 8px;border-left:4px solid var(--acc);padding-le
 table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}}footer{{margin-top:36px;color:var(--muted);font-size:13px}}.bar{{display:flex;gap:12px;margin-bottom:18px}}
 @media print{{.bar{{display:none}}}}</style></head><body>
 <div class="bar"><a href="index.html">← AI Threat Watch</a><a href="#" onclick="print();return false">Print / PDF</a></div>
-<header><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
+<header><p><a href="./">← Dashboard</a> · <a href="brief/">Past briefs</a></p><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
 {body or '<p>No AI security story this week.</p>'}
 <footer>AI Threat Watch · by CyberLabX · https://cyberlabx.ch · sister site: ExploitWatch https://exploitwatch.net</footer></body></html>"""
     (out / "brief.html").write_text(page, encoding="utf-8")
+    try:
+        archive_brief(page, Path(__file__).resolve().parent, out, NOW, "AI Threat Watch")
+    except Exception as e:  # noqa: BLE001
+        print("archive brief :", e)
     md = [f"**{start} – {end}** · AI × cybersecurity, worldwide.", ""]
     if cv:
         md += ["## Critical flaws in AI tools", ""] + [f"- **[{c['cve']}](https://nvd.nist.gov/vuln/detail/{c['cve']})** · {c['product']} · CVSS {c['cvss']}" + (" · **exploited**" if c["exploited"] else "") for c in cv[:10]] + [""]
@@ -69,3 +73,32 @@ def send(out: Path, cfg: dict) -> None:
         print("newsletter sent")
     except Exception as e:  # noqa: BLE001
         print(f"newsletter error: {str(e)[:200]}")
+
+
+def archive_brief(page: str, root, out, now, title: str) -> None:
+    """Garde une copie du brief par semaine ISO (data/briefs/AAAA-Wss.html) et publie brief/ (archives)."""
+    import shutil
+    from pathlib import Path
+    d = Path(root) / "data" / "briefs"
+    d.mkdir(parents=True, exist_ok=True)
+    y, w, _ = now.isocalendar()
+    f = d / f"{y}-W{w:02d}.html"
+    if not f.exists() and not (now.weekday() == 0 and now.hour < 6):
+        f.write_text(page.replace('href="./"', 'href="../"').replace('href="brief/"', 'href="./"'), encoding="utf-8")
+    files = sorted(d.glob("*-W*.html"), reverse=True)
+    ob = Path(out) / "brief"
+    ob.mkdir(parents=True, exist_ok=True)
+    for x in files:
+        shutil.copy(x, ob / x.name)
+    import datetime as _dt
+    def label(stem):
+        yy, ww = stem.split("-W")
+        mon = _dt.date.fromisocalendar(int(yy), int(ww), 1)
+        return f"Week {int(ww)} · {mon.strftime('%d %b %Y')} – {(mon + _dt.timedelta(days=6)).strftime('%d %b %Y')}"
+    items = "".join(f'<li><a href="{x.name}">{label(x.stem)}</a></li>' for x in files)
+    (ob / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Past briefs · {title}</title><meta name="description" content="Archive of the {title} weekly briefs.">
+<style>body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px}}
+a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}li{{margin:8px 0}}.b{{font:12px monospace;text-transform:uppercase;letter-spacing:.08em}}</style></head><body>
+<p><a class="b" href="../">← Dashboard</a> · <a class="b" href="../brief.html">This week</a></p><h1>Past briefs · {title}</h1>
+<ul>{items or '<li>No archived brief yet.</li>'}</ul></body></html>""", encoding="utf-8")
