@@ -194,7 +194,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p>The references to secure AI systems, assess AI risk and follow regulation (OWASP, MITRE, NIST, ISO, EU, CISA, NCSC).</p></div><div class="tools">{tl(GUIDES)}</div></section>
 <section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Tools to attack, test and protect LLM apps, agents and models, by team: blue = protection, purple = testing and training, red = offensive testing. Authorised testing only.</p></div>
 <div class="seg" id="teamseg" style="margin-bottom:14px"><button data-v="all" class="on">All teams · {len(TOOLS)}</button><button data-v="blue">Blue · protect · {sum(1 for x in TOOLS if x[3] == "blue")}</button><button data-v="purple">Purple · test &amp; learn · {sum(1 for x in TOOLS if x[3] == "purple")}</button><button data-v="red">Red · attack · {sum(1 for x in TOOLS if x[3] == "red")}</button></div>
-<div class="tools" id="aitools">{tl(TOOLS)}</div></section>
+<div class="tools" id="aitools">{tl(TOOLS)}</div><button class="more" id="tmore" hidden></button></section>
 </main>
 <footer><p class="srcnote">Content is collected automatically from public sources and depends on their accuracy and availability; always check the original source before acting. <a href="privacy.html#6">Disclaimer</a></p><span>AI Threat Watch · by CyberLabX · Sister site: <a href="https://exploitwatch.net/">ExploitWatch</a>{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a> · <a href="privacy.html">Privacy &amp; disclaimer</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>
@@ -206,7 +206,9 @@ let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')?P+' days':P+'d');
 document.getElementById('aicnt').textContent=q?`${{n}} stories · ${{m}} CVEs`:''}}
-document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#aitools .tl').forEach(t=>t.hidden=b.dataset.v!=='all'&&t.dataset.team!==b.dataset.v)}});
+let TM='all',TL=12;function tools(){{const L=[...document.querySelectorAll('#aitools .tl')].filter(t=>TM==='all'||t.dataset.team===TM);document.querySelectorAll('#aitools .tl').forEach(t=>t.hidden=true);L.forEach((t,i)=>t.hidden=i>=TL);const mb=document.getElementById('tmore'),left=L.length-Math.min(TL,L.length);mb.hidden=left<=0;mb.textContent=`Show more · ${{Math.min(left,12)}} of ${{left}} remaining`}}
+document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));TM=b.dataset.v;TL=12;tools()}});
+document.getElementById('tmore').onclick=()=>{{TL+=12;tools()}};tools();
 document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;apply()}});
 function setCC(cc,name){{CC=cc;const ch=document.getElementById('cchip');if(cc){{ch.hidden=false;ch.innerHTML=`Country: <b>${{name}}</b> <button aria-label="Clear country filter">✕ clear</button>`;ch.querySelector('button').onclick=()=>setCC('');document.getElementById('news').scrollIntoView({{behavior:'smooth'}})}}else ch.hidden=true;apply()}}
 function mapUpd(){{const cnt={{}};document.querySelectorAll('#ailist .it').forEach(i=>{{if(!inP(i.dataset.d)||!i.dataset.cc)return;new Set(i.dataset.cc.split(',')).forEach(c=>cnt[c]=(cnt[c]||0)+1)}});
