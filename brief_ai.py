@@ -103,8 +103,8 @@ def archive_brief(page: str, root, out, now, title: str) -> None:
     (ob / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Past briefs · {title}</title><meta name="description" content="Archive of the {title} weekly briefs.">
 <style>body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px}}
-a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}li{{margin:8px 0}}.b{{font:12px monospace;text-transform:uppercase;letter-spacing:.08em}}</style></head><body>
-<p><a class="b" href="../">← Dashboard</a> · <a class="b" href="../brief.html">This week</a> · <a class="b" href="../retro/">Monthly retrospectives since 2023</a></p><h1>Past briefs · {title}</h1>
+a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}li{{margin:8px 0}}.nav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}}.b{{display:inline-block;padding:8px 14px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px;text-decoration:none}}.b:hover{{border-color:#58a6ff;color:#58a6ff}}</style></head><body>
+<p class="nav"><a class="b" href="../">← Dashboard</a><a class="b" href="../brief.html">This week</a><a class="b" href="../retro/">Monthly retrospectives since 2023</a></p><h1>Past briefs · {title}</h1>
 <ul>{items or '<li>No archived brief yet.</li>'}</ul></body></html>""", encoding="utf-8")
 
 
