@@ -55,6 +55,10 @@ table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8
             md += [f"## {t}", ""] + [f"- [{s['title']}]({s['link']}) · {', '.join(s['sources'][:2])}" for s in L] + [""]
     md += ["---", "Live, every hour: [AI Threat Watch](https://cyberlabx.ch/) · all cyber threats: [ExploitWatch](https://exploitwatch.net/)"]
     (out / "brief.md").write_text("\n".join(md), encoding="utf-8")
+    try:
+        archive_md("\n".join(md), Path(__file__).resolve().parent, NOW, "AI Threat Watch")
+    except Exception as e:  # noqa: BLE001
+        print("archive md :", e)
     send(out, cfg)
 
 
@@ -102,3 +106,21 @@ def archive_brief(page: str, root, out, now, title: str) -> None:
 a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}li{{margin:8px 0}}.b{{font:12px monospace;text-transform:uppercase;letter-spacing:.08em}}</style></head><body>
 <p><a class="b" href="../">← Dashboard</a> · <a class="b" href="../brief.html">This week</a></p><h1>Past briefs · {title}</h1>
 <ul>{items or '<li>No archived brief yet.</li>'}</ul></body></html>""", encoding="utf-8")
+
+
+def archive_md(md: str, root, now, title: str) -> None:
+    """Copie lisible sur GitHub (Markdown) du brief de la semaine + index README.md."""
+    from pathlib import Path
+    import datetime as _dt
+    d = Path(root) / "data" / "briefs"
+    d.mkdir(parents=True, exist_ok=True)
+    y, w, _ = now.isocalendar()
+    f = d / f"{y}-W{w:02d}.md"
+    if not f.exists() and not (now.weekday() == 0 and now.hour < 6):
+        f.write_text(md, encoding="utf-8")
+    rows = []
+    for x in sorted(d.glob("*-W*.md"), reverse=True):
+        yy, ww = x.stem.split("-W")
+        mon = _dt.date.fromisocalendar(int(yy), int(ww), 1)
+        rows.append(f"- [Week {int(ww)} · {mon.strftime('%d %b %Y')} – {(mon + _dt.timedelta(days=6)).strftime('%d %b %Y')}]({x.name})")
+    (d / "README.md").write_text(f"# {title} · weekly briefs\n\nOne file per ISO week, archived automatically.\n\n" + "\n".join(rows) + "\n", encoding="utf-8")
