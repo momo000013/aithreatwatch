@@ -1,5 +1,7 @@
 # CyberLabX
 
+📰 **Weekly briefs archive:** [data/briefs](data/briefs/) · one readable page per week, kept forever.
+
 Static site for **cyberlabx.ch**: **AI Threat Watch**, live AI security threat intelligence (AI-driven attacks, prompt injection, vulnerable AI tools, deepfakes), rebuilt every hour by `collect_ai.py`. Companion of [ExploitWatch](https://exploitwatch.net/). Optional secret: `NVD_API_KEY` (faster CVE lookups).
 
 Built by GitHub Actions on every push and published with GitHub Pages. No server, no database.
