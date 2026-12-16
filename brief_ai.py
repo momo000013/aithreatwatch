@@ -34,12 +34,12 @@ def build(data_path: Path, out: Path, cfg: dict) -> None:
 <style>:root{{--bg:#0a0d12;--panel:#121821;--line:#222c39;--text:#e6edf3;--muted:#8d99a8;--acc:#58a6ff;color-scheme:dark}}
 @media print{{:root{{--bg:#fff;--panel:#fff;--line:#d0d7de;--text:#0d1117;--muted:#57606a;--acc:#0969da;color-scheme:light}}}}
 body{{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:860px;margin:0 auto;padding:40px 24px}}a{{color:var(--acc)}}
-header{{border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:24px}}header b{{font-size:13px;letter-spacing:.14em;color:var(--acc)}}h1{{margin:6px 0 2px;font-size:30px}}header p{{color:var(--muted);margin:0}}
+.bnav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}}.back{{display:inline-block;padding:9px 15px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;font-family:inherit}}.back:hover{{border-color:#a78bfa;color:#a78bfa}}.bnav .print{{margin-left:auto}}@media print{{.bnav{{display:none}}}}header{{border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:24px}}header b{{font-size:13px;letter-spacing:.14em;color:var(--acc)}}h1{{margin:6px 0 2px;font-size:30px}}header p{{color:var(--muted);margin:0}}
 h2{{font-size:18px;margin:26px 0 8px;border-left:4px solid var(--acc);padding-left:10px}}li{{margin:6px 0}}li span{{color:var(--muted);font-size:13px}}
 table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}}footer{{margin-top:36px;color:var(--muted);font-size:13px}}.bar{{display:flex;gap:12px;margin-bottom:18px}}
 @media print{{.bar{{display:none}}}}</style></head><body>
 <div class="bar"><a href="index.html">← AI Threat Watch</a><a href="#" onclick="print();return false">Print / PDF</a></div>
-<header><p><a href="./">← Dashboard</a> · <a href="brief/">Past briefs</a></p><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
+<div class="bnav"><a class="back" href="./">← Dashboard</a><a class="back" href="brief/">🗂 Past briefs</a><a class="back" href="retro/">📅 Monthly retrospectives</a><button class="back print" onclick="print()">Print / PDF</button></div><header><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
 {body or '<p>No AI security story this week.</p>'}
 <footer>AI Threat Watch · by CyberLabX · https://cyberlabx.ch · sister site: ExploitWatch https://exploitwatch.net</footer></body></html>"""
     (out / "brief.html").write_text(page, encoding="utf-8")
@@ -103,8 +103,8 @@ def archive_brief(page: str, root, out, now, title: str) -> None:
     (ob / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Past briefs · {title}</title><meta name="description" content="Archive of the {title} weekly briefs.">
 <style>body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px}}
-a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}li{{margin:8px 0}}.nav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}}.b{{display:inline-block;padding:8px 14px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px;text-decoration:none}}.b:hover{{border-color:#58a6ff;color:#58a6ff}}</style></head><body>
-<p class="nav"><a class="b" href="../">← Dashboard</a><a class="b" href="../brief.html">This week</a><a class="b" href="../retro/">Monthly retrospectives since 2023</a></p><h1>Past briefs · {title}</h1>
+a{{color:#58a6ff}}h1{{font-size:30px;margin:6px 0 20px}}ul{{list-style:none;padding:0}}li{{margin:8px 0}}li a{{display:block;padding:14px 16px;border:1px solid #30363d;border-radius:12px;background:#111823;color:#e6edf3;text-decoration:none;font-weight:600}}li a:hover{{border-color:#a78bfa}}.nav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}}.b{{display:inline-block;padding:8px 14px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px;text-decoration:none}}.b:hover{{border-color:#58a6ff;color:#58a6ff}}</style></head><body>
+<p class="nav"><a class="b" href="../">← Dashboard</a><a class="b" href="../brief.html">This week</a><a class="b" href="../retro/">📅 Monthly retrospectives since 2023</a></p><h1>Past briefs · {title}</h1>
 <ul>{items or '<li>No archived brief yet.</li>'}</ul></body></html>""", encoding="utf-8")
 
 
