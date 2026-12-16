@@ -149,6 +149,37 @@ def main() -> None:
         except Exception:  # noqa: BLE001
             pass
     Path("data").mkdir(exist_ok=True)
+    # 4) Incidents IA documentés : AI Incident Database (filtrés sécurité) + études de cas MITRE ATLAS
+    SEC = re.compile(r"\b(attack|hack|deepfake|fraud|scam|phish|inject|jailbreak|malware|ransom|breach|exploit|leak|impersonat|cyber|"
+                     r"stolen|theft|poison|backdoor|extort|espionage|spoof|vulnerab|compromis|bot\s?net|voice clon)", re.I)
+    try:
+        f = feedparser.parse(HTTP.get("https://incidentdatabase.ai/rss.xml", timeout=40).content)
+        inc = []
+        for e in f.entries:
+            t = clean(e.get("title", "")); d = clean(e.get("summary", ""))
+            if not SEC.search(f"{t} {d}"):
+                continue
+            m = re.search(r"incidentdatabase\.ai/cite/(\d+)", e.get("summary", "") + " " + e.get("link", ""))
+            pub = e.get("published_parsed") or e.get("updated_parsed")
+            inc.append({"title": t, "link": f"https://incidentdatabase.ai/cite/{m.group(1)}" if m else e.get("link"),
+                        "id": m.group(1) if m else "", "date": time.strftime("%Y-%m-%d", pub) if pub else ""})
+        seen = set()
+        out["aiid"] = [x for x in inc if not (x["id"] in seen or seen.add(x["id"]))][:30]
+        out["sources"].append({"name": "AI Incident Database", "ok": True})
+    except Exception as e:  # noqa: BLE001
+        out["aiid"] = []
+        out["sources"].append({"name": "AI Incident Database", "ok": False, "error": str(e)[:120]})
+    try:
+        import yaml
+        atl = yaml.safe_load(HTTP.get("https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS-latest.yaml", timeout=60).text)
+        cs = atl.get("case-studies") or atl.get("case_studies") or []
+        out["atlas"] = sorted(({"id": c.get("id"), "name": c.get("name"), "date": str(c.get("incident-date") or "")[:10],
+                                "type": c.get("case-study-type") or c.get("type") or "", "summary": clean(str(c.get("summary") or ""))[:300]}
+                               for c in cs if c.get("id")), key=lambda c: c["date"], reverse=True)
+        out["sources"].append({"name": "MITRE ATLAS", "ok": True})
+    except Exception as e:  # noqa: BLE001
+        out["atlas"] = []
+        out["sources"].append({"name": "MITRE ATLAS", "ok": False, "error": str(e)[:120]})
     Path("data/ai.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs")
 
