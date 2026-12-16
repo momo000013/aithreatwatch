@@ -59,6 +59,12 @@ TOOLS = [
     ("Amazon Bedrock Guardrails", "https://aws.amazon.com/bedrock/guardrails/", "AWS guardrails for prompt attacks, sensitive data and denied topics.", "blue"),
     ("PortSwigger · LLM attacks labs", "https://portswigger.net/web-security/llm-attacks", "Free hands-on labs on attacking LLM-integrated web apps.", "purple"),
     ("Crucible (Dreadnode)", "https://crucible.dreadnode.io/", "AI hacking challenges: prompt injection, model evasion, data extraction.", "purple"),
+    ("Spikee (WithSecure)", "https://github.com/WithSecureLabs/spikee", "Prompt-injection test kit for LLM apps and pipelines, with reusable datasets.", "red"),
+    ("promptmap", "https://github.com/utkusen/promptmap", "Automated prompt-injection scanner for your own LLM applications.", "red"),
+    ("Agentic Security", "https://github.com/msoedov/agentic_security", "Open-source vulnerability scanner for LLM and agent endpoints (jailbreak, fuzzing).", "red"),
+    ("Cisco MCP Scanner", "https://github.com/cisco-ai-defense/mcp-scanner", "Scans MCP servers and tools for poisoning, hidden instructions and risky capabilities.", "blue"),
+    ("OWASP Top 10 for Agentic Applications", "https://genai.owasp.org/", "OWASP GenAI project: Top 10 for LLMs and for agentic applications, with mitigations.", "blue"),
+    ("zizmor (CI of AI repos)", "https://github.com/zizmorcore/zizmor", "Audit the GitHub Actions of your AI repos: model and token theft often goes through CI.", "blue"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
 ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
