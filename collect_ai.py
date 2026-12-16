@@ -89,13 +89,21 @@ def main() -> None:
              "Russia": "RU", "North Korea": "KP", "North Korean": "KP", "Iranian": "IR", "Israeli": "IL", "Ukrainian": "UA",
              "British": "GB", "UK": "GB", "NCSC UK": "GB", "German": "DE", "French": "FR", "Italian": "IT", "Spanish": "ES",
              "Dutch": "NL", "Japanese": "JP", "Korean": "KR", "South Korea": "KR", "Indian": "IN", "Australian": "AU",
-             "Canadian": "CA", "Brazilian": "BR", "Swiss": "CH", "Taiwanese": "TW", "Singapore": "SG", "European": "EU"}
+             "Canadian": "CA", "Brazilian": "BR", "Swiss": "CH", "Taiwanese": "TW", "Singapore": "SG", "European": "EU",
+             # capitales citées pour l'État, et groupes étatiques connus (attribution publique)
+             "Beijing": "CN", "Moscow": "RU", "Kremlin": "RU", "Pyongyang": "KP", "Tehran": "IR", "Washington": "US",
+             "APT28": "RU", "APT29": "RU", "Fancy Bear": "RU", "Cozy Bear": "RU", "Sandworm": "RU", "Midnight Blizzard": "RU",
+             "Forest Blizzard": "RU", "Seashell Blizzard": "RU", "Star Blizzard": "RU", "Gamaredon": "RU", "Turla": "RU",
+             "Lazarus": "KP", "Kimsuky": "KP", "Andariel": "KP", "APT37": "KP", "APT38": "KP", "Famous Chollima": "KP",
+             "Salt Typhoon": "CN", "Volt Typhoon": "CN", "Silk Typhoon": "CN", "Flax Typhoon": "CN", "Linen Typhoon": "CN",
+             "APT41": "CN", "APT40": "CN", "APT31": "CN", "Mustang Panda": "CN",
+             "Charming Kitten": "IR", "APT33": "IR", "APT34": "IR", "APT35": "IR", "APT42": "IR", "MuddyWater": "IR", "OilRig": "IR"}
     names = {v["name"]: cc for cc, v in C.items()}
     names.update({k: v for k, v in alias.items() if v in C})
     if names:
         crx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
         for s in out["stories"]:
-            found = set(s.get("cc") or []) | {names[m] for m in crx.findall(f"{s['title']} {s.get('summary', '')}")}
+            found = set(s.get("cc") or []) | {names[m] for m in crx.findall(f"{s['title']} {s.get('summary', '')}".replace('U.S.', 'US '))}
             if s.get("swiss"):
                 found.add("CH")
             s["cc"] = sorted(found)
