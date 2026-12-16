@@ -205,7 +205,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="seg" id="teamseg" style="margin-bottom:14px"><button data-v="all" class="on">All teams · {len(TOOLS)}</button><button data-v="blue">Blue · protect · {sum(1 for x in TOOLS if x[3] == "blue")}</button><button data-v="purple">Purple · test &amp; learn · {sum(1 for x in TOOLS if x[3] == "purple")}</button><button data-v="red">Red · attack · {sum(1 for x in TOOLS if x[3] == "red")}</button></div>
 <div class="tools" id="aitools">{tl(TOOLS)}</div></section>
 </main>
-<footer><span>AI Threat Watch · by CyberLabX · Sister site: <a href="https://exploitwatch.net/">ExploitWatch</a>{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
+<footer><span>AI Threat Watch · by CyberLabX · Sister site: <a href="https://exploitwatch.net/">ExploitWatch</a>{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a> · <a href="privacy.html">Privacy &amp; disclaimer</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>
 <script>
 let T='all',Q='',P=7;
