@@ -26,6 +26,7 @@ KEY = os.environ.get("NVD_API_KEY")
 esc = lambda s: html.escape(str(s or ""), quote=True)
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 COMPILED = NOW.strftime("%B %Y")
+UPDATED = NOW.strftime("%d %b %Y")
 S = requests.Session()
 S.headers["User-Agent"] = "AI Threat Watch retrospective (+https://cyberlabx.ch)"
 
@@ -106,12 +107,11 @@ def page(key, rows, prev, nxt):
 <link rel="canonical" href="https://cyberlabx.ch/retro/{key}.html"><style>{CSS}</style></head><body>
 <header><a class="back" href="../">Dashboard</a><a class="back" href="./">All retrospectives</a><b>AI THREAT WATCH · MONTHLY RETROSPECTIVE</b><h1>{label}</h1>
 <div class="mut">Vulnerabilities in AI tools and frameworks</div></header>
-<div class="note">Retrospective · compiled in {COMPILED} from public sources (NIST NVD, CISA KEV).</div>
 <div class="k">{"".join(f"<div><b>{v}</b><span>{esc(k)}</span></div>" for k, v in kpis)}</div>
 <h2>Vulnerabilities published this month</h2>
 {f"<p class=mut>Most affected: {esc(', '.join(f'{p} ({n})' for p, n in prods))}. Exploited ones first, then by severity.</p><table><tr><th>CVE</th><th>Product</th><th>CVSS</th><th>Description</th></tr>{trs}</table>" if rows else "<p class=mut>No vulnerability published for the tracked AI tools this month.</p>"}
 <div class="nav"><span>{f'<a href="{prev}.html">← {prev}</a>' if prev else ""}</span><span>{f'<a href="{nxt}.html">{nxt} →</a>' if nxt else '<a href="../brief/">Weekly briefs →</a>'}</span></div>
-<footer>AI Threat Watch · CyberLabX · Tracked tools: {esc(", ".join(AI_PRODUCTS))}. This product uses the NVD API but is not endorsed or certified by the NVD.</footer></body></html>"""
+<footer>Compiled from public sources (NIST NVD, CISA KEV) · last updated {UPDATED}.<br>AI Threat Watch · CyberLabX · Tracked tools: {esc(", ".join(AI_PRODUCTS))}. This product uses the NVD API but is not endorsed or certified by the NVD.</footer></body></html>"""
 
 
 def main():
@@ -141,8 +141,7 @@ def main():
 <title>Monthly AI security retrospectives · AI Threat Watch</title><meta name="description" content="Month by month since 2023: vulnerabilities in AI tools and frameworks, critical flaws, exploitation.">
 <style>{CSS}</style></head><body><header><a class="back" href="../">Dashboard</a><a class="back" href="../brief/">Weekly briefs</a><b>AI THREAT WATCH</b><h1>Monthly retrospectives</h1>
 <div class="mut">Every month since January 2023: how many flaws were found in AI tools, how severe, and which were exploited.</div></header>
-<div class="note">Retrospectives compiled in {COMPILED} from public sources (NIST NVD, CISA KEV). For the latest weeks, see the <a href="../brief/">weekly briefs</a>.</div>
-{"".join(blocks)}<footer>AI Threat Watch · CyberLabX</footer></body></html>""", encoding="utf-8")
+{"".join(blocks)}<footer>Compiled from public sources (NIST NVD, CISA KEV) · last updated {UPDATED}. For the latest weeks, see the <a href="../brief/">weekly briefs</a>.<br>AI Threat Watch · CyberLabX</footer></body></html>""", encoding="utf-8")
     print("retro done", len(allc), "CVEs", flush=True)
 
 
