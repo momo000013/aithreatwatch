@@ -35,6 +35,17 @@ jobs:
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
           git pull --rebase --autostash || true
           git push || echo "push impossible, retried next run"
+      - name: Top 15 image (daily)
+        run: |
+          Y=$(date -u +%Y)
+          if [ -f _site/top/$Y.json ] && { [ ! -f site/top/$Y.png ] || [ "$(date -u +%H)" = "04" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; }; then
+            pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+            mkdir -p site/top
+            python tools/top_image.py _site/top/$Y.json site/top/$Y.png --accent "#a78bfa" --accent2 "#7c3aed" --brand "AI THREAT WATCH" --domain aithreatwatch.net --title "The 15 most dangerous flaws|in AI tools · $Y" --sub "Published in $Y in tracked AI tools · ranked by exploitation, EPSS and severity"
+            cp site/top/$Y.png _site/top/$Y.png
+            git config user.name "AI Threat Watch bot"; git config user.email "contact@aithreatwatch.net"
+            git add -f site/top/$Y.png && (git diff --cached --quiet || git commit -qm "Top 15 image $Y") && (git pull --rebase -q --autostash; git push -q || true)
+          fi
       - run: python tools/sitemap.py _site https://aithreatwatch.net
       - uses: actions/upload-pages-artifact@v3
         with:

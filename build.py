@@ -155,6 +155,7 @@ def build() -> None:
                            "dangerous": [cv(c) for c in sorted(cves, key=lambda c: (c.get("epss") or 0, c.get("cvss") or 0), reverse=True)[:5]],
                            "new_critical": [cv(c) for c in sorted((c for c in cves if (c.get("cvss") or 0) >= 9), key=lambda c: c.get("published", ""), reverse=True)[:5]]}
         (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+        top_ai(cves, now)
     except Exception as e:  # noqa: BLE001
         print(f"summary.json : {e}")
     (OUT / "notes").mkdir(exist_ok=True)
@@ -174,5 +175,77 @@ def build() -> None:
     print(f"{len(posts)} note(s) published -> {OUT}")
 
 
+TOP_CSS = """body{background:#0a0d12;color:#e6edf3;font:15px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:1040px;margin:0 auto;padding:32px 20px 60px}
+a{color:#a78bfa;text-decoration:none}a:hover{text-decoration:underline}header{border-bottom:2px solid #7c3aed;padding-bottom:14px;margin-bottom:18px}
+header b{font:600 13px JetBrains Mono,Consolas,monospace;letter-spacing:.1em;color:#a78bfa}h1{font-size:34px;margin:6px 0 4px}h2{font-size:20px;margin:30px 0 10px;border-left:4px solid #7c3aed;padding-left:10px}
+.mut{color:#8b949e}.nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.nav a{padding:8px 14px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:9px 7px;border-bottom:1px solid #1f2630;text-align:left;vertical-align:top}
+th{color:#8b949e;font:600 12px JetBrains Mono,Consolas,monospace;text-transform:uppercase}td.n{font:700 18px Inter,sans-serif;color:#a78bfa;width:34px}
+.cve{font:600 14px JetBrains Mono,Consolas,monospace}.sev{font:600 12px JetBrains Mono,monospace;padding:1px 7px;border-radius:6px;border:1px solid}
+.c{color:#ff7b72}.h{color:#f0883e}.m{color:#d29922}.l{color:#8b949e}.rw{font:11px JetBrains Mono,monospace;color:#ff7b72;border:1px solid #ff7b7266;border-radius:5px;padding:0 5px;margin-left:6px}
+.img{display:block;max-width:420px;width:100%;border:1px solid #30363d;border-radius:12px;margin:10px 0}.box{background:#121821;border:1px solid #222c39;border-radius:12px;padding:14px 18px;margin:16px 0}
+footer{margin-top:40px;color:#8b949e;font-size:13px}"""
+
+
+def top_ai(cves, now):
+    """Top 15 des failles des outils d'IA de l'année : exploitées (CISA KEV) d'abord, puis EPSS et CVSS."""
+    y = now.strftime("%Y")
+    pool = [c for c in cves if str(c.get("published", "")).startswith(y)]
+    for c in pool:
+        e = c.get("epss") if isinstance(c.get("epss"), (int, float)) else 0
+        c["_s"] = (30 if c.get("exploited") else 0) + e * 50 + (c.get("cvss") or 0) * 2
+    pool.sort(key=lambda c: c["_s"], reverse=True)
+    allx = [{"rank": i + 1, "cve": c["cve"], "vendor": "", "product": c.get("product", ""), "name": (c.get("desc") or "")[:180],
+             "published": c.get("published", ""), "cvss": c.get("cvss"),
+             "epss": round(c["epss"] * 100, 1) if isinstance(c.get("epss"), (int, float)) else None, "exploited": bool(c.get("exploited"))}
+            for i, c in enumerate(pool)]
+    data = {"year": int(y), "site": "AI Threat Watch", "url": f"https://aithreatwatch.net/top/{y}.html", "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "pool": len(pool), "exploited": sum(1 for x in allx if x["exploited"]), "items": allx[:15], "all": allx}
+    d = OUT / "top"
+    d.mkdir(exist_ok=True)
+    (d / f"{y}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def sev(v):
+        if v is None:
+            return '<span class="mut">–</span>'
+        k = "c" if v >= 9 else "h" if v >= 7 else "m" if v >= 4 else "l"
+        return f'<span class="sev {k}">{v:.1f}</span>'
+
+    def tr(x):
+        return (f'<tr data-v="{esc((x["product"] + " " + x["cve"]).lower())}"><td class="n">{x["rank"]}</td><td><a class="cve" href="https://nvd.nist.gov/vuln/detail/{esc(x["cve"])}">{esc(x["cve"])}</a>'
+                f'{"<span class=rw>exploited</span>" if x["exploited"] else ""}<br><b>{esc(x["product"])}</b><br><span class="mut">{esc(x["name"])}</span></td>'
+                f'<td>{sev(x["cvss"])}</td><td class="mut">{x["epss"] if x["epss"] is not None else "–"}{" %" if x["epss"] is not None else ""}</td><td class="mut">{esc(x["published"])}</td></tr>')
+    head = "<tr><th>#</th><th>Vulnerability</th><th>CVSS</th><th>EPSS</th><th>Published</th></tr>"
+    top = "".join(tr(x) for x in allx[:15])
+    rest = "".join(tr(x) for x in allx[15:])
+    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top 15 most dangerous flaws in AI tools · {y} · AI Threat Watch</title>
+<meta name="description" content="The 15 most dangerous vulnerabilities found in AI tools in {y} (LangChain, Ollama, MCP servers, vLLM…), from NIST NVD, CISA KEV and FIRST EPSS. Updated daily.">
+<link rel="canonical" href="https://aithreatwatch.net/top/{y}.html"><meta property="og:title" content="Top 15 most dangerous flaws in AI tools · {y}">
+<meta property="og:image" content="https://aithreatwatch.net/top/{y}.png"><meta name="twitter:card" content="summary_large_image"><style>{TOP_CSS}</style></head><body>
+<div class="nav"><a href="../">← Dashboard</a><a href="../retro/">📅 Monthly retrospectives</a><a href="https://thethreatwatch.com/">The Threat Watch</a><a href="https://exploitwatch.net/top/{y}.html">All software · top {y}</a></div>
+<header><b>AI THREAT WATCH</b><h1>Top 15 most dangerous flaws in AI tools · {y}</h1>
+<p class="mut">Out of {data['pool']} vulnerabilities published in {y} in tracked AI tools, {data['exploited']} confirmed as exploited in the wild. Updated daily · {now.strftime('%d %b %Y')}.</p></header>
+<img class="img" src="{y}.png" alt="Top 15 AI tool vulnerabilities {y}"><p><a href="{y}.png" download>Download the image</a> · <a href="{y}.txt">Text version</a></p>
+<table>{head}{top}</table>
+<details class="box" id="all"><summary style="cursor:pointer;font-weight:600">Show all {data['pool']} AI-tool vulnerabilities of {y} · search by product (LangChain, Ollama…)</summary>
+<p><input id="q" placeholder="Filter: product or CVE" style="width:100%;max-width:420px;padding:9px 12px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font:14px Inter,sans-serif"> <span id="qn" class="mut"></span></p>
+<table id="allt">{head}{top}{rest}</table></details>
+<script>const q=document.getElementById('q'),rows=[...document.querySelectorAll('#allt tr[data-v]')],n=document.getElementById('qn');
+function f(){{const v=q.value.trim().toLowerCase();let k=0;rows.forEach(r=>{{const s=!v||r.dataset.v.includes(v);r.style.display=s?'':'none';k+=s}});n.textContent=v?k+' match'+(k==1?'':'es'):''}}
+q.addEventListener('input',f);</script>
+<div class="box"><h2 style="margin-top:4px">How this list is built</h2><p>All vulnerabilities published in {y} by <a href="https://nvd.nist.gov/">NIST NVD</a> for the AI tools we track. Score: +30 when listed in the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA KEV</a> catalogue (exploited in the wild), + EPSS probability of exploitation (<a href="https://www.first.org/epss/">FIRST</a>) × 50, + CVSS severity × 2.</p>
+<p class="mut">This product uses the NVD API but is not endorsed or certified by the NVD. EPSS data © FIRST.</p></div>
+<footer>AI Threat Watch · <a href="https://aithreatwatch.net/">aithreatwatch.net</a> · <a href="https://thethreatwatch.com/">The Threat Watch</a> · <a href="../privacy.html">Privacy</a></footer></body></html>"""
+    (d / f"{y}.html").write_text(page, encoding="utf-8")
+    lines = [f"🤖 Top 15 most dangerous flaws in AI tools · {y}", "",
+             f"{data['pool']} vulnerabilities were published this year in AI tools (LangChain, Ollama, MCP servers, vLLM…). The 15 to patch first:", ""]
+    for x in allx[:15]:
+        lines.append(f"{x['rank']}. {x['cve']} · {x['product']}" + (f" · CVSS {x['cvss']:.1f}" if x["cvss"] else "") + (" · exploited" if x["exploited"] else ""))
+    lines += ["", "From NIST NVD, CISA KEV and FIRST EPSS. Method and live list:", data["url"], "", "#AIsecurity #LLM #cybersecurity #CVE #promptinjection"]
+    (d / f"{y}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     build()
+
