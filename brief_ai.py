@@ -41,7 +41,7 @@ table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8
 <div class="bar"><a href="index.html">← AI Threat Watch</a><a href="#" onclick="print();return false">Print / PDF</a></div>
 <div class="bnav"><a class="back" href="./">← Dashboard</a><a class="back" href="brief/">🗂 Past briefs</a><a class="back" href="retro/">📅 Monthly retrospectives</a><button class="back print" onclick="print()">Print / PDF</button></div><header><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
 {body or '<p>No AI security story this week.</p>'}
-<footer>AI Threat Watch · by CyberLabX · https://aithreatwatch.net · sister site: ExploitWatch https://exploitwatch.net</footer></body></html>"""
+<footer>AI Threat Watch · https://aithreatwatch.net · sister site: ExploitWatch https://exploitwatch.net</footer></body></html>"""
     (out / "brief.html").write_text(page, encoding="utf-8")
     try:
         archive_brief(page, Path(__file__).resolve().parent, out, NOW, "AI Threat Watch")

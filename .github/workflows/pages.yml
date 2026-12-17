@@ -1,4 +1,4 @@
-name: CyberLabX
+name: AI Threat Watch
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ jobs:
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
       - name: Keep the weekly brief archive
         run: |
-          git config user.name "CyberLabX bot"
+          git config user.name "AI Threat Watch bot"
           git config user.email "contact@aithreatwatch.net"
           git add -f data/briefs 2>/dev/null || true
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"

@@ -1,4 +1,4 @@
-# CyberLabX
+# AI Threat Watch
 
 📰 **Weekly briefs archive:** [data/briefs](data/briefs/) · one readable page per week, kept forever.
 

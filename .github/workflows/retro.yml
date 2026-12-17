@@ -22,7 +22,7 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
       - name: Commit
         run: |
-          git config user.name "CyberLabX bot"
+          git config user.name "AI Threat Watch bot"
           git config user.email "contact@aithreatwatch.net"
           git add site/retro
           git diff --cached --quiet && exit 0
