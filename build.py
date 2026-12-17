@@ -124,6 +124,24 @@ def build() -> None:
     (OUT / "index.html").write_text(render_ai.render(ROOT / "data" / "ai.json", CFG), encoding="utf-8")
     import brief_ai
     brief_ai.build(ROOT / "data" / "ai.json", OUT, CFG)
+    try:   # résumé léger pour la page d'entrée commune (thethreatwatch.com)
+        import datetime as _dt
+        ai = json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8"))
+        now = _dt.datetime.now(_dt.timezone.utc)
+        d30 = (now - _dt.timedelta(days=30)).strftime("%Y-%m-%d")
+        d7 = (now - _dt.timedelta(days=7)).strftime("%Y-%m-%d")
+        cves = ai.get("cves") or []
+        st = sorted(ai.get("stories") or [], key=lambda x: x.get("date", ""), reverse=True)
+        summary = {"site": "AI Threat Watch", "url": "https://aithreatwatch.net/", "generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                   "kpis": [{"label": "New flaws in AI tools · 30 d", "value": sum(1 for c in cves if c.get("published", "") >= d30)},
+                            {"label": "AI flaws exploited in the wild", "value": sum(1 for c in cves if c.get("exploited"))},
+                            {"label": "AI security stories · 7 d", "value": sum(1 for x in st if x.get("date", "") >= d7)},
+                            {"label": "Documented AI attack cases", "value": len(ai.get("atlas") or []) or None}],
+                   "stories": [{"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10]} for x in st[:4]],
+                   "brief": "https://aithreatwatch.net/brief.html"}
+        (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"summary.json : {e}")
     (OUT / "notes").mkdir(exist_ok=True)
     for p in posts:
         art = f'<article class="post"><p class="d">{p["date"]} · {" ".join("#" + esc(t) for t in p["tags"])}</p><h1>{esc(p["title"])}</h1>{p["html"]}<p><a href="../index.html#notes">← All notes</a></p></article>'
