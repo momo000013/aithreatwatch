@@ -13,7 +13,7 @@ import feedparser
 import requests
 
 NOW = dt.datetime.now(dt.timezone.utc)
-UA = "Mozilla/5.0 (compatible; CyberLabX-AIWatch/1.0; +https://cyberlabx.ch/)"
+UA = "Mozilla/5.0 (compatible; CyberLabX-AIWatch/1.0; +https://aithreatwatch.net/)"
 HTTP = requests.Session()
 HTTP.headers["User-Agent"] = UA
 

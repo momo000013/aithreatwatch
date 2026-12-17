@@ -28,7 +28,7 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 COMPILED = NOW.strftime("%B %Y")
 UPDATED = NOW.strftime("%d %b %Y")
 S = requests.Session()
-S.headers["User-Agent"] = "AI Threat Watch retrospective (+https://cyberlabx.ch)"
+S.headers["User-Agent"] = "AI Threat Watch retrospective (+https://aithreatwatch.net)"
 
 
 def nvd(kw, a, b):
@@ -104,7 +104,7 @@ def page(key, rows, prev, nxt):
     kpis = [("CVEs in AI tools", len(rows)), ("Critical · CVSS ≥ 9", len(crit)), ("Exploited in the wild (KEV)", len(expl)), ("Products affected", len(set(r["product"] for r in rows)))]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{label} · AI security retrospective · AI Threat Watch</title><meta name="description" content="Vulnerabilities in AI tools published in {label} (LangChain, Ollama, MCP, Copilot…), with severity and exploitation status.">
-<link rel="canonical" href="https://cyberlabx.ch/retro/{key}.html"><style>{CSS}</style></head><body>
+<link rel="canonical" href="https://aithreatwatch.net/retro/{key}.html"><style>{CSS}</style></head><body>
 <header><a class="back" href="../">Dashboard</a><a class="back" href="./">All retrospectives</a><b>AI THREAT WATCH · MONTHLY RETROSPECTIVE</b><h1>{label}</h1>
 <div class="mut">Vulnerabilities in AI tools and frameworks</div></header>
 <div class="k">{"".join(f"<div><b>{v}</b><span>{esc(k)}</span></div>" for k, v in kpis)}</div>
