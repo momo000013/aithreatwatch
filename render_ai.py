@@ -154,7 +154,7 @@ def render(data_path: Path, cfg: dict) -> str:
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Threat Watch · live AI security threat intelligence</title>
 <meta name="description" content="Live AI security threat intelligence: AI-driven attacks, prompt injection, vulnerable AI tools, deepfake fraud. Worldwide, updated every hour.">
-<meta property="og:title" content="AI Threat Watch"><meta property="og:description" content="How AI is attacked and how attackers use AI. Updated every hour."><meta property="og:url" content="https://aithreatwatch.net/">
+<meta property="og:title" content="AI Threat Watch"><meta property="og:description" content="How AI is attacked and how attackers use AI. Updated every hour."><meta property="og:url" content="https://aithreatwatch.net/"><meta property="og:type" content="website"><meta property="og:image" content="https://aithreatwatch.net/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://aithreatwatch.net/og.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="alternate" type="application/rss+xml" title="AI Threat Watch" href="feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
