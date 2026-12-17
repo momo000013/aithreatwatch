@@ -238,7 +238,7 @@ q.addEventListener('input',f);</script>
 <p class="mut">This product uses the NVD API but is not endorsed or certified by the NVD. EPSS data © FIRST.</p></div>
 <footer>AI Threat Watch · <a href="https://aithreatwatch.net/">aithreatwatch.net</a> · <a href="https://thethreatwatch.com/">The Threat Watch</a> · <a href="../privacy.html">Privacy</a></footer></body></html>"""
     (d / f"{y}.html").write_text(page, encoding="utf-8")
-    lines = [f"🤖 Top 15 most dangerous flaws in AI tools · {y}", "",
+    lines = [f"The 15 most dangerous flaws in AI tools · {y}", "",
              f"{data['pool']} vulnerabilities were published this year in AI tools (LangChain, Ollama, MCP servers, vLLM…). The 15 to patch first:", ""]
     for x in allx[:15]:
         lines.append(f"{x['rank']}. {x['cve']} · {x['product']}" + (f" · CVSS {x['cvss']:.1f}" if x["cvss"] else "") + (" · exploited" if x["exploited"] else ""))
