@@ -31,6 +31,7 @@ EXTRA_FEEDS = [
     ("InfoQ AI Security", "https://feed.infoq.com/ai-security/articles/"),
     ("OWASP GenAI Security", "https://genai.owasp.org/feed/"),
     ("Embrace The Red", "https://embracethered.com/blog/index.xml"),
+    ("Adversa AI", "https://adversa.ai/rss.xml"),
     ("Simon Willison · prompt injection", "https://simonwillison.net/tags/prompt-injection.atom"),
     # grande presse (Google News) : attaques par ou contre l'IA, deepfakes, fraudes IA
     ("International press · AI threats", "https://news.google.com/rss/search?q=%28%22prompt+injection%22+OR+deepfake+OR+%22AI-powered%22+OR+%22AI+agent%22+OR+jailbreak+OR+%22voice+cloning%22%29+%28attack+OR+fraud+OR+scam+OR+hack+OR+breach+OR+vulnerability%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"),
@@ -66,7 +67,7 @@ def main() -> None:
         out["countries"] = d.get("countries", {})
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
         exploited = {r["cve"] for r in kev}
-        out["sources"].append({"name": "ExploitWatch (47 professional sources)", "ok": True})
+        out["sources"].append({"name": "ExploitWatch (100+ professional sources)", "ok": True})
     except Exception as e:  # noqa: BLE001
         exploited = set()
         out["sources"].append({"name": "ExploitWatch", "ok": False, "error": str(e)[:120]})
@@ -147,6 +148,37 @@ def main() -> None:
             except Exception:  # noqa: BLE001
                 pass
             time.sleep(0.8 if key else 6.5)
+    # GitHub Advisory Database : failles des librairies IA, souvent publiées avant la NVD
+    GHSA_PKGS = [("pip", "langchain", "LangChain"), ("pip", "langchain-core", "LangChain"), ("pip", "langchain-community", "LangChain"),
+                 ("pip", "langflow", "Langflow"), ("pip", "llama-index", "LlamaIndex"), ("pip", "llama-index-core", "LlamaIndex"),
+                 ("pip", "vllm", "vLLM"), ("pip", "mlflow", "MLflow"), ("pip", "gradio", "Gradio"), ("pip", "open-webui", "Open WebUI"),
+                 ("pip", "transformers", "Hugging Face"), ("pip", "mcp", "Model Context Protocol"), ("npm", "flowise", "Flowise"),
+                 ("npm", "@modelcontextprotocol/sdk", "Model Context Protocol"), ("go", "github.com/ollama/ollama", "Ollama")]
+    gh_head = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GITHUB_TOKEN"):
+        gh_head["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    since = (NOW - dt.timedelta(days=365)).strftime("%Y-%m-%d")
+    n_gh = 0
+    for eco, pkg, prod in GHSA_PKGS:
+        try:
+            r = HTTP.get("https://api.github.com/advisories", headers=gh_head, timeout=40,
+                         params={"ecosystem": eco, "affects": pkg, "published": f">={since}", "per_page": 100, "type": "reviewed"})
+            r.raise_for_status()
+            for a in r.json():
+                cid = a.get("cve_id")
+                if not cid:
+                    continue
+                n_gh += 1
+                if cid in cves:
+                    cves[cid].setdefault("ghsa", a.get("ghsa_id"))
+                    continue
+                cvss = (a.get("cvss_severities") or {}).get("cvss_v4", {}).get("score") or (a.get("cvss") or {}).get("score") or \
+                    (a.get("cvss_severities") or {}).get("cvss_v3", {}).get("score")
+                cves[cid] = {"cve": cid, "product": prod, "published": (a.get("published_at") or "")[:10], "cvss": cvss or None,
+                             "desc": (a.get("summary") or "")[:240], "exploited": cid in exploited, "ghsa": a.get("ghsa_id")}
+        except Exception:  # noqa: BLE001
+            pass
+    out["sources"].append({"name": "GitHub Advisory Database", "ok": n_gh > 0, "count": n_gh})
     out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:600]
     # EPSS (FIRST) : probabilité d'exploitation dans les 30 jours
     ids = [c["cve"] for c in out["cves"]]
@@ -201,7 +233,7 @@ def main() -> None:
         out["atlas"] = []
         out["sources"].append({"name": "MITRE ATLAS", "ok": False, "error": str(e)[:120]})
     Path("data/ai.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs")
+    print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs (GitHub advisories: {n_gh})")
 
 
 if __name__ == "__main__":
