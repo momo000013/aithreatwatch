@@ -139,6 +139,19 @@ def build() -> None:
                             {"label": "Documented AI attack cases", "value": len(ai.get("atlas") or []) or None}],
                    "stories": [{"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10]} for x in st[:4]],
                    "brief": "https://aithreatwatch.net/brief.html"}
+        EUR = set("AL AD AT BA BE BG BY CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK".split())
+        d14 = (now - _dt.timedelta(days=14)).strftime("%Y-%m-%d")
+        att = [x for x in st if x.get("topic") == "attack" and x.get("date", "") >= d14]
+        it_ = lambda x: {"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10], "cc": (x.get("cc") or [])[:3]}
+        summary["attacks"] = {"ch": [it_(x) for x in att if "CH" in (x.get("cc") or [])][:5],
+                              "eu": [it_(x) for x in att if set(x.get("cc") or []) & EUR][:5],
+                              "world": [it_(x) for x in att][:5]}
+        cv = lambda c: {"cve": c["cve"], "what": c.get("product", ""), "cvss": c.get("cvss"),
+                        "epss": round(c["epss"] * 100, 1) if isinstance(c.get("epss"), (int, float)) else None,
+                        "date": c.get("published", ""), "exploited": bool(c.get("exploited"))}
+        summary["cves"] = {"exploited": [cv(c) for c in sorted((c for c in cves if c.get("exploited")), key=lambda c: c.get("published", ""), reverse=True)[:5]],
+                           "dangerous": [cv(c) for c in sorted(cves, key=lambda c: (c.get("epss") or 0, c.get("cvss") or 0), reverse=True)[:5]],
+                           "new_critical": [cv(c) for c in sorted((c for c in cves if (c.get("cvss") or 0) >= 9), key=lambda c: c.get("published", ""), reverse=True)[:5]]}
         (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
     except Exception as e:  # noqa: BLE001
         print(f"summary.json : {e}")
