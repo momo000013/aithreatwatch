@@ -1,4 +1,4 @@
-"""Construit le site statique CyberLabX : content/posts/*.md -> _site/."""
+"""Construit le site statique AI Threat Watch : content/posts/*.md -> _site/."""
 from __future__ import annotations
 
 import datetime as dt

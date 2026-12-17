@@ -1,12 +1,12 @@
-# CyberLabX - réglages du site
-name: CyberLabX
+# AI Threat Watch - réglages du site
+name: AI Threat Watch
 tagline: AI Threat Watch - live AI security threat intelligence
-url: https://cyberlabx.ch/            # adresse finale (domaine à brancher, voir README)
-author: CyberLabX
-contact: contact@cyberlabx.ch
+url: https://aithreatwatch.net/            # adresse finale (domaine à brancher, voir README)
+author: AI Threat Watch
+contact: contact@aithreatwatch.net
 newsletter:
-  username: ""        # nom Buttondown du 2e compte (à remplir), envoi le lundi matin
-  weekday: 0
+  username: ""        # nom Buttondown du 2e compte (à remplir), envoi le jeudi matin
+  weekday: 3          # 0 = lundi, 3 = jeudi
   hour_utc: 6
 launched: false                       # false = page « bientôt » ; true = blog complet
 projects:
