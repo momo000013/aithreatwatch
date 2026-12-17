@@ -187,6 +187,11 @@ th{color:#8b949e;font:600 12px JetBrains Mono,Consolas,monospace;text-transform:
 footer{margin-top:40px;color:#8b949e;font-size:13px}"""
 
 
+
+def zwmark(tag: str) -> str:
+    """Marqueur invisible (caractères de largeur nulle) pour reconnaître nos textes copiés."""
+    return "\u2060" + "".join("\u200b" if b == "0" else "\u200c" for ch in tag.encode() for b in format(ch, "08b")) + "\u2060"
+
 def top_ai(cves, now):
     """Top 15 des failles des outils d'IA de l'année : exploitées (CISA KEV) d'abord, puis EPSS et CVSS."""
     y = now.strftime("%Y")
@@ -236,9 +241,9 @@ function f(){{const v=q.value.trim().toLowerCase();let k=0;rows.forEach(r=>{{con
 q.addEventListener('input',f);</script>
 <div class="box"><h2 style="margin-top:4px">How this list is built</h2><p>All vulnerabilities published in {y} by <a href="https://nvd.nist.gov/">NIST NVD</a> for the AI tools we track. Score: +30 when listed in the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA KEV</a> catalogue (exploited in the wild), + EPSS probability of exploitation (<a href="https://www.first.org/epss/">FIRST</a>) × 50, + CVSS severity × 2.</p>
 <p class="mut">This product uses the NVD API but is not endorsed or certified by the NVD. EPSS data © FIRST.</p></div>
-<footer>AI Threat Watch · <a href="https://aithreatwatch.net/">aithreatwatch.net</a> · <a href="https://thethreatwatch.com/">The Threat Watch</a> · <a href="../privacy.html">Privacy</a></footer></body></html>"""
+<footer><span style="display:none" data-ref="ttw-ai-top{y}">ttw-ai-top{y}</span>AI Threat Watch · <a href="https://aithreatwatch.net/">aithreatwatch.net</a> · <a href="https://thethreatwatch.com/">The Threat Watch</a> · <a href="../privacy.html">Privacy</a></footer></body></html>"""
     (d / f"{y}.html").write_text(page, encoding="utf-8")
-    lines = [f"The 15 most dangerous flaws in AI tools · {y}", "",
+    lines = [f"The 15 most dangerous flaws in AI tools · {y}" + zwmark(f"ttw-ai-top{y}"), "",
              f"{data['pool']} vulnerabilities were published this year in AI tools (LangChain, Ollama, MCP servers, vLLM…). The 15 to patch first:", ""]
     for x in allx[:15]:
         lines.append(f"{x['rank']}. {x['cve']} · {x['product']}" + (f" · CVSS {x['cvss']:.1f}" if x["cvss"] else "") + (" · exploited" if x["exploited"] else ""))
