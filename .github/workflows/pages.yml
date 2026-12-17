@@ -35,6 +35,7 @@ jobs:
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
           git pull --rebase --autostash || true
           git push || echo "push impossible, retried next run"
+      - run: python tools/sitemap.py _site https://cyberlabx.ch
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
