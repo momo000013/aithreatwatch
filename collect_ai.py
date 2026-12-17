@@ -32,6 +32,10 @@ EXTRA_FEEDS = [
     ("OWASP GenAI Security", "https://genai.owasp.org/feed/"),
     ("Embrace The Red", "https://embracethered.com/blog/index.xml"),
     ("Simon Willison · prompt injection", "https://simonwillison.net/tags/prompt-injection.atom"),
+    # grande presse (Google News) : attaques par ou contre l'IA, deepfakes, fraudes IA
+    ("International press · AI threats", "https://news.google.com/rss/search?q=%28%22prompt+injection%22+OR+deepfake+OR+%22AI-powered%22+OR+%22AI+agent%22+OR+jailbreak+OR+%22voice+cloning%22%29+%28attack+OR+fraud+OR+scam+OR+hack+OR+breach+OR+vulnerability%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"),
+    ("Presse francophone · menaces IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligence+artificielle%22+OR+%22IA%22%29+%28arnaque+OR+fraude+OR+cyberattaque+OR+piratage+OR+escroquerie%29+when%3A3d&hl=fr&gl=CH&ceid=CH:fr"),
+    ("Presse germanophone · KI-Bedrohungen", "https://news.google.com/rss/search?q=%28Deepfake+OR+%22k%C3%BCnstliche+Intelligenz%22+OR+KI%29+%28Betrug+OR+Cyberangriff+OR+Hackerangriff+OR+Datenleck%29+when%3A3d&hl=de&gl=CH&ceid=CH:de"),
 ]
 AI_PRODUCTS = ["LangChain", "Langflow", "LlamaIndex", "Ollama", "vLLM", "MLflow", "ComfyUI", "Open WebUI", "Flowise",
                "AnythingLLM", "Hugging Face", "Model Context Protocol", "MCP server", "Copilot", "ChatGPT", "Gradio", "Triton Inference"]
@@ -71,14 +75,21 @@ def main() -> None:
         try:
             f = feedparser.parse(HTTP.get(url, timeout=40).content)
             n = 0
-            for e in f.entries[:30]:
+            for e in f.entries[:60 if "news.google.com" in url else 30]:
                 tp = e.get("published_parsed") or e.get("updated_parsed")
                 when = dt.datetime(*tp[:6], tzinfo=dt.timezone.utc) if tp else NOW
                 if NOW - when > dt.timedelta(days=365):
                     continue
-                out["stories"].append({"title": clean(e.get("title", "")), "link": e.get("link", ""), "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                       "summary": clean(e.get("summary", ""))[:260], "sources": [name], "topic": topic(e.get("title", "")),
-                                       "swiss": False, "specialist": True})
+                title = clean(e.get("title", ""))
+                gnews = "news.google.com" in url
+                if gnews:   # « Titre - Journal » ; le résumé ne contient que le titre et le nom du journal
+                    title = re.sub(r"\s+[-–|]\s+[^-–|]{2,60}$", "", title)
+                    if not AI_RE.search(title) or NOISE_RE.search(title):
+                        continue
+                out["stories"].append({"title": title, "link": e.get("link", ""), "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                       "summary": "" if gnews else clean(e.get("summary", ""))[:260], "sources": [name], "topic": topic(title),
+                                       "swiss": bool(gnews and re.search(r"\b(suisse|schweiz\w*|swiss|switzerland|svizzer\w*)\b", title, re.I)),
+                                       "specialist": not gnews})
                 n += 1
             out["sources"].append({"name": name, "ok": True, "items": n})
         except Exception as e:  # noqa: BLE001
