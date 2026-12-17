@@ -149,6 +149,8 @@ def build() -> None:
         cv = lambda c: {"cve": c["cve"], "what": c.get("product", ""), "cvss": c.get("cvss"),
                         "epss": round(c["epss"] * 100, 1) if isinstance(c.get("epss"), (int, float)) else None,
                         "date": c.get("published", ""), "exploited": bool(c.get("exploited"))}
+        from collections import Counter as _C
+        summary["map"] = dict(_C(cc for x in st if x.get("date", "") >= d30 and x.get("topic") == "attack" for cc in set(x.get("cc") or [])))
         summary["cves"] = {"exploited": [cv(c) for c in sorted((c for c in cves if c.get("exploited")), key=lambda c: c.get("published", ""), reverse=True)[:5]],
                            "dangerous": [cv(c) for c in sorted(cves, key=lambda c: (c.get("epss") or 0, c.get("cvss") or 0), reverse=True)[:5]],
                            "new_critical": [cv(c) for c in sorted((c for c in cves if (c.get("cvss") or 0) >= 9), key=lambda c: c.get("published", ""), reverse=True)[:5]]}
