@@ -65,10 +65,18 @@ table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8
 def send(out: Path, cfg: dict) -> None:
     key = os.environ.get("BUTTONDOWN_API_KEY")
     nl = cfg.get("newsletter") or {}
-    if not key or NOW.weekday() != int(nl.get("weekday", 0)) or NOW.hour != int(nl.get("hour_utc", 6)):
-        return   # workflow horaire : une seule exécution par semaine tombe sur lundi 06 h UTC
+    if not key or NOW.weekday() != int(nl.get("weekday", 0)) or NOW.hour < int(nl.get("hour_utc", 6)):
+        return   # le jour prévu, à partir de l'heure prévue ; une exécution manquée est rattrapée l'heure suivante
     hdr = {"Authorization": f"Token {key}", "Content-Type": "application/json"}
     try:
+        # déjà envoyé cette semaine ? (évite un double envoi si le site tourne plusieurs fois)
+        prev = requests.get("https://api.buttondown.com/v1/emails", headers=hdr, timeout=60, params={"ordering": "-creation_date"})
+        prev.raise_for_status()
+        for e in (prev.json().get("results") or [])[:5]:
+            d = (e.get("creation_date") or e.get("publish_date") or "")[:10]
+            if d and (NOW.date() - dt.date.fromisoformat(d)).days < 5:
+                print("newsletter already sent this week")
+                return
         r = requests.post("https://api.buttondown.com/v1/emails", headers=hdr, timeout=60,
                           json={"subject": f"AI Threat Watch weekly · {NOW.strftime('%d %b %Y')}",
                                 "body": (out / "brief.md").read_text(encoding="utf-8"), "status": "draft"})
