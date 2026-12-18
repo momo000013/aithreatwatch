@@ -135,6 +135,25 @@ def main() -> None:
             if s.get("swiss"):
                 found.add("CH")
             s["cc"] = sorted(found)
+        # flèches attaquant -> cible : seulement quand le TITRE attribue l'attaque à un État ou à un groupe étatique connu
+        ATT = {"RU": r"russian|russia-linked|russia-backed|pro-russian|kremlin|apt28|apt29|fancy bear|cozy bear|sandworm|midnight blizzard|forest blizzard|star blizzard|gamaredon|turla|russe|russisch",
+               "CN": r"chinese|china-linked|china-nexus|china-backed|salt typhoon|volt typhoon|silk typhoon|flax typhoon|apt41|apt40|apt31|mustang panda|chinois|chinesisch",
+               "KP": r"north korean|north korea|dprk|lazarus|kimsuky|andariel|famous chollima|nord-cor|nordkorea",
+               "IR": r"iranian|iran-linked|iran-backed|pro-iran|charming kitten|muddywater|oilrig|apt3[345]|apt42|iranien|iranisch"}
+        ATT = {k: re.compile(r"\b(" + v + r")", re.I) for k, v in ATT.items()}
+        ACT = re.compile(r"\b(target|attack|hack|breach|spy|espionage|campaign|infiltrat|compromis|stole|steal|exploit|phish|deepfake|scam|intrusion|cibl|attaqu|pirat|angriff|angegriffen)", re.I)
+        flows = []
+        for s in out["stories"]:
+            if s.get("topic") not in ("attack", "vuln") or not ACT.search(s["title"]):
+                continue
+            src = [k for k, rx in ATT.items() if rx.search(s["title"])]
+            if len(src) != 1:
+                continue
+            for dst in s["cc"]:
+                if dst != src[0] and dst in C and src[0] in C and dst != "EU":
+                    flows.append({"from": src[0], "to": dst, "date": s["date"][:10], "title": s["title"], "link": s["link"]})
+        out["flows"] = flows
+        out["flow_pts"] = {cc: [C[cc]["lat"], C[cc]["lon"]] for cc in {f["from"] for f in flows} | {f["to"] for f in flows} if C.get(cc, {}).get("lat") is not None}
     seen, uniq = set(), []
     for s in sorted(out["stories"], key=lambda s: s["date"], reverse=True):
         k = re.sub(r"\W+", "", s["title"].lower())[:80]

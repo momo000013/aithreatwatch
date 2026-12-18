@@ -105,7 +105,7 @@ def world_map(stories: list, countries: dict) -> str:
     H = max(y for _, y in m["dots"]) + 2
     proj = lambda lat, lon: ((lon - m["lon0"]) * m["kx"] / m["step"], (m["lat1"] - lat) / m["step"])
     return '''<div class="card"><div id="aiworld" class="aiworld"><div class="empty">Loading map…</div></div>
-<p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Darker = more stories. <b>Click a country</b> to see its stories. Map: Natural Earth.</p></div>
+<p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Darker = more stories. <span style="color:#f85149">Dashed arrows</span>: attacks that the press attributes to a state or a state-linked group (attacker → target), not measured traffic. <b>Click a country</b> to see its stories. Map: Natural Earth.</p></div>
 <div class="card" style="margin-top:16px"><h3>Most cited countries · <span class="pp">7 days</span></h3><div id="cleg" class="cleg"></div></div>'''
 
 
@@ -117,6 +117,7 @@ def render(data_path: Path, cfg: dict) -> str:
     NOW_Y = _d.datetime.now(_d.timezone.utc).year
     d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": [], "sources": [], "generated": NOW.isoformat()}
     st, cv = d["stories"], d["cves"]
+    flows_js = json.dumps({"f": [{k: x[k] for k in ("from", "to", "date", "title")} for x in d.get("flows", [])], "p": d.get("flow_pts", {})}, ensure_ascii=False).replace("</", "<\\/")
     age = lambda s: (NOW - dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))).total_seconds() / 86400
     week, day = [s for s in st if age(s) < 7], [s for s in st if age(s) < 1]
     expl, crit = [c for c in cv if c["exploited"]], [c for c in cv if (c["cvss"] or 0) >= 9]
@@ -199,7 +200,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <button id="totop" aria-label="Back to top">↑</button>
 <dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
 <script>
-let T='all',Q='',P=7,CC='',NL=10,CL=10;
+let T='all',Q='',P=7,CC='',NL=10,CL=10;const FL={flows_js};
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
 function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
 let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inP(r.dataset.d);if(p){{c++;if(+r.dataset.c>=9)cr++;if(r.dataset.x==='1')x++}}const ok=p&&(!q||r.textContent.toLowerCase().includes(q));if(ok)m++;r.hidden=!ok||m>CL}});{{const cb=document.getElementById('cmore');if(cb){{cb.hidden=m<=10;cb.textContent=CL>10?'Show fewer':`Show all ${{m}} vulnerabilities`}}}}
@@ -216,7 +217,13 @@ fetch('world.json').then(r=>r.json()).then(j=>{{WM=j;const el=document.getElemen
 function mapUpd(){{const cnt={{}};document.querySelectorAll('#ailist .it').forEach(i=>{{if(!inP(i.dataset.d)||!i.dataset.cc)return;new Set(i.dataset.cc.split(',')).forEach(c=>cnt[c]=(cnt[c]||0)+1)}});
 const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
 document.querySelectorAll('#aiworld .wc').forEach(p=>{{const n=cnt[p.dataset.cc]||0;p.dataset.n=n;p.style.fill=n?`rgba(167,139,250,${{(.25+.75*Math.sqrt(n/mx)).toFixed(2)}})`:'';p.classList.toggle('on',n>0);p.classList.toggle('sel',p.dataset.cc===CC);p.querySelector('title').textContent=cname(p.dataset.cc)+(n?` · ${{n}} stor${{n>1?'ies':'y'}}`:' · no story')}});
-const L=document.getElementById('cleg');if(L){{L.innerHTML=top.length?top.slice(0,12).map(([c,n])=>`<a class="hbar${{c===CC?' on':''}}" href="#news" data-cc="${{c}}"><span class="n">${{cname(c)}}</span><span class="t"><i style="width:${{n/mx*100}}%"></i></span><span class="c">${{n}}</span></a>`).join(''):'<div class="empty">No country named in this period</div>';L.querySelectorAll('a').forEach(a=>a.onclick=e=>{{e.preventDefault();setCC(a.dataset.cc,cname(a.dataset.cc))}})}}}}
+const L=document.getElementById('cleg');if(L){{L.innerHTML=top.length?top.slice(0,12).map(([c,n])=>`<a class="hbar${{c===CC?' on':''}}" href="#news" data-cc="${{c}}"><span class="n">${{cname(c)}}</span><span class="t"><i style="width:${{n/mx*100}}%"></i></span><span class="c">${{n}}</span></a>`).join(''):'<div class="empty">No country named in this period</div>';L.querySelectorAll('a').forEach(a=>a.onclick=e=>{{e.preventDefault();setCC(a.dataset.cc,cname(a.dataset.cc))}})}}
+const sv=document.querySelector('#aiworld svg');if(!sv||!WM)return;const og=sv.querySelector('#flows');if(og)og.remove();
+const agg={{}};(FL.f||[]).forEach(f=>{{if(!inP(f.date)||!FL.p[f.from]||!FL.p[f.to])return;const k=f.from+'>'+f.to;(agg[k]=agg[k]||[]).push(f.title)}});
+const pt=c=>[(FL.p[c][1]+180)*WM.S,(WM.latmax-FL.p[c][0])*WM.S];const ks=Object.keys(agg);if(!ks.length)return;
+const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='flows';
+g.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#f85149"/></marker></defs>`+ks.map(k=>{{const [a,b]=k.split('>'),[x1,y1]=pt(a),[x2,y2]=pt(b),dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),cx=(x1+x2)/2-dy*.25,cy=(y1+y2)/2+dx*.25-d*.1,n=agg[k].length;
+return `<path d="M${{x1.toFixed(1)}},${{y1.toFixed(1)}} Q${{cx.toFixed(1)}},${{cy.toFixed(1)}} ${{x2.toFixed(1)}},${{y2.toFixed(1)}}" fill="none" stroke="#f85149" stroke-width="${{(1.2+Math.min(n,5)*.4).toFixed(1)}}" stroke-dasharray="5 4" stroke-linecap="round" marker-end="url(#ah)" opacity=".9" style="vector-effect:non-scaling-stroke"><title>${{cname(a)}} → ${{cname(b)}} · ${{n}} attributed report${{n>1?'s':''}}: ${{agg[k].slice(0,3).join(' | ').replace(/</g,'&lt;')}}</title></path>`}}).join('');sv.appendChild(g);}}
 apply();
 document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;NL=10;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();NL=10;apply()}};
