@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: [retro_ai.py, .github/workflows/retro.yml]
   schedule:
-    - cron: "47 3 1 * *"   # le 1er de chaque mois : ajoute le mois qui vient de se terminer
+    - cron: "47 3 * * *"   # chaque jour : met à jour le mois en cours et le mois précédent
   workflow_dispatch:
 permissions:
   contents: write

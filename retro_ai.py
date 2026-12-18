@@ -106,7 +106,7 @@ def page(key, rows, prev, nxt):
 <title>{label} · AI security retrospective · AI Threat Watch</title><meta name="description" content="Vulnerabilities in AI tools published in {label} (LangChain, Ollama, MCP, Copilot…), with severity and exploitation status.">
 <link rel="canonical" href="https://aithreatwatch.net/retro/{key}.html"><style>{CSS}</style></head><body>
 <header><a class="back" href="../">Dashboard</a><a class="back" href="./">All retrospectives</a><b>AI THREAT WATCH · MONTHLY RETROSPECTIVE</b><h1>{label}</h1>
-<div class="mut">Vulnerabilities in AI tools and frameworks</div></header>
+<div class="mut">Vulnerabilities in AI tools and frameworks{f" · <b>month in progress, updated daily (to {UPDATED})</b>" if key == NOW.strftime("%Y-%m") else ""}</div></header>
 <div class="k">{"".join(f"<div><b>{v}</b><span>{esc(k)}</span></div>" for k, v in kpis)}</div>
 <h2>Vulnerabilities published this month</h2>
 {f"<p class=mut>Most affected: {esc(', '.join(f'{p} ({n})' for p, n in prods))}. Exploited ones first, then by severity.</p><table><tr><th>CVE</th><th>Product</th><th>CVSS</th><th>Description</th></tr>{trs}</table>" if rows else "<p class=mut>No vulnerability published for the tracked AI tools this month.</p>"}
@@ -119,7 +119,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     allc = collect()
     keys, y, m = [], 2023, 1
-    last = (NOW.year, NOW.month - 1) if NOW.month > 1 else (NOW.year - 1, 12)
+    last = (NOW.year, NOW.month)   # le mois en cours est inclus, marqué « in progress »
     while (y, m) <= last:
         keys.append(f"{y}-{m:02d}")
         y, m = (y, m + 1) if m < 12 else (y + 1, 1)
@@ -128,15 +128,15 @@ def main():
         rows = [c for c in allc if c["published"].startswith(k)]
         summary.append((k, len(rows), sum((r["cvss"] or 0) >= 9 for r in rows), sum(r["kev"] for r in rows)))
         f = OUT / f"{k}.html"
-        if f.exists() and not force and i < len(keys) - 1:
+        if f.exists() and not force and i < len(keys) - 2:   # mois en cours + mois précédent toujours refaits
             continue
         f.write_text(page(k, rows, keys[i - 1] if i else None, keys[i + 1] if i + 1 < len(keys) else None), encoding="utf-8")
     blocks = []
     for yr in sorted({k[:4] for k in keys}, reverse=True):
         rs = [s for s in summary if s[0].startswith(yr)]
-        cells = "".join(f'<tr><td><a href="{k}.html">{MONTHS[int(k[5:]) - 1]}</a></td><td>{n}</td><td>{c}</td><td>{x}</td></tr>' for k, n, c, x in rs)
+        cells = "".join(f'<tr><td><a href="{k}.html">{MONTHS[int(k[5:]) - 1]}</a>{" <span class=mut>· in progress</span>" if k == NOW.strftime("%Y-%m") else ""}</td><td>{n}</td><td>{c}</td><td>{x}</td></tr>' for k, n, c, x in rs)
         blocks.append(f'<h2>{yr}</h2><table><tr><th>Month</th><th>CVEs in AI tools</th><th>Critical</th><th>Exploited</th></tr>{cells}'
-                      f'<tr><td><b>Total {yr}</b></td><td><b>{sum(s[1] for s in rs)}</b></td><td><b>{sum(s[2] for s in rs)}</b></td><td><b>{sum(s[3] for s in rs)}</b></td></tr></table>')
+                      f'<tr><td><b>Total {yr}{" (to date)" if yr == str(NOW.year) else ""}</b></td><td><b>{sum(s[1] for s in rs)}</b></td><td><b>{sum(s[2] for s in rs)}</b></td><td><b>{sum(s[3] for s in rs)}</b></td></tr></table>')
     (OUT / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly AI security retrospectives · AI Threat Watch</title><meta name="description" content="Month by month since 2023: vulnerabilities in AI tools and frameworks, critical flaws, exploitation.">
 <style>{CSS}</style></head><body><header><a class="back" href="../">Dashboard</a><a class="back" href="../brief/">Weekly briefs</a><b>AI THREAT WATCH</b><h1>Monthly retrospectives</h1>
