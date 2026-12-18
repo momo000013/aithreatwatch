@@ -226,5 +226,6 @@ try{{document.documentElement.requestFullscreen()}}catch(e){{}}const v=['#overvi
 setTimeout(()=>location.reload(),1800000)}}
 document.getElementById('wallbtn').onclick=()=>wall(!document.body.classList.contains('wall'));
 document.addEventListener('fullscreenchange',()=>{{if(!document.fullscreenElement&&document.body.classList.contains('wall'))wall(false)}});
+{{const sp=new URLSearchParams(location.search),cv=sp.get('cve'),dq=cv||sp.get('q');if(dq){{const bs=[...document.querySelectorAll('#period button')].sort((a,b)=>+b.dataset.v-+a.dataset.v);if(bs[0])bs[0].click();qi.value=dq;Q=dq;NL=50;apply();setTimeout(()=>{{document.getElementById(cv?'cves':'news').scrollIntoView();const f=document.querySelector(cv?'#aicves tbody tr:not([hidden])':'#ailist .it:not([hidden])');if(f)f.style.outline='2px solid var(--violet)';}},300)}}}}
 const tt=document.getElementById('totop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{{passive:true}});tt.onclick=()=>scrollTo({{top:0,behavior:'smooth'}});
 </script></body></html>'''
