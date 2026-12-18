@@ -91,7 +91,7 @@ def main() -> None:
         out["countries"] = d.get("countries", {})
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
         exploited = {r["cve"] for r in kev}
-        n_ew = len(d.get("source_names") or {}) or 100
+        n_ew = len(d.get("sources") or []) or len(d.get("source_names") or {}) or 100  # same count as ExploitWatch (feeds list)
         out["sources"].append({"name": f"ExploitWatch ({n_ew} professional sources)", "ok": True, "count": n_ew})
     except Exception as e:  # noqa: BLE001
         exploited = set()
