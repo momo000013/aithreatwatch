@@ -197,6 +197,7 @@ def render(data_path: Path, cfg: dict) -> str:
 </main>
 <footer><p class="srcnote">Content is collected automatically from public sources and depends on their accuracy and availability; always check the original source before acting. <a href="privacy.html#6">Disclaimer</a>. This product uses the NVD API but is not endorsed or certified by the NVD.</p><span style="display:none" data-ref="ttw-ai">ttw-ai-aithreatwatch</span><span>AI Threat Watch · Sister site: <a href="https://exploitwatch.net/">ExploitWatch</a>{(' · <a href="mailto:' + esc(cfg["contact"]) + '">' + esc(cfg["contact"]) + '</a>') if cfg.get("contact") else ''} · <a href="feed.xml">RSS</a> · <a href="brief/">Weekly briefs</a> · <a href="retro/">Monthly retrospectives</a> · <a href="privacy.html">Privacy &amp; disclaimer</a> · <a href="privacy.html#terms">Terms of use</a></span><span>Sources: {esc(", ".join(x["name"] for x in ok))}, NIST NVD · Headlines © their publishers · No tracking</span></footer>
 <button id="totop" aria-label="Back to top">↑</button>
+<dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
 <script>
 let T='all',Q='',P=7,CC='',NL=10;
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
@@ -226,6 +227,21 @@ try{{document.documentElement.requestFullscreen()}}catch(e){{}}const v=['#overvi
 setTimeout(()=>location.reload(),1800000)}}
 document.getElementById('wallbtn').onclick=()=>wall(!document.body.classList.contains('wall'));
 document.addEventListener('fullscreenchange',()=>{{if(!document.fullscreenElement&&document.body.classList.contains('wall'))wall(false)}});
-{{const sp=new URLSearchParams(location.search),cv=sp.get('cve'),dq=cv||sp.get('q');if(dq){{const bs=[...document.querySelectorAll('#period button')].sort((a,b)=>+b.dataset.v-+a.dataset.v);if(bs[0])bs[0].click();qi.value=dq;Q=dq;NL=50;apply();setTimeout(()=>{{document.getElementById(cv?'cves':'news').scrollIntoView();const f=document.querySelector(cv?'#aicves tbody tr:not([hidden])':'#ailist .it:not([hidden])');if(f)f.style.outline='2px solid var(--violet)';}},300)}}}}
+{{const sp=new URLSearchParams(location.search),cv=(sp.get('cve')||'').toUpperCase(),dq=sp.get('q');const E=x=>String(x||'').replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
+const dlg=document.getElementById('gdlg'),body=document.getElementById('gdlg-body');
+const fallback=v=>{{const bs=[...document.querySelectorAll('#period button')].sort((a,b)=>+b.dataset.v-+a.dataset.v);if(bs[0])bs[0].click();qi.value=v;Q=v;NL=50;apply();}};
+if(cv){{const r=[...document.querySelectorAll('#aicves tbody tr')].find(t=>t.cells[0].textContent.trim().toUpperCase().startsWith(cv));
+if(r){{const c=r.cells,prod=c[1].querySelector('b'),desc=c[1].querySelector('.desc');
+body.innerHTML=`<h3>${{E(cv)}}</h3><p><b>${{E(prod&&prod.textContent)}}</b></p><p class="desc">${{E(desc&&desc.textContent)}}</p>
+<div class="drow"><span>Severity (CVSS)</span><span>${{E(c[2].textContent.trim())}}</span></div><div class="drow"><span>Probability of exploitation · 30 days (EPSS)</span><span>${{E(c[3].textContent.trim())}}</span></div>
+<div class="drow"><span>Published</span><span>${{E(c[4].textContent.trim())}}</span></div><div class="drow"><span>Exploited in the wild</span><span>${{r.dataset.x==='1'?'yes · patch first':'not reported'}}</span></div>
+<p class="src"><a href="https://nvd.nist.gov/vuln/detail/${{E(cv)}}" target="_blank" rel="noopener">NIST NVD →</a> · <a href="https://github.com/advisories?query=${{E(cv)}}" target="_blank" rel="noopener">GitHub advisory →</a> · <a href="#cves" onclick="document.getElementById('gdlg').close()">All AI CVEs →</a></p>`;
+document.getElementById('cves').scrollIntoView();dlg.showModal();}}else{{fallback(cv);document.getElementById('cves').scrollIntoView();}}}}
+else if(dq){{const n=dq.trim().toLowerCase(),it=[...document.querySelectorAll('#ailist .it')].find(i=>(i.querySelector('.title')||{{}}).textContent.trim().toLowerCase()===n)||[...document.querySelectorAll('#ailist .it')].find(i=>i.textContent.toLowerCase().includes(n));
+if(it){{const t=it.querySelector('.title'),cat=it.querySelector('.cat'),sub=it.querySelector('.sub'),cc=(it.dataset.cc||'').split(',').filter(Boolean).map(c=>cname(c)).join(', ');
+body.innerHTML=`<h3 style="text-transform:none">${{E(t.textContent)}}</h3><p class="desc">${{E(cat&&cat.textContent)}}${{cc?' · '+E(cc):''}} · ${{E(it.dataset.d)}}</p>
+<div class="drow"><span>Reported by</span><span>${{E(sub&&sub.textContent)}}</span></div>
+<p class="src"><a href="${{E(t.href)}}" target="_blank" rel="noopener">Read the article →</a> · <a href="#news" onclick="document.getElementById('gdlg').close()">All AI news →</a></p>`;
+document.getElementById('news').scrollIntoView();dlg.showModal();}}else{{fallback(dq);document.getElementById('news').scrollIntoView();}}}}}}
 const tt=document.getElementById('totop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{{passive:true}});tt.onclick=()=>scrollTo({{top:0,behavior:'smooth'}});
 </script></body></html>'''
