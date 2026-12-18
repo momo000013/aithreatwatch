@@ -62,7 +62,7 @@ DEFENSE_RE = re.compile(r"\b(help(s|ing)? (\w+ )?(spot|detect|fight|stop|prevent
                         r"outil|contre les arnaques|se protéger|s'en protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)
 # Prévisions, interviews, guides : jamais une attaque, même s'ils citent des mots d'attaque
 ANALYSIS_RE = re.compile(r"(\bpredict\w*|\bforecast|\bthreats? in 20\d\d|\bin 20\d\d\b.*\b(threats?|trends?)|\bwatch\b|\binterview|\bwebinar|\bpodcast|"
-                         r"\bprepar\w*|\bceo on\b|\bkeynote|\bopinion|\bpièges\b|\bcomment s'en|\bcomment (se|éviter|reconnaître)|\bwhat to know|\bexplainer|\bexperts?:|\bshould\b|\bbrace for|\bsurvey|\bpoll\b|\bcustomers want|\boffer\b)", re.I)
+                         r"\bbilan\b|\bhype\b|\btop of mind\b|\bsays ai is\b|\btech policy\b|\bwatchdog warns\b|\badds\b.{0,40}\bprotection\b|\bprepar\w*|\bceo on\b|\bkeynote|\bopinion|\bpièges\b|\bcomment s'en|\bcomment (se|éviter|reconnaître)|\bwhat to know|\bexplainer|\bexperts?:|\bshould\b|\bbrace for|\bsurvey|\bpoll\b|\bcustomers want|\boffer\b)", re.I)
 INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victims?|arrested|charged|sentenced|leaked|hijack(ed|s)?|exploited|"
                          r"targets?|targeting|targeted|impersonat\w*|lost|loses|swindled|duped|extort\w*|ransom\w*|attacked|hacked|"
                          r"campaign|in the wild|abused|weaponi[sz]ed|piraté|escroqu\w*|gehackt|erbeutet)\b", re.I)
