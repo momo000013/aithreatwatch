@@ -28,15 +28,11 @@ TOPICS = [
     ("policy", re.compile(r"regulat|law|act\b|guidance|framework|standard|ban|govern|NIST|ENISA|NCSC|CISA|EU AI", re.I)),
 ]
 EXTRA_FEEDS = [
-    ("InfoQ AI Security", "https://feed.infoq.com/ai-security/articles/"),
     ("OWASP GenAI Security", "https://genai.owasp.org/feed/"),
     ("Embrace The Red", "https://embracethered.com/blog/index.xml"),
     ("Adversa AI", "https://adversa.ai/rss.xml"),
     ("Simon Willison · prompt injection", "https://simonwillison.net/tags/prompt-injection.atom"),
     # recherche spécialisée en sécurité de l'IA
-    ("HiddenLayer", "https://hiddenlayer.com/feed/"),
-    ("Protect AI", "https://protectai.com/blog/rss.xml"),
-    ("Lakera", "https://www.lakera.ai/blog/rss.xml"),
     ("Promptfoo", "https://www.promptfoo.dev/blog/rss.xml"),
     ("Berryville IML", "https://berryvilleiml.com/feed/"),
     ("Barrack AI", "https://blog.barrack.ai/rss.xml"),
