@@ -48,7 +48,7 @@ def clean(t: str) -> str:
 
 # Une « attaque » doit décrire une attaque réelle : pas un outil de défense, un conseil ou une analyse de tendance
 DEFENSE_RE = re.compile(r"\b(help(s|ing)? (\w+ )?(spot|detect|fight|stop|prevent|block|identify|avoid)|to (spot|detect|fight|combat|prevent|stop|block|counter|tackle)|"
-                        r"against (scams?|fraud|deepfakes?|phishing|attacks?)|protect(s|ing|ion)?|defen[cs]e|safeguard|anti-?(scam|fraud|phishing|deepfake)|"
+                        r"against (scams?|fraud|deepfakes?|phishing|attacks?)|protect(s|ing|ion)?|defen[cs]e|defending|safeguard|anti-?(scam|fraud|phishing|deepfake)|"
                         r"detection tool|awareness|tips|how to|guide|explained|what is|lessons|best practices|"
                         r"changing the economics|trends?|report finds|survey|study|rise of|future of|state of|outlook|predictions?|"
                         r"outil|contre les arnaques|se protéger|s'en protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)

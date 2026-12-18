@@ -17,7 +17,15 @@ def build(data_path: Path, out: Path, cfg: dict) -> None:
     d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": []}
     week = NOW - dt.timedelta(days=7)
     st = [s for s in d["stories"] if dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00")) >= week]
-    cv = [c for c in d["cves"] if c["published"] >= str(week.date()) and (c["cvss"] or 0) >= 8]
+    cv0 = sorted((c for c in d["cves"] if c["published"] >= str(week.date()) and (c["cvss"] or 0) >= 8),
+                 key=lambda c: (not c.get("exploited"), -(c.get("cvss") or 0)))
+    # 2 failles maximum par produit, pour couvrir plus d'outils (sinon 10 lignes Langflow)
+    cv, per = [], {}
+    for c in cv0:
+        if per.get(c["product"], 0) < 2:
+            per[c["product"]] = per.get(c["product"], 0) + 1
+            cv.append(c)
+    more = {p: sum(1 for c in cv0 if c["product"] == p) - n for p, n in per.items() if sum(1 for c in cv0 if c["product"] == p) > n}
     start, end = week.strftime("%d %b"), NOW.strftime("%d %b %Y")
     secs = [("AI-driven attacks", [s for s in st if s["topic"] == "attack"][:8]),
             ("Vulnerabilities & prompt injection", [s for s in st if s["topic"] == "vuln"][:8]),
@@ -49,7 +57,7 @@ table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8
         print("archive brief :", e)
     md = [f"**{start} – {end}** · AI × cybersecurity, worldwide.", ""]
     if cv:
-        md += ["## Critical flaws in AI tools", ""] + [f"- **[{c['cve']}](https://nvd.nist.gov/vuln/detail/{c['cve']})** · {c['product']} · CVSS {c['cvss']}" + (" · **exploited**" if c["exploited"] else "") for c in cv[:10]] + [""]
+        md += ["## Critical flaws in AI tools", ""] + ([f"_Also this week: " + ", ".join(f"{n} more in {p}" for p, n in more.items()) + "._", ""] if more else []) + [f"- **[{c['cve']}](https://nvd.nist.gov/vuln/detail/{c['cve']})** · {c['product']} · CVSS {c['cvss']}" + (" · **exploited**" if c["exploited"] else "") for c in cv[:10]] + [""]
     for t, L in secs:
         if L:
             md += [f"## {t}", ""] + [f"- [{s['title']}]({s['link']}) · {', '.join(s['sources'][:2])}" for s in L] + [""]
