@@ -46,9 +46,22 @@ def clean(t: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
 
 
+# Une « attaque » doit décrire une attaque réelle : pas un outil de défense, un conseil ou une analyse de tendance
+DEFENSE_RE = re.compile(r"\b(help(s|ing)? (\w+ )?(spot|detect|fight|stop|prevent|block|identify|avoid)|to (spot|detect|fight|combat|prevent|stop|block|counter|tackle)|"
+                        r"against (scams?|fraud|deepfakes?|phishing|attacks?)|protect(s|ing|ion)?|defen[cs]e|safeguard|anti-?(scam|fraud|phishing|deepfake)|"
+                        r"detection tool|awareness|tips|how to|guide|explained|what is|lessons|best practices|"
+                        r"changing the economics|trends?|report finds|survey|study|rise of|future of|state of|outlook|predictions?|"
+                        r"outil|contre les arnaques|se protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)
+INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victims?|arrested|charged|sentenced|leaked|hijack(ed|s)?|exploited|"
+                         r"targets?|targeting|targeted|impersonat\w*|lost|loses|swindled|duped|extort\w*|ransom\w*|attacked|hacked|"
+                         r"campaign|in the wild|abused|weaponi[sz]ed|piraté|escroqu\w*|gehackt|erbeutet)\b", re.I)
+
+
 def topic(title: str) -> str:
     for name, rx in TOPICS:
         if rx.search(title):
+            if name == "attack" and DEFENSE_RE.search(title) and not INCIDENT_RE.search(title):
+                return "research"
             return name
     return "research"
 
