@@ -158,7 +158,7 @@ def main() -> None:
         ACT = re.compile(r"\b(target|attack|hack|breach|spy|espionage|campaign|infiltrat|compromis|stole|steal|exploit|phish|deepfake|scam|intrusion|cibl|attaqu|pirat|angriff|angegriffen)", re.I)
         flows = []
         for s in out["stories"]:
-            if s.get("topic") not in ("attack", "vuln") or not ACT.search(s["title"]):
+            if not ACT.search(s["title"]):   # toutes catégories : une recherche qui documente une campagne attribuée compte aussi
                 continue
             src = [k for k, rx in ATT.items() if rx.search(s["title"])]
             if len(src) != 1:
