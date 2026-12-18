@@ -64,6 +64,15 @@ TOOLS = [
     ("Agentic Security", "https://github.com/msoedov/agentic_security", "Open-source vulnerability scanner for LLM and agent endpoints (jailbreak, fuzzing).", "red"),
     ("Cisco MCP Scanner", "https://github.com/cisco-ai-defense/mcp-scanner", "Scans MCP servers and tools for poisoning, hidden instructions and risky capabilities.", "blue"),
     ("OWASP Top 10 for Agentic Applications", "https://genai.owasp.org/", "OWASP GenAI project: Top 10 for LLMs and for agentic applications, with mitigations.", "blue"),
+    ("AgentDojo (ETH Zurich)", "https://github.com/ethz-spylab/agentdojo", "Benchmark of prompt-injection attacks and defences on AI agents that use tools (e-mail, bank, travel).", "purple"),
+    ("NIST Dioptra", "https://github.com/usnistgov/dioptra", "NIST test platform to measure how AI models resist attacks, with reproducible experiments.", "purple"),
+    ("OWASP AI Testing Guide", "https://github.com/OWASP/www-project-ai-testing-guide", "OWASP method to test the security of AI systems, step by step.", "purple"),
+    ("Damn Vulnerable MCP Server", "https://github.com/harishsg993010/damn-vulnerable-MCP-server", "Deliberately vulnerable MCP server to practise tool poisoning and agent attacks.", "purple"),
+    ("Guardrails AI", "https://github.com/guardrails-ai/guardrails", "Validates LLM inputs and outputs (injection, PII, toxic content) with ready-made checks.", "blue"),
+    ("Invariant Guardrails", "https://github.com/invariantlabs-ai/invariant", "Rule-based guardrails for agents and MCP tool calls (data flows, secrets, dangerous actions).", "blue"),
+    ("FuzzyAI (CyberArk)", "https://github.com/cyberark/FuzzyAI", "Automated LLM fuzzer to find jailbreaks in your own models and apps.", "red"),
+    ("BrokenHill (Bishop Fox)", "https://github.com/BishopFox/BrokenHill", "Generates adversarial jailbreak prompts (GCG attack) against open-weight models.", "red"),
+    ("ARES (IBM)", "https://github.com/IBM/ares", "IBM framework to run automated red-team scenarios against AI apps and agents.", "red"),
     ("zizmor (CI of AI repos)", "https://github.com/zizmorcore/zizmor", "Audit the GitHub Actions of your AI repos: model and token theft often goes through CI.", "blue"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
