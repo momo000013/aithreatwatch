@@ -33,6 +33,18 @@ EXTRA_FEEDS = [
     ("Embrace The Red", "https://embracethered.com/blog/index.xml"),
     ("Adversa AI", "https://adversa.ai/rss.xml"),
     ("Simon Willison · prompt injection", "https://simonwillison.net/tags/prompt-injection.atom"),
+    # recherche spécialisée en sécurité de l'IA
+    ("HiddenLayer", "https://hiddenlayer.com/feed/"),
+    ("Protect AI", "https://protectai.com/blog/rss.xml"),
+    ("Lakera", "https://www.lakera.ai/blog/rss.xml"),
+    ("Promptfoo", "https://www.promptfoo.dev/blog/rss.xml"),
+    ("Berryville IML", "https://berryvilleiml.com/feed/"),
+    ("Barrack AI", "https://blog.barrack.ai/rss.xml"),
+    # grands labos : seulement leurs articles qui parlent d'IA
+    ("Google Threat Intelligence · AI", "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss", "ai"),
+    ("Microsoft Security · AI", "https://www.microsoft.com/security/blog/feed/", "ai"),
+    ("Unit 42 · AI", "https://unit42.paloaltonetworks.com/feed/", "ai"),
+    ("Trail of Bits · AI", "https://blog.trailofbits.com/feed/", "ai"),
     # grande presse (Google News) : attaques par ou contre l'IA, deepfakes, fraudes IA
     ("International press · AI threats", "https://news.google.com/rss/search?q=%28%22prompt+injection%22+OR+deepfake+OR+%22AI-powered%22+OR+%22AI+agent%22+OR+jailbreak+OR+%22voice+cloning%22%29+%28attack+OR+fraud+OR+scam+OR+hack+OR+breach+OR+vulnerability%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"),
     ("Presse francophone · menaces IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligence+artificielle%22+OR+%22IA%22%29+%28arnaque+OR+fraude+OR+cyberattaque+OR+piratage+OR+escroquerie%29+when%3A3d&hl=fr&gl=CH&ceid=CH:fr"),
@@ -89,7 +101,8 @@ def main() -> None:
         exploited = set()
         out["sources"].append({"name": "ExploitWatch", "ok": False, "error": str(e)[:120]})
     # 2) flux spécialisés IA
-    for name, url in EXTRA_FEEDS:
+    for feed_def in EXTRA_FEEDS:
+        name, url, only = feed_def[0], feed_def[1], (feed_def[2] if len(feed_def) > 2 else "")
         try:
             f = feedparser.parse(HTTP.get(url, timeout=40).content)
             n = 0
@@ -99,6 +112,8 @@ def main() -> None:
                 if NOW - when > dt.timedelta(days=365):
                     continue
                 title = clean(e.get("title", ""))
+                if only == "ai" and not AI_RE.search(f"{title} {clean(e.get('summary', ''))[:300]}"):
+                    continue
                 gnews = "news.google.com" in url
                 if gnews:   # « Titre - Journal » ; le résumé ne contient que le titre et le nom du journal
                     title = re.sub(r"\s+[-–|]\s+[^-–|]{2,60}$", "", title)
@@ -109,9 +124,11 @@ def main() -> None:
                                        "swiss": bool(gnews and re.search(r"\b(suisse|schweiz\w*|swiss|switzerland|svizzer\w*)\b", title, re.I)),
                                        "specialist": not gnews})
                 n += 1
-            out["sources"].append({"name": name, "ok": True, "items": n})
+            out["sources"].append({"name": name, "ok": len(f.entries) > 0, "items": n})
+            print(f"source {'OK' if f.entries else 'VIDE'} : {name} · {len(f.entries)} entrées, {n} gardées")
         except Exception as e:  # noqa: BLE001
             out["sources"].append({"name": name, "ok": False, "error": str(e)[:120]})
+            print(f"source KO : {name} · {str(e)[:80]}")
     # pays cités (titre + résumé) pour tous les sujets, y compris les sources spécialisées
     C = out.get("countries", {})
     alias = {"U.S.": "US", "US": "US", "USA": "US", "American": "US", "FBI": "US", "CISA": "US", "Chinese": "CN", "Russian": "RU",
