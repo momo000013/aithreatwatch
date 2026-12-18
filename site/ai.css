@@ -1,3 +1,6 @@
+:root{--violet:#a78bfa;--violet2:#8b5cf6}
+:root[data-theme=light]{--violet:#7c3aed;--violet2:#6d28d9}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--violet:#7c3aed;--violet2:#6d28d9}}
 /* AI Threat Watch : touches IA sur le gabarit ExploitWatch */
 .ai-hero{position:relative;overflow:hidden;isolation:isolate}
 .neural{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.55;pointer-events:none}
