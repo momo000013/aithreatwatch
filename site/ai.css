@@ -31,3 +31,8 @@ footer .srcnote{flex-basis:100%;margin:0 0 8px;font-size:12px;color:var(--muted)
 
 .drow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.drow span:last-child{color:var(--text);text-align:right}
 #gdlg h3{margin:0 0 10px}#gdlg .src{margin-top:14px}#gdlg form{text-align:center;margin-top:14px}
+/* élément ouvert depuis The Threat Watch (couleur du site, pas rouge = danger) */
+.spot{outline:2px solid var(--violet2,#8b5cf6)!important;outline-offset:3px;border-radius:8px;scroll-margin:120px;animation:spotp 1.4s ease-out 3;background:color-mix(in srgb,var(--violet2,#8b5cf6) 10%,transparent)}
+tr.spot td{background:color-mix(in srgb,var(--violet2,#8b5cf6) 14%,transparent)}tr.spot td:first-child{box-shadow:inset 3px 0 var(--violet2,#8b5cf6)}
+@keyframes spotp{0%{box-shadow:0 0 0 0 rgba(139,92,246,.55)}100%{box-shadow:0 0 0 14px rgba(139,92,246,0)}}
+@media (prefers-reduced-motion:reduce){.spot{animation:none}}
