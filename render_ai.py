@@ -166,7 +166,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#news">Latest</a><a href="#incidents">Incidents</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><a href="brief.html" class="navbtn">Weekly brief</a></nav>
 <button class="sbtn" id="sbtn" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
 <button class="sbtn" id="wallbtn" title="Wall mode: full screen, views rotate every 20 s (Esc to exit)"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Wall</span></button>
-<div class="pulse ok"><i></i><span>{len(ok)} sources · {ago(d.get("generated", NOW.isoformat()))}</span></div></header>
+<div class="pulse ok"><i></i><span>{sum(int(x.get("count") or 1) if str(x.get("name", "")).startswith("ExploitWatch") else 1 for x in ok)} sources · {ago(d.get("generated", NOW.isoformat()))}</span></div></header>
 <div class="ticker"><span class="tk-label">LIVE</span><div class="tk-track"><div class="tk-move" style="--tk-dur:{max(40, len(tk) * 7)}s">{tkh}{tkh}</div></div></div>
 <main>
 <section class="hero ai-hero" id="overview">{neural()}
