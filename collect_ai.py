@@ -51,7 +51,10 @@ DEFENSE_RE = re.compile(r"\b(help(s|ing)? (\w+ )?(spot|detect|fight|stop|prevent
                         r"against (scams?|fraud|deepfakes?|phishing|attacks?)|protect(s|ing|ion)?|defen[cs]e|safeguard|anti-?(scam|fraud|phishing|deepfake)|"
                         r"detection tool|awareness|tips|how to|guide|explained|what is|lessons|best practices|"
                         r"changing the economics|trends?|report finds|survey|study|rise of|future of|state of|outlook|predictions?|"
-                        r"outil|contre les arnaques|se protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)
+                        r"outil|contre les arnaques|se protéger|s'en protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)
+# Prévisions, interviews, guides : jamais une attaque, même s'ils citent des mots d'attaque
+ANALYSIS_RE = re.compile(r"(\bpredict\w*|\bforecast|\bthreats? in 20\d\d|\bin 20\d\d\b.*\b(threats?|trends?)|\bwatch\b|\binterview|\bwebinar|\bpodcast|"
+                         r"\bprepar\w*|\bceo on\b|\bkeynote|\bopinion|\bpièges\b|\bcomment s'en|\bcomment (se|éviter|reconnaître)|\bwhat to know|\bexplainer)", re.I)
 INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victims?|arrested|charged|sentenced|leaked|hijack(ed|s)?|exploited|"
                          r"targets?|targeting|targeted|impersonat\w*|lost|loses|swindled|duped|extort\w*|ransom\w*|attacked|hacked|"
                          r"campaign|in the wild|abused|weaponi[sz]ed|piraté|escroqu\w*|gehackt|erbeutet)\b", re.I)
@@ -60,7 +63,7 @@ INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victim
 def topic(title: str) -> str:
     for name, rx in TOPICS:
         if rx.search(title):
-            if name == "attack" and DEFENSE_RE.search(title) and not INCIDENT_RE.search(title):
+            if name == "attack" and (ANALYSIS_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))):
                 return "research"
             return name
     return "research"
