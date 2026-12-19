@@ -74,6 +74,7 @@ TOOLS = [
     ("BrokenHill (Bishop Fox)", "https://github.com/BishopFox/BrokenHill", "Generates adversarial jailbreak prompts (GCG attack) against open-weight models.", "red"),
     ("ARES (IBM)", "https://github.com/IBM/ares", "IBM framework to run automated red-team scenarios against AI apps and agents.", "red"),
     ("AI-Infra-Guard (Tencent)", "https://github.com/Tencent/AI-Infra-Guard", "Scans AI services, MCP servers and agent skills for known CVEs and risks, and tests models against jailbreaks.", "purple"),
+    ("SingGuard-NSFA (Ant Group)", "https://github.com/inclusionAI/SingGuard-NSFA", "Guardrail models that check agent prompts, tool calls and answers against 185 risk types, in real time.", "blue"),
     ("zizmor (CI of AI repos)", "https://github.com/zizmorcore/zizmor", "Audit the GitHub Actions of your AI repos: model and token theft often goes through CI.", "blue"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
