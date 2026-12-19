@@ -33,6 +33,7 @@ jobs:
           git config user.name "AI Threat Watch bot"
           git config user.email "contact@aithreatwatch.net"
           git add -f data/briefs 2>/dev/null || true
+          git add -f data/cve_affected.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
           git pull --rebase --autostash || true
           git push || echo "push impossible, retried next run"

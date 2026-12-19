@@ -69,10 +69,21 @@ def collect():
                 score = next((m[k][0]["cvssData"]["baseScore"] for k in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30") if m.get(k)), None)
                 desc = next((x["value"] for x in c.get("descriptions", []) if x["lang"] == "en"), "")
                 cves.setdefault(c["id"], {"cve": c["id"], "product": kw, "published": c.get("published", "")[:10], "cvss": score,
-                                          "desc": desc[:260], "kev": c["id"] in kev,
+                                          "desc": desc[:260], "_full": desc, "kev": c["id"] in kev,
                                           "kev_added": kev.get(c["id"], {}).get("dateAdded")})
         print("window", a.date(), "->", b.date(), len(cves), flush=True)
         a = b
+    # même vérification que la page d'accueil : produit lu sur la fiche officielle CVE, hors IA écarté
+    import cvecheck
+    aff_cache = cvecheck.load()
+    cvecheck.prefetch(aff_cache, list(cves))
+    for cid in list(cves):
+        lab = cvecheck.check(aff_cache, cid, cves[cid]["product"], cves[cid].pop("_full", cves[cid]["desc"]), AI_PRODUCTS)
+        if lab is None:
+            del cves[cid]
+        else:
+            cves[cid]["product"] = lab
+    cvecheck.save(aff_cache)
     return list(cves.values())
 
 

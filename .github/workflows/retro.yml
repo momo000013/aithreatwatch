@@ -2,7 +2,7 @@ name: Monthly retrospectives
 on:
   push:
     branches: [main]
-    paths: [retro_ai.py, .github/workflows/retro.yml]
+    paths: [retro_ai.py, cvecheck.py, .github/workflows/retro.yml]
   schedule:
     - cron: "47 3 * * *"   # chaque jour : met à jour le mois en cours et le mois précédent
   workflow_dispatch:
@@ -25,6 +25,7 @@ jobs:
           git config user.name "AI Threat Watch bot"
           git config user.email "contact@aithreatwatch.net"
           git add site/retro
+          git add -f data/cve_affected.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "Monthly retrospectives"
           for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done

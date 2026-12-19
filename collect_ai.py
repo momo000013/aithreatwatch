@@ -193,10 +193,25 @@ def main() -> None:
                     score = next((m[k][0]["cvssData"]["baseScore"] for k in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30") if m.get(k)), None)
                     desc = next((x["value"] for x in c.get("descriptions", []) if x["lang"] == "en"), "")
                     cves[c["id"]] = {"cve": c["id"], "product": kw, "published": c.get("published", "")[:10], "cvss": score,
-                                     "desc": desc[:240], "exploited": c["id"] in exploited}
+                                     "desc": desc[:240], "exploited": c["id"] in exploited, "_full": desc}
             except Exception:  # noqa: BLE001
                 pass
             time.sleep(0.8 if key else 6.5)
+    # la recherche NVD par mot-clé ramène aussi des produits qui citent seulement le mot (« LibreChat, a ChatGPT clone »,
+    # « Open5GS WebUI ») : étiquette vérifiée sur la fiche officielle CVE, hors IA écarté
+    import cvecheck
+    aff_cache = cvecheck.load()
+    cvecheck.prefetch(aff_cache, list(cves))
+    n_out = 0
+    for cid in list(cves):
+        lab = cvecheck.check(aff_cache, cid, cves[cid]["product"], cves[cid].pop("_full", cves[cid]["desc"]), AI_PRODUCTS)
+        if lab is None:
+            del cves[cid]
+            n_out += 1
+        else:
+            cves[cid]["product"] = lab
+    cvecheck.save(aff_cache)
+    print(f"CVE IA : {len(cves)} gardées, {n_out} écartées (pas un outil IA)", flush=True)
     # GitHub Advisory Database : failles des librairies IA, souvent publiées avant la NVD
     GHSA_PKGS = [("pip", "langchain", "LangChain"), ("pip", "langchain-core", "LangChain"), ("pip", "langchain-community", "LangChain"),
                  ("pip", "langflow", "Langflow"), ("pip", "llama-index", "LlamaIndex"), ("pip", "llama-index-core", "LlamaIndex"),
