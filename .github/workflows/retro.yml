@@ -28,5 +28,5 @@ jobs:
           git add -f data/cve_affected.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "Monthly retrospectives"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          for i in 1 2 3; do git pull --rebase -X theirs -q && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
           exit 1

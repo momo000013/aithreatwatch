@@ -35,7 +35,7 @@ jobs:
           git add -f data/briefs 2>/dev/null || true
           git add -f data/cve_affected.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
-          git pull --rebase --autostash || true
+          git pull --rebase -X theirs --autostash || git rebase --abort || true
           git push || echo "push impossible, retried next run"
       - name: Top 15 image (daily)
         run: |
@@ -46,7 +46,7 @@ jobs:
             python tools/top_image.py _site/top/$Y.json site/top/$Y.png --accent "#a78bfa" --accent2 "#7c3aed" --brand "AI THREAT WATCH" --domain aithreatwatch.net --title "The 15 most dangerous flaws|in AI tools · $Y" --sub "Published in $Y in tracked AI tools · ranked by exploitation, EPSS and severity"
             cp site/top/$Y.png _site/top/$Y.png
             git config user.name "AI Threat Watch bot"; git config user.email "contact@aithreatwatch.net"
-            git add -f site/top/$Y.png && (git diff --cached --quiet || git commit -qm "Top 15 image $Y") && (git pull --rebase -q --autostash; git push -q || true)
+            git add -f site/top/$Y.png && (git diff --cached --quiet || git commit -qm "Top 15 image $Y") && (git pull --rebase -X theirs -q --autostash || git rebase --abort; git push -q || true)
           fi
       - run: python tools/sitemap.py _site https://aithreatwatch.net
       - uses: actions/upload-pages-artifact@v3
