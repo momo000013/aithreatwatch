@@ -25,7 +25,7 @@ ALIAS = {
                      "huggingface_hub", "accelerate", "peft", "safetensors", "tokenizers"],
     "Model Context Protocol": ["model context protocol", "modelcontextprotocol", "mcp"],
     "MCP server": ["mcp"],
-    "ChatGPT": ["chatgpt", "openai"],
+    "ChatGPT": ["chatgpt"],   # pas « openai » : Codex CLI (OpenAI) n'est pas ChatGPT
     "Copilot": ["copilot"],
     "Triton Inference": ["triton"],
     "Open WebUI": ["open-webui", "open webui", "open_webui"],
