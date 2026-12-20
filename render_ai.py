@@ -76,6 +76,7 @@ TOOLS = [
     ("AI-Infra-Guard (Tencent)", "https://github.com/Tencent/AI-Infra-Guard", "Scans AI services, MCP servers and agent skills for known CVEs and risks, and tests models against jailbreaks.", "purple"),
     ("SingGuard-NSFA (Ant Group)", "https://github.com/inclusionAI/SingGuard-NSFA", "Guardrail models that check agent prompts, tool calls and answers against 185 risk types, in real time.", "blue"),
     ("OpenAI Guardrails (OpenAI)", "https://github.com/openai/openai-guardrails-python", "Wraps your LLM calls with configurable checks on inputs and outputs: jailbreak, PII, off-topic and hallucination.", "blue"),
+    ("Sage (Gen Digital)", "https://github.com/avast/sage", "Checks the shell commands, URL fetches and file writes of your AI agents and blocks malware, phishing and supply-chain threats.", "blue"),
     ("zizmor (CI of AI repos)", "https://github.com/zizmorcore/zizmor", "Audit the GitHub Actions of your AI repos: model and token theft often goes through CI.", "blue"),
 ]
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
