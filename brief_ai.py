@@ -38,7 +38,7 @@ def build(data_path: Path, out: Path, cfg: dict) -> None:
                 + "".join(f'<tr><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}">{c["cve"]}</a>{" · <b>exploited</b>" if c["exploited"] else ""}</td><td>{esc(c["product"])}</td><td>{c["cvss"]}</td></tr>' for c in cv[:12])
                 + "</table></section>") + body
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Threat Watch · Weekly brief {end}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<title>AI Threat Watch · Weekly brief {end}</title><link rel="stylesheet" href="/fonts/fonts.css">
 <style>:root{{--bg:#0a0d12;--panel:#121821;--line:#222c39;--text:#e6edf3;--muted:#8d99a8;--acc:#a78bfa;color-scheme:dark}}
 @media print{{:root{{--bg:#fff;--panel:#fff;--line:#d0d7de;--text:#0d1117;--muted:#57606a;--acc:#0969da;color-scheme:light}}}}
 body{{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:860px;margin:0 auto;padding:40px 24px}}a{{color:var(--acc)}}

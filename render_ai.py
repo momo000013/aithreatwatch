@@ -173,8 +173,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"WebSite","name":"AI Threat Watch","url":"https://aithreatwatch.net/","description":"Live AI security threat intelligence: AI-driven attacks, prompt injection, deepfake fraud and vulnerabilities in AI tools.","inLanguage":"en","isPartOf":{{"@type":"WebSite","name":"The Threat Watch","url":"https://thethreatwatch.com/"}}}}</script>
 <meta property="og:title" content="AI Threat Watch · Live AI security threats"><meta property="og:description" content="How AI is attacked and how attackers use AI. Updated every hour."><meta property="og:url" content="https://aithreatwatch.net/"><meta property="og:type" content="website"><meta property="og:image" content="https://aithreatwatch.net/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://aithreatwatch.net/og.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="alternate" type="application/rss+xml" title="AI Threat Watch" href="feed.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="ew.css?v={VER}"><link rel="stylesheet" href="ai.css?v={VER}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2' fill='%23f85149'/%3E%3C/svg%3E">
 </head><body class="ai">
