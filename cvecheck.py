@@ -41,6 +41,13 @@ AI_HINT = re.compile(r"(?<![A-Za-z])(AI|A\.I\.|LLMs?|GPT\w*|GenAI|generative|age
                      r"gemini|copilot|mistral|qwen|deepseek|hugging ?face|model serving|model registry)(?![A-Za-z])", re.I)
 
 
+# éditeurs dont le produit porte un nom suivi sans être un outil IA (SOCFortress CoPilot = plateforme SOC, pas Copilot)
+NOT_AI_VENDORS = {"socfortress"}
+# vrai nom quand la fiche est vide (n/a) ou que le mot suivi n'est qu'une partie du nom
+RENAME = [(re.compile(r"langchain[-_ ]chatchat", re.I), "Langchain-Chatchat"),
+          (re.compile(r"gpt[-_ ]researcher", re.I), "GPT Researcher")]
+
+
 def _w(k: str, txt: str) -> bool:
     return bool(re.search(r"(?<![A-Za-z0-9])" + re.escape(k) + r"(?![A-Za-z0-9])", txt, re.I))
 
@@ -85,6 +92,12 @@ def prefetch(cache: dict, ids) -> None:
 def check(cache: dict, cve_id: str, label: str, desc: str, products: list[str]):
     """Renvoie l'étiquette produit à afficher, ou None si la CVE n'est pas un outil IA."""
     aff = [(a, b) for a, b in cache.get(cve_id) or [] if (a or b) and (a or "").lower() != "n/a"]
+    if any((a or "").strip().lower() in NOT_AI_VENDORS for a, _ in aff):
+        return None
+    hay0 = " ".join(f"{a} {b}" for a, b in aff) + " " + (desc or "")
+    for rx, name in RENAME:
+        if rx.search(hay0):
+            return name
     if not aff:
         return label   # fiche introuvable ou vide : on ne peut pas juger
     hay = " ".join(f"{a} {b}" for a, b in aff)

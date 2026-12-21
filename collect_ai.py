@@ -102,6 +102,14 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001
         exploited = set()
         out["sources"].append({"name": "ExploitWatch", "ok": False, "error": str(e)[:120]})
+    # catalogue KEV complet (ExploitWatch ne donne que les 60 derniers ajouts) : 1 appel, copie GitHub de la CISA
+    for kev_url in ("https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+                    "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"):
+        try:
+            exploited |= {v["cveID"] for v in HTTP.get(kev_url, timeout=60).json()["vulnerabilities"]}
+            break
+        except Exception:  # noqa: BLE001
+            continue
     # 2) flux spécialisés IA
     for feed_def in EXTRA_FEEDS:
         name, url, only = feed_def[0], feed_def[1], (feed_def[2] if len(feed_def) > 2 else "")
@@ -249,7 +257,10 @@ def main() -> None:
         except Exception:  # noqa: BLE001
             pass
     out["sources"].append({"name": "GitHub Advisory Database", "ok": n_gh > 0, "count": n_gh})
-    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], -(r["cvss"] or 0)))[:600]
+    # exploitées, puis toutes celles des 30 derniers jours, puis les plus graves : la limite ne coupe plus les failles récentes
+    # (avant : 600 premières par CVSS, tout ce qui était < 8.1 disparaissait des compteurs 7 j / 30 j et du Top 15)
+    d30 = (NOW - dt.timedelta(days=30)).strftime("%Y-%m-%d")
+    out["cves"] = sorted(cves.values(), key=lambda r: (not r["exploited"], r["published"] < d30, -(r["cvss"] or 0)))[:2000]
     # EPSS (FIRST) : probabilité d'exploitation dans les 30 jours
     ids = [c["cve"] for c in out["cves"]]
     for i in range(0, len(ids), 80):
