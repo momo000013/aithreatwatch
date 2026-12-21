@@ -110,6 +110,55 @@ def robots_allowed(url: str) -> bool:
     return rp.can_fetch("AIThreatWatch", url) and rp.can_fetch("*", url)
 
 
+GENERIC_NAMES = {fold for fold in """ai ia ki llm llms genai chatgpt openai claude anthropic gemini copilot deepseek llama mistral microsoft google
+meta apple amazon nvidia mcp the and les des der die das une ein eine new how why what with pour avec mit und von from this that
+attack attaque angriff hackers hacker deepfake deepfakes arnaque fraude betrug scam scams police polizei cyber security sécurité
+intelligence artificielle künstliche report study warns alerte warnung""".split()}
+
+
+def _names(title: str) -> set:
+    """Noms propres d'un titre (victime, entreprise, outil) : servent à reconnaître la même affaire dans plusieurs langues."""
+    words = re.findall(r"\b[A-ZÀ-Ý][\wÀ-ÿ&.-]{2,}", title)
+    return {w.lower().strip(".-") for w in words} - GENERIC_NAMES - {c.lower() for c in COUNTRY_WORDS}
+
+
+COUNTRY_WORDS = {"Swiss", "Suisse", "Schweiz", "France", "Germany", "Deutschland", "Allemagne", "Europe", "European", "Russia",
+                 "Russie", "Russland", "China", "Chine", "Chinese", "Iran", "Israel", "Ukraine", "India", "Japan", "Korea", "North",
+                 "South", "United", "States", "Kingdom", "London", "Paris", "Berlin", "Genève", "Zurich", "Zürich", "Lausanne"}
+
+
+def merge_same_story(stories: list) -> list:
+    """Même affaire racontée par plusieurs journaux ou dans plusieurs langues (FR / DE / EN) : un seul sujet.
+    Deux sujets fusionnent s'ils citent le même nom propre rare (≤ 3 sujets en tout), à moins de 3 jours d'écart,
+    et qu'au moins un des deux vient de la presse (les articles de recherche spécialisés ne sont jamais fusionnés entre eux)."""
+    from collections import Counter
+    names = [_names(s["title"]) for s in stories]
+    df = Counter(n for ns in names for n in ns)
+    kept, kept_names = [], []
+    for s, ns in zip(stories, names):
+        rare = {n for n in ns if df[n] <= 3}
+        when = dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))
+        twin = None
+        for k, kn in zip(kept, kept_names):
+            if not (rare & kn):
+                continue
+            if s.get("specialist") and k.get("specialist"):
+                continue
+            if abs(when - dt.datetime.fromisoformat(k["date"].replace("Z", "+00:00"))) > dt.timedelta(days=3):
+                continue
+            twin = k
+            break
+        if twin is None:
+            kept.append(s)
+            kept_names.append(rare)
+            continue
+        twin["sources"] = list(dict.fromkeys(twin["sources"] + s["sources"]))[:4]
+        twin["cc"] = sorted(set(twin.get("cc") or []) | set(s.get("cc") or []))
+        twin["swiss"] = twin.get("swiss", False) or s.get("swiss", False)
+        print(f"même affaire fusionnée : « {s['title'][:70]} » → « {twin['title'][:70]} »")
+    return kept
+
+
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
     # 1) ExploitWatch : 47 sources pro déjà dédoublonnées
@@ -221,7 +270,7 @@ def main() -> None:
         if k and k not in seen:
             seen.add(k)
             uniq.append(s)
-    out["stories"] = uniq[:800]
+    out["stories"] = merge_same_story(uniq)[:800]
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}
