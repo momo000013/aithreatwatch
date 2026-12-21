@@ -62,16 +62,22 @@ DEFENSE_RE = re.compile(r"\b(help(s|ing)? (\w+ )?(spot|detect|fight|stop|prevent
                         r"outil|contre les arnaques|se protéger|s'en protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)
 # Prévisions, interviews, guides : jamais une attaque, même s'ils citent des mots d'attaque
 ANALYSIS_RE = re.compile(r"(\bpredict\w*|\bforecast|\bthreats? in 20\d\d|\bin 20\d\d\b.*\b(threats?|trends?)|\bwatch\b|\binterview|\bwebinar|\bpodcast|"
+                         r"\bwarning\b|\bamid .{0,40}fears\b|\bhow to\b|\bwhy\b|\bcould\b|\bahead of 20\d\d|\bthings to know\b|\d+ more stories\b|\bother cybersecurity events\b|\bsecuring\b|\bneeds broader response\b|\ba threat to\b|qui ont marqué la semaine|on vous raconte la semaine|"
                          r"\bbilan\b|\bhype\b|\btop of mind\b|\bsays ai is\b|\btech policy\b|\bwatchdog warns\b|\badds\b.{0,40}\bprotection\b|\bprepar\w*|\bceo on\b|\bkeynote|\bopinion|\bpièges\b|\bcomment s'en|\bcomment (se|éviter|reconnaître)|\bwhat to know|\bexplainer|\bexperts?:|\bshould\b|\bbrace for|\bsurvey|\bpoll\b|\bcustomers want|\boffer\b|\brall(y|ies)\b|\bappoints?\b|\binitiative\b|\b20\d\d showed\b|\bshares (rise|jump|climb)|\bstocks?\b)", re.I)
 INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victims?|arrested|charged|sentenced|leaked|hijack(ed|s)?|exploited|"
                          r"targets?|targeting|targeted|impersonat\w*|lost|loses|swindled|duped|extort\w*|ransom\w*|attacked|hacked|"
                          r"campaign|in the wild|abused|weaponi[sz]ed|piraté|escroqu\w*|gehackt|erbeutet)\b", re.I)
 
+# « X warns … » : une mise en garde, sauf si le titre décrit une attaque (« Canadian government detects …, warns … »)
+WARN_RE = re.compile(r"\bwarns?\b", re.I)
+HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
+
 
 def topic(title: str) -> str:
     for name, rx in TOPICS:
         if rx.search(title):
-            if name == "attack" and (ANALYSIS_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))):
+            if name == "attack" and (ANALYSIS_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))
+                                     or (WARN_RE.search(title) and not INCIDENT_RE.search(title) and not HIT_RE.search(title))):
                 return "research"
             return name
     return "research"
