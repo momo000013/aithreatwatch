@@ -16,7 +16,7 @@ GUIDES = [
     ("OWASP AI Exchange", "https://owaspai.org/", "Open, detailed guidance on AI threats and controls, feeding EU and ISO standards.", "reference"),
     ("MITRE ATLAS", "https://atlas.mitre.org/", "ATT&CK-style matrix of real attack techniques and case studies against AI systems.", "reference"),
     ("NIST AI Risk Management Framework", "https://www.nist.gov/itl/ai-risk-management-framework", "Framework to map, measure and manage AI risk.", "reference"),
-    ("NIST AI 600-1 · Generative AI profile", "https://doi.org/10.6028/NIST.AI.600-1", "NIST risk profile dedicated to generative AI (PDF).", "reference"),
+    ("NIST AI 600-1 · Generative AI profile", "https://www.nist.gov/itl/comments-nist-ai-600-1-ai-rmf-generative-ai-profile", "NIST risk profile dedicated to generative AI.", "reference"),
     ("Google Secure AI Framework (SAIF)", "https://saif.google/", "Google's framework and risk map for securing AI systems end to end.", "guide"),
     ("CISA · Artificial intelligence", "https://www.cisa.gov/ai", "US guidance: deploying AI securely, AI data security, joint advisories.", "guide"),
     ("NCSC (UK) · Secure AI system development", "https://www.ncsc.gov.uk/collection/guidelines-secure-ai-system-development", "Joint guidance from 20+ agencies on designing, building and running AI securely.", "guide"),
