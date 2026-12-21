@@ -42,10 +42,12 @@ AI_HINT = re.compile(r"(?<![A-Za-z])(AI|A\.I\.|LLMs?|GPT\w*|GenAI|generative|age
 
 
 # éditeurs dont le produit porte un nom suivi sans être un outil IA (SOCFortress CoPilot = plateforme SOC, pas Copilot)
-NOT_AI_VENDORS = {"socfortress"}
+NOT_AI_VENDORS = {"socfortress", "linux"}   # noyau Linux : « fix written by Copilot » dans la description n'en fait pas un outil IA
 # vrai nom quand la fiche est vide (n/a) ou que le mot suivi n'est qu'une partie du nom
 RENAME = [(re.compile(r"langchain[-_ ]chatchat", re.I), "Langchain-Chatchat"),
-          (re.compile(r"gpt[-_ ]researcher", re.I), "GPT Researcher")]
+          (re.compile(r"gpt[-_ ]researcher", re.I), "GPT Researcher"),
+          # extensions WordPress dont le nom cite ChatGPT : ce n'est pas ChatGPT
+          (re.compile(r"MCP Server for Claude, ChatGPT|AI Engine . MCP Server", re.I), "WordPress MCP plugin")]
 
 
 def _w(k: str, txt: str) -> bool:
