@@ -25,6 +25,7 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # tri IA (facultatif : sans clé, mots-clés seuls)
       - run: python build.py
         env:
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
@@ -34,6 +35,7 @@ jobs:
           git config user.email "contact@aithreatwatch.net"
           git add -f data/briefs 2>/dev/null || true
           git add -f data/cve_affected.json 2>/dev/null || true
+          git add -f data/ai_labels.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
           git pull --rebase -X theirs --autostash || git rebase --abort || true
           git push || echo "push impossible, retried next run"

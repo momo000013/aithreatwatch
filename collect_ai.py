@@ -221,6 +221,15 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001
             out["sources"].append({"name": name, "ok": False, "error": str(e)[:120]})
             print(f"source KO : {name} · {str(e)[:80]}")
+    # tri par l'IA (Claude Haiku) : retire les articles hors sujet, corrige la catégorie ; sans clé, rien ne change
+    try:
+        import ai_relevance
+        out["stories"], st = ai_relevance.apply(HTTP, out["stories"])
+        print(f"tri IA : {st}", flush=True)
+        if st["enabled"]:
+            out["sources"].append({"name": f"AI relevance check ({st['model']})", "ok": not st["error"], "count": st["removed"]})
+    except Exception as e:  # noqa: BLE001
+        print(f"tri IA ignoré : {str(e)[:120]}")
     # pays cités (titre + résumé) pour tous les sujets, y compris les sources spécialisées
     C = out.get("countries", {})
     alias = {"U.S.": "US", "US": "US", "USA": "US", "American": "US", "FBI": "US", "CISA": "US", "Chinese": "CN", "Russian": "RU",
