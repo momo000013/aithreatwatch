@@ -21,7 +21,7 @@ ap.add_argument("--domain", default="exploitwatch.net")
 ap.add_argument("--sub", default="Confirmed exploited in the wild · ranked by exploitation probability and severity")
 a = ap.parse_args()
 d = json.loads(Path(a.json).read_text(encoding="utf-8"))
-title = a.title or f"The 15 most exploited|vulnerabilities of {d['year']}"
+title = a.title or f"The 15 top-priority|exploited flaws of {d['year']}"
 
 
 def sev(v):
