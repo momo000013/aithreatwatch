@@ -9,6 +9,9 @@ import re
 import time
 from pathlib import Path
 
+import urllib.parse
+import urllib.robotparser
+
 import feedparser
 import requests
 
@@ -83,6 +86,30 @@ def topic(title: str) -> str:
     return "research"
 
 
+ROBOTS: dict = {}
+ROUNDUP_RE = re.compile(r"\+\+\+|^en bref\b|^in other news\b|\bweek in review\b|\bwochenrückblick\b|on vous raconte la semaine|"
+                        r"\bweekly recap\b|\bthis week in\b|\bnews roundup\b", re.I)
+
+
+def robots_allowed(url: str) -> bool:
+    """Respect du robots.txt : un site qui refuse notre robot (ou tous les robots) n'est pas lu.
+    Exception : les flux RSS publics de Google News (robots.txt interdit /rss à tous les robots), maintenus pour l'instant."""
+    if "news.google.com/rss" in url:
+        return True
+    p = urllib.parse.urlsplit(url)
+    base = f"{p.scheme}://{p.netloc}"
+    rp = ROBOTS.get(base)
+    if rp is None:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            r = HTTP.get(base + "/robots.txt", timeout=20)
+            rp.parse(r.text.splitlines() if r.status_code < 400 else [])
+        except Exception:  # noqa: BLE001
+            rp.parse([])
+        ROBOTS[base] = rp
+    return rp.can_fetch("AIThreatWatch", url) and rp.can_fetch("*", url)
+
+
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
     # 1) ExploitWatch : 47 sources pro déjà dédoublonnées
@@ -113,6 +140,10 @@ def main() -> None:
     # 2) flux spécialisés IA
     for feed_def in EXTRA_FEEDS:
         name, url, only = feed_def[0], feed_def[1], (feed_def[2] if len(feed_def) > 2 else "")
+        if not robots_allowed(url):
+            out["sources"].append({"name": name, "ok": True, "items": 0, "robots_blocked": True})
+            print(f"source non lue (robots.txt du site) : {name}")
+            continue
         try:
             f = feedparser.parse(HTTP.get(url, timeout=40).content)
             n = 0
@@ -122,6 +153,8 @@ def main() -> None:
                 if NOW - when > dt.timedelta(days=365):
                     continue
                 title = clean(e.get("title", ""))
+                if ROUNDUP_RE.search(title):   # récap « En bref : X, Y, Z » : pas une attaque
+                    continue
                 if only == "ai" and not AI_RE.search(f"{title} {clean(e.get('summary', ''))[:300]}"):
                     continue
                 gnews = "news.google.com" in url
