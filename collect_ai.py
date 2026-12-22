@@ -83,7 +83,9 @@ HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
 # audit 22.12 : annonces de protection, conseils et tendances comptés comme attaques
 TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to (spot|avoid|protect)|renforce (ses|les) mesures contre|"
                       r"\bziet (een )?(sterke )?toename|toename van (het )?(aantal )?(cyber)?(incidenten|cyberincidenten|aanvallen)|"
-                      r"lance un filtre anti|launch(es)? (an )?anti-?AI filter", re.I)
+                      r"lance un filtre anti|launch(es)? (an )?anti-?AI filter|"
+                      r"record de cyberattaques|deviennent la norme|d[ée]connectez tout|alerte rouge|l.autorit[ée] n[ée]erlandaise alerte|"
+                      r"\bsays AI is increasingly|watchdog sees|sees (a )?big increase", re.I)
 
 
 def topic(title: str) -> str:
