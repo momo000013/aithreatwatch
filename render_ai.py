@@ -160,6 +160,12 @@ def render(data_path: Path, cfg: dict) -> str:
         now_rows.append(f'<a class="row" href="{esc(ch["link"])}" target="_blank" rel="noopener"><span class="l">Switzerland · {ago(ch["date"])}</span><b>{esc(ch["title"])}</b></a>')
     now_rows.append(f'<a class="row" href="#news"><span class="l">AI security stories in the last 24 h</span><b class="big2">{len(day)}</b></a>')
 
+    # chiffres sur 7 jours écrits dans la page : visibles sans JavaScript (même calcul que le script)
+    lim7 = (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d")
+    s7 = [s for s in st if (s.get("date") or "")[:10] >= lim7]
+    c7 = [c for c in d.get("cves") or [] if (c.get("published") or "")[:10] >= lim7]
+    k = [len(s7), sum(1 for s in s7 if s.get("topic") == "attack"), len(c7),
+         sum(1 for c in c7 if (c.get("cvss") or 0) >= 9), sum(1 for c in c7 if c.get("exploited"))]
     items = "".join(f'''<div class="it" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
 <div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st[:800])
@@ -169,7 +175,9 @@ def render(data_path: Path, cfg: dict) -> str:
     atlas_html = "".join(f'<div class="it"><span class="cat threat">{esc(str(x["type"]).upper()[:9] or "CASE")}</span><div><a class="title" href="https://atlas.mitre.org/studies/{esc(x["id"])}" target="_blank" rel="noopener">{esc(x["name"])}</a><div class="sub">{esc((x.get("target") or "") + (" · reported by " + x["reporter"] if x.get("reporter") else ""))}</div></div><span class="when">{esc(x["date"][:7])}</span></div>' for x in (d.get("atlas") or [])) or '<div class="empty">Unavailable on the last run.</div>'
     tl = lambda L: "".join(f'<a class="tl" data-team="{k}" href="{esc(u)}" target="_blank" rel="noopener"><b>{esc(n)} ↗</b><p>{esc(t)}</p><div class="tg"><span class="{k}">{k}</span></div></a>' for n, u, t, k in L)
 
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://exploitwatch.net https://aithreatwatch.net https://buttondown.com; form-action 'self' https://buttondown.com https://exploitwatch.net; base-uri 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live AI Security Threats &amp; Prompt Injection Attacks | AI Threat Watch</title>
 <meta name="description" content="AI-driven attacks, prompt injection, deepfake fraud and exploited flaws in AI tools (LLM, MCP, agents). Free, worldwide, updated every hour.">
 <link rel="canonical" href="https://aithreatwatch.net/">
@@ -196,7 +204,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="fam"><a href="https://thethreatwatch.com/"><i style="background:#e6edf3"></i>The Threat Watch</a><a href="https://exploitwatch.net/"><i style="background:#58a6ff"></i>ExploitWatch</a><a href="https://swissthreatwatch.ch/"><i style="background:#2dd4bf"></i>Swiss Threat Watch</a></div>
 </div><aside class="now"><h3><span class="livedot"></span> Right now</h3>{"".join(now_rows)}</aside></div>
 <div class="period" style="margin-top:22px"><span>Period</span><div class="seg" id="period"><button data-v="7" class="on">7 days</button><button data-v="30">30 days</button><button data-v="60">60 days</button><button data-v="90">90 days</button><button data-v="180">6 months</button><button data-v="365">1 year</button></div></div>
-<div class="kpis" id="kpis">{kpi('AI security stories · <span class="pp">7d</span>', '<span id="k1">–</span>', "worldwide, de-duplicated", "var(--violet)")}{kpi('AI-driven attacks · <span class="pp">7d</span>', '<span id="k2">–</span>', "reported by the press", "var(--red)")}{kpi('CVEs in AI tools · <span class="pp">7d</span>', '<span id="k3">–</span>', "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi('Critical · CVSS ≥ 9 · <span class="pp">7d</span>', '<span id="k4">–</span>', "in AI tools", "var(--red)")}{kpi('Exploited in the wild · <span class="pp">7d</span>', '<span id="k5">–</span>', "AI-tool CVEs in CISA KEV", "var(--teal)")}</div>
+<div class="kpis" id="kpis">{kpi('AI security stories · <span class="pp">7d</span>', '<span id="k1">' + str(k[0]) + '</span>', "worldwide, de-duplicated", "var(--violet)")}{kpi('AI-driven attacks · <span class="pp">7d</span>', '<span id="k2">' + str(k[1]) + '</span>', "reported by the press", "var(--red)")}{kpi('CVEs in AI tools · <span class="pp">7d</span>', '<span id="k3">' + str(k[2]) + '</span>', "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi('Critical · CVSS ≥ 9 · <span class="pp">7d</span>', '<span id="k4">' + str(k[3]) + '</span>', "in AI tools", "var(--red)")}{kpi('Exploited in the wild · <span class="pp">7d</span>', '<span id="k5">' + str(k[4]) + '</span>', "AI-tool CVEs in CISA KEV", "var(--teal)")}</div>
 </section>
 <section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Where AI security stories happen, over the selected period. Click a country on the map or in the list to filter the stories below.</p></div>{mapsec}</section>
 <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
