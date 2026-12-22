@@ -35,6 +35,7 @@ GUIDES = [
 TOOLS = [
     ("huntr", "https://huntr.com/", "Bug bounty platform for AI and machine-learning software.", "purple"),
     ("garak", "https://github.com/NVIDIA/garak", "LLM vulnerability scanner (NVIDIA): jailbreaks, prompt injection, data leakage.", "red"),
+    ("0DIN AI Scanner", "https://github.com/0din-ai/ai-scanner", "Open-source web app by Mozilla's 0DIN team, built on garak: scan models for jailbreaks and prompt injection, with reports.", "purple"),
     ("PyRIT", "https://github.com/Azure/PyRIT", "Microsoft's red-teaming framework for generative AI systems.", "red"),
     ("promptfoo", "https://github.com/promptfoo/promptfoo", "Test and red-team LLM apps and agents, also in CI.", "purple"),
     ("Inspect (UK AI Security Institute)", "https://github.com/UKGovernmentBEIS/inspect_ai", "Evaluation framework used by AISI to test model safety and security.", "purple"),
