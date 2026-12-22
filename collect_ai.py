@@ -48,6 +48,7 @@ EXTRA_FEEDS = [
     ("International press · AI threats", "https://news.google.com/rss/search?q=%28%22prompt+injection%22+OR+deepfake+OR+%22AI-powered%22+OR+%22AI+agent%22+OR+jailbreak+OR+%22voice+cloning%22%29+%28attack+OR+fraud+OR+scam+OR+hack+OR+breach+OR+vulnerability%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"),
     ("Presse francophone · menaces IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligence+artificielle%22+OR+%22IA%22%29+%28arnaque+OR+fraude+OR+cyberattaque+OR+piratage+OR+escroquerie%29+when%3A3d&hl=fr&gl=CH&ceid=CH:fr"),
     ("Presse germanophone · KI-Bedrohungen", "https://news.google.com/rss/search?q=%28Deepfake+OR+%22k%C3%BCnstliche+Intelligenz%22+OR+KI%29+%28Betrug+OR+Cyberangriff+OR+Hackerangriff+OR+Datenleck%29+when%3A3d&hl=de&gl=CH&ceid=CH:de"),
+    ("AI labs · threat reports", "https://news.google.com/rss/search?q=%28OpenAI+OR+Anthropic%29+%28%22threat+report%22+OR+%22threat+intelligence+report%22+OR+%22malicious+uses%22%29+when%3A14d&hl=en-US&gl=US&ceid=US:en"),
 ]
 AI_PRODUCTS = ["LangChain", "Langflow", "LlamaIndex", "Ollama", "vLLM", "MLflow", "ComfyUI", "Open WebUI", "Flowise",
                "AnythingLLM", "Hugging Face", "Model Context Protocol", "MCP server", "Copilot", "ChatGPT", "Gradio", "Triton Inference"]
