@@ -261,7 +261,7 @@ def main() -> None:
                "KP": r"north korean|north korea|dprk|lazarus|kimsuky|andariel|famous chollima|nord-cor|nordkorea",
                "IR": r"iranian|iran-linked|iran-backed|pro-iran|charming kitten|muddywater|oilrig|apt3[345]|apt42|iranien|iranisch"}
         ATT = {k: re.compile(r"\b(" + v + r")", re.I) for k, v in ATT.items()}
-        ACT = re.compile(r"\b(target|attack|hack|breach|spy|espionage|campaign|infiltrat|compromis|stole|steal|exploit|phish|deepfake|scam|intrusion|cibl|attaqu|pirat|angriff|angegriffen)", re.I)
+        ACT = re.compile(r"\b(target|attack|hack|breach|spy|espionage|campaign|infiltrat|compromis|stole|steal|exploit(?!ant)|phish|deepfake|scam|intrusion|cibl|attaqu|pirat|angriff|angegriffen)", re.I)
         flows = []
         for s in out["stories"]:
             if not ACT.search(s["title"]):   # toutes catégories : une recherche qui documente une campagne attribuée compte aussi
