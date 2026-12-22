@@ -162,7 +162,8 @@ def world_map(stories: list, countries: dict) -> str:
     W = max(x for x, _ in m["dots"]) + 2
     H = max(y for _, y in m["dots"]) + 2
     proj = lambda lat, lon: ((lon - m["lon0"]) * m["kx"] / m["step"], (m["lat1"] - lat) / m["step"])
-    return '''<div class="card"><div id="aiworld" class="aiworld"><div class="empty">Loading map…</div></div>
+    return '''<div class="seg" id="aireg" style="margin-bottom:12px;flex-wrap:wrap"><button data-v="" class="on">World</button><button data-v="eu">Europe</button><button data-v="as">Asia</button><button data-v="af">Africa</button><button data-v="la">Latin America</button></div>
+<div class="card"><div id="aiworld" class="aiworld"><div class="empty">Loading map…</div></div>
 <p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Darker = more stories. <span style="color:#f85149">Dashed arrows</span>: attacks that the press attributes to a state or a state-linked group (attacker → target), not measured traffic. <b>Click a country</b> to see its stories. Map: Natural Earth.</p></div>
 <div class="card" style="margin-top:16px"><h3>Most cited countries · <span class="pp">7 days</span></h3><div id="cleg" class="cleg"></div></div>'''
 
@@ -269,9 +270,12 @@ def render(data_path: Path, cfg: dict) -> str:
 <button id="totop" aria-label="Back to top">↑</button>
 <dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
 <script>
-let G='all',T='all',Q='',P=7,CC='',NL=10,CL=10;const FL={flows_js};
+let G='all',T='all',Q='',P=7,CC='',RG='',NL=10,CL=10;
+const RS={{eu:'AL AD AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK',as:'CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM',af:'ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW',la:'MX BR AR CL CO PE VE EC UY PY BO GT CR PA DO CU'}};
+const RBOX={{eu:[[71.5,-12],[34.5,42]],as:[[56,58],[-12,150]],af:[[38,-20],[-36,55]],la:[[34,-118],[-56,-34]]}};
+const inRG=c=>!RG||(' '+RS[RG]+' ').includes(' '+c+' ');const FL={flows_js};
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
-function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(G==='all'||(' '+i.dataset.g+' ').includes(' '+G+' '))&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
+function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(G==='all'||(' '+i.dataset.g+' ').includes(' '+G+' '))&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!RG||(i.dataset.cc||'').split(',').some(inRG))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
 let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inP(r.dataset.d);if(p){{c++;if(+r.dataset.c>=9)cr++;if(r.dataset.x==='1')x++}}const ok=p&&(!q||r.textContent.toLowerCase().includes(q));if(ok)m++;r.hidden=!ok||m>CL}});{{const cb=document.getElementById('cmore');if(cb){{cb.hidden=m<=10;cb.textContent=CL>10?'Show fewer':`Show all ${{m}} vulnerabilities`}}}}
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')?P+' days':P+'d');
@@ -280,14 +284,16 @@ let TM='all',TL=12;function tools(){{const L=[...document.querySelectorAll('#ait
 document.querySelectorAll('#teamseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#teamseg button').forEach(x=>x.classList.toggle('on',x===b));TM=b.dataset.v;TL=12;tools()}});
 document.getElementById('tmore').onclick=()=>{{TL+=12;tools()}};tools();
 document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));P=+b.dataset.v;NL=10;CL=10;apply()}});
+document.querySelectorAll('#aireg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aireg button').forEach(x=>x.classList.toggle('on',x===b));RG=b.dataset.v;NL=10;if(CC)setCC('');apply()}});
 function setCC(cc,name){{CC=cc;const ch=document.getElementById('cchip');if(cc){{ch.hidden=false;ch.innerHTML=`Country: <b>${{name}}</b> <button aria-label="Clear country filter">✕ clear</button>`;ch.querySelector('button').onclick=()=>setCC('');document.getElementById('news').scrollIntoView({{behavior:'smooth'}})}}else ch.hidden=true;apply()}}
 let WM=null;const DN=(()=>{{try{{return new Intl.DisplayNames(['en'],{{type:'region'}})}}catch(e){{return null}}}})();const cname=c=>(DN&&DN.of(c))||c;
 fetch('world.json').then(r=>r.json()).then(j=>{{WM=j;const el=document.getElementById('aiworld');el.innerHTML=`<svg viewBox="0 0 ${{j.W}} ${{j.H}}" role="img" aria-label="AI security stories by country">${{Object.entries(j.countries).map(([c,d])=>`<path class="wc" data-cc="${{c}}" d="${{d}}"><title></title></path>`).join('')}}</svg>`;el.querySelectorAll('.wc').forEach(p=>p.onclick=()=>{{if(p.dataset.n>0)setCC(p.dataset.cc,cname(p.dataset.cc))}});mapUpd()}}).catch(()=>{{}});
-function mapUpd(){{const cnt={{}};document.querySelectorAll('#ailist .it').forEach(i=>{{if(!inP(i.dataset.d)||!i.dataset.cc)return;new Set(i.dataset.cc.split(',')).forEach(c=>cnt[c]=(cnt[c]||0)+1)}});
+function mapUpd(){{const cnt={{}};document.querySelectorAll('#ailist .it').forEach(i=>{{if(!inP(i.dataset.d)||!i.dataset.cc)return;new Set(i.dataset.cc.split(',')).forEach(c=>{{if(inRG(c))cnt[c]=(cnt[c]||0)+1}})}});
 const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
 document.querySelectorAll('#aiworld .wc').forEach(p=>{{const n=cnt[p.dataset.cc]||0;p.dataset.n=n;p.style.fill=n?`rgba(167,139,250,${{(.25+.75*Math.sqrt(n/mx)).toFixed(2)}})`:'';p.classList.toggle('on',n>0);p.classList.toggle('sel',p.dataset.cc===CC);p.querySelector('title').textContent=cname(p.dataset.cc)+(n?` · ${{n}} stor${{n>1?'ies':'y'}}`:' · no story')}});
 const L=document.getElementById('cleg');if(L){{L.innerHTML=top.length?top.slice(0,12).map(([c,n])=>`<a class="hbar${{c===CC?' on':''}}" href="#news" data-cc="${{c}}"><span class="n">${{cname(c)}}</span><span class="t"><i style="width:${{n/mx*100}}%"></i></span><span class="c">${{n}}</span></a>`).join(''):'<div class="empty">No country named in this period</div>';L.querySelectorAll('a').forEach(a=>a.onclick=e=>{{e.preventDefault();setCC(a.dataset.cc,cname(a.dataset.cc))}})}}
-const sv=document.querySelector('#aiworld svg');if(!sv||!WM)return;const og=sv.querySelector('#flows');if(og)og.remove();
+const sv=document.querySelector('#aiworld svg');if(!sv||!WM)return;
+if(RG){{const[a,b]=RBOX[RG].map(q=>[(q[1]+180)*WM.S,(WM.latmax-q[0])*WM.S]);sv.setAttribute('viewBox',`${{a[0]}} ${{a[1]}} ${{b[0]-a[0]}} ${{b[1]-a[1]}}`)}}else sv.setAttribute('viewBox',`0 0 ${{WM.W}} ${{WM.H}}`);const og=sv.querySelector('#flows');if(og)og.remove();
 const agg={{}};(FL.f||[]).forEach(f=>{{if(!inP(f.date)||!FL.p[f.from]||!FL.p[f.to])return;const k=f.from+'>'+f.to;(agg[k]=agg[k]||[]).push(f.title)}});
 const pt=c=>[(FL.p[c][1]+180)*WM.S,(WM.latmax-FL.p[c][0])*WM.S];const ks=Object.keys(agg);if(!ks.length)return;
 const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='flows';
