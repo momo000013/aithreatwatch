@@ -78,10 +78,16 @@ WARN_RE = re.compile(r"\bwarns?\b", re.I)
 HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
 
 
+# audit 22.12 : annonces de protection, conseils et tendances comptés comme attaques
+TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to (spot|avoid|protect)|renforce (ses|les) mesures contre|"
+                      r"\bziet (een )?(sterke )?toename|toename van (het )?(aantal )?(cyber)?(incidenten|cyberincidenten|aanvallen)|"
+                      r"lance un filtre anti|launch(es)? (an )?anti-?AI filter", re.I)
+
+
 def topic(title: str) -> str:
     for name, rx in TOPICS:
         if rx.search(title):
-            if name == "attack" and (ANALYSIS_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))
+            if name == "attack" and (TREND_RE.search(title) or ANALYSIS_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))
                                      or (WARN_RE.search(title) and not INCIDENT_RE.search(title) and not HIT_RE.search(title))):
                 return "research"
             return name
