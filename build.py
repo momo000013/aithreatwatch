@@ -143,9 +143,12 @@ def build() -> None:
         d14 = (now - _dt.timedelta(days=14)).strftime("%Y-%m-%d")
         att = [x for x in st if x.get("topic") == "attack" and x.get("date", "") >= d14]
         it_ = lambda x: {"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10], "cc": (x.get("cc") or [])[:3]}
+        regs = {"as": set("CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM".split()), "af": set("ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW".split()),
+                "la": set("MX BR AR CL CO PE VE EC UY PY BO GT CR PA DO CU".split())}
         summary["attacks"] = {"ch": [it_(x) for x in att if "CH" in (x.get("cc") or [])][:5],
                               "eu": [it_(x) for x in att if set(x.get("cc") or []) & EUR][:5],
-                              "world": [it_(x) for x in att][:5]}
+                              "world": [it_(x) for x in att][:5],
+                              **{k: [it_(x) for x in att if set(x.get("cc") or []) & v][:5] for k, v in regs.items()}}
         cv = lambda c: {"cve": c["cve"], "what": c.get("product", ""), "cvss": c.get("cvss"),
                         "epss": round(c["epss"] * 100, 1) if isinstance(c.get("epss"), (int, float)) else None,
                         "date": c.get("published", ""), "exploited": bool(c.get("exploited"))}
