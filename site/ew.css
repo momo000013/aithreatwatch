@@ -358,3 +358,6 @@ body.wall #totop{display:none}
   .table-wrap td.num{display:inline-block;width:auto!important;margin-right:12px;color:var(--muted)}
   .table-wrap td:empty{display:none}
 }
+
+/* 22.12 : les bandes pleine largeur comptaient la barre de défilement (8 px de trop) */
+html,body{overflow-x:clip}
