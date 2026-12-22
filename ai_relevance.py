@@ -117,7 +117,12 @@ def apply(http, stories: list[dict]) -> tuple[list[dict], dict]:
             if not lab["keep"]:
                 stats["removed"] += 1
                 continue
-            s["topic"] = lab["topic"]
+            from collect_ai import DEFENSE_RE, INCIDENT_RE
+            t = lab["topic"]
+            # un outil de défense n'est pas une attaque, même si le modèle l'a étiqueté ainsi
+            if t == "attack" and DEFENSE_RE.search(s["title"]) and not INCIDENT_RE.search(s["title"]):
+                t = "research"
+            s["topic"] = t
             s["ai_checked"] = True
         kept.append(s)
     # le cache ne garde que les titres encore présents (taille stable)
