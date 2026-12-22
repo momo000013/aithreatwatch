@@ -11,6 +11,8 @@ esc = html.escape
 NOW = dt.datetime.now(dt.timezone.utc)
 
 GUIDES = [
+    ("MIT AI Risk Repository", "https://airisk.mit.edu/", "Database of AI risks classified by cause and domain.", "reference"),
+    ("OECD AI Incidents Monitor", "https://oecd.ai/en/incidents", "AI incidents and hazards collected from news worldwide.", "reference"),
     ("OWASP Top 10 for LLM Applications", "https://genai.owasp.org/llm-top-10/", "Reference list of risks for LLM apps: prompt injection, data leakage, excessive agency.", "guide"),
     ("OWASP Top 10 for Agentic Applications", "https://genai.owasp.org/", "Risks specific to autonomous AI agents, tools and memory.", "guide"),
     ("OWASP AI Exchange", "https://owaspai.org/", "Open, detailed guidance on AI threats and controls, feeding EU and ISO standards.", "reference"),
@@ -27,6 +29,7 @@ GUIDES = [
     ("AVID · AI Vulnerability Database", "https://avidml.org/", "Open database of AI model vulnerabilities and failure modes.", "reference"),
 ]
 TOOLS = [
+    ("huntr", "https://huntr.com/", "Bug bounty platform for AI and machine-learning software.", "purple"),
     ("garak", "https://github.com/NVIDIA/garak", "LLM vulnerability scanner (NVIDIA): jailbreaks, prompt injection, data leakage.", "red"),
     ("PyRIT", "https://github.com/Azure/PyRIT", "Microsoft's red-teaming framework for generative AI systems.", "red"),
     ("promptfoo", "https://github.com/promptfoo/promptfoo", "Test and red-team LLM apps and agents, also in CI.", "purple"),
