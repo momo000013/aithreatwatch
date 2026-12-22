@@ -12,6 +12,9 @@ esc = html.escape
 NOW = dt.datetime.now(dt.timezone.utc)
 
 GUIDES = [
+    ("MIT AI Incident Tracker", "https://airisk.mit.edu/ai-incident-tracker", "Incidents from the AI Incident Database, classified by risk domain and severity.", "reference"),
+    ("OECD AI Incidents Monitor", "https://oecd.ai/en/incidents", "International monitor of AI incidents and hazards reported in the media.", "reference"),
+    ("Huntr", "https://huntr.com/", "Bug bounty platform for AI and machine learning: disclosed vulnerabilities in open-source AI.", "reference"),
     ("MIT AI Risk Repository", "https://airisk.mit.edu/", "Database of AI risks classified by cause and domain.", "reference"),
     ("OECD AI Incidents Monitor", "https://oecd.ai/en/incidents", "AI incidents and hazards collected from news worldwide.", "reference"),
     ("OWASP Top 10 for LLM Applications", "https://genai.owasp.org/llm-top-10/", "Reference list of risks for LLM apps: prompt injection, data leakage, excessive agency.", "guide"),
@@ -84,6 +87,25 @@ TOOLS = [
     ("OpenGuardrails", "https://github.com/openguardrails/openguardrails", "Write one policy and enforce it on the inputs, outputs and tool calls of your AI agents.", "blue"),
     ("zizmor (CI of AI repos)", "https://github.com/zizmorcore/zizmor", "Audit the GitHub Actions of your AI repos: model and token theft often goes through CI.", "blue"),
 ]
+FRAUD_RE = re.compile(r"\b(scam\w*|fraud\w*|deepfakes?|swindl\w*|impersonat\w*|arnaque\w*|escroqu\w*|fraude\w*|Betrug\w*|truffa|estafa)\b", re.I)
+SUSPECT_RE = re.compile(r"\b(suspected|alleged(ly)?|reportedly|possibly|may have|might have|soupçon\w*|présumée?|vermutlich|mutmaßlich)\b", re.I)
+PROTECT_RE = re.compile(r"\b(protect\w*|defen[cs]e|safeguard|detection|anti-?(ia|ai|scam|fraud|phishing|deepfake)|filtre|filter|protéger|schützen)\b", re.I)
+
+
+def sub_tags(s: dict) -> str:
+    """Précise la catégorie : fraude à l'IA ou incident suspecté pour une attaque, mesure de protection pour le reste."""
+    t, k = s["title"], s["topic"]
+    out = []
+    if k == "attack":
+        if SUSPECT_RE.search(t):
+            out.append("Suspected")
+        if FRAUD_RE.search(t):
+            out.append("AI fraud")
+    elif k == "research" and PROTECT_RE.search(t):
+        out.append("Protection")
+    return "".join(f'<span class="tag">{x}</span>' for x in out)
+
+
 CAT = {"attack": ("incident", "Attack"), "vuln": ("advisory", "Vulnerability"), "policy": ("policy", "Policy"), "research": ("threat", "Research")}
 ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
         '<path d="M12 4v4M16 4v4M20 4v4M12 24v4M16 24v4M20 24v4M4 12h4M4 16h4M4 20h4M24 12h4M24 16h4M24 20h4" stroke="currentColor" stroke-width="1.4"/>'
@@ -186,7 +208,7 @@ def render(data_path: Path, cfg: dict) -> str:
     k = [len(s7), sum(1 for s in s7 if s.get("topic") == "attack"), len(c7),
          sum(1 for c in c7 if (c.get("cvss") or 0) >= 9), sum(1 for c in c7 if c.get("exploited"))]
     items = "".join(f'''<div class="it" data-g="{themes(s["title"])}" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
-<div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}
+<div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}{sub_tags(s)}
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st[:800])
     rows = "".join(f'''<tr class="{'hl' if c["exploited"] else ''}" data-d="{c["published"]}" data-x="{1 if c["exploited"] else 0}" data-c="{c["cvss"] or 0}"><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}" target="_blank" rel="noopener">{c["cve"]}</a>{' <span class="tag zd">exploited</span>' if c["exploited"] else ''}</td>
 <td><b>{esc(c["product"])}</b><div class="desc">{esc(c["desc"])}</div></td><td class="num"><span class="sev {'c' if (c["cvss"] or 0) >= 9 else 'h' if (c["cvss"] or 0) >= 7 else 'm'}">{c["cvss"] if c["cvss"] is not None else "–"}</span></td><td class="num">{(str(round(c["epss"] * 100, 1)) + " %") if c.get("epss") is not None else "–"}</td><td class="num">{c["published"]}</td></tr>''' for c in cv[:600])
