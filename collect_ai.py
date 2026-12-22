@@ -63,7 +63,7 @@ def clean(t: str) -> str:
 DEFENSE_RE = re.compile(r"\b(help(s|ing)? (\w+ )?(spot|detect|fight|stop|prevent|block|identify|avoid)|to (spot|detect|fight|combat|prevent|stop|block|counter|tackle)|"
                         r"against (scams?|fraud|deepfakes?|phishing|attacks?)|protect(s|ing|ion)?|defen[cs]e|defending|safeguard|anti-?(scam|fraud|phishing|deepfake)|"
                         r"detection tool|awareness|tips|how to|guide|explained|what is|lessons|best practices|"
-                        r"changing the economics|trends?|report finds|survey|study|rise of|future of|state of|outlook|predictions?|"
+                        r"changing the economics|anti-?(ia|ai|ki)|filtre|filter|trends?|report finds|survey|study|rise of|future of|state of|outlook|predictions?|"
                         r"outil|contre les arnaques|se protéger|s'en protéger|conseils|schützen|Schutz vor|erkennen)\b", re.I)
 # Prévisions, interviews, guides : jamais une attaque, même s'ils citent des mots d'attaque
 ANALYSIS_RE = re.compile(r"(\bpredict\w*|\bsupercharg\w*|\bforecast|\bthreats? in 20\d\d|\bin 20\d\d\b.*\b(threats?|trends?)|\bwatch\b|\binterview|\bwebinar|\bpodcast|"
@@ -115,7 +115,7 @@ def robots_allowed(url: str) -> bool:
 GENERIC_NAMES = {fold for fold in """ai ia ki llm llms genai chatgpt openai claude anthropic gemini copilot deepseek llama mistral microsoft google
 meta apple amazon nvidia mcp the and les des der die das une ein eine new how why what with pour avec mit und von from this that
 attack attaque angriff hackers hacker deepfake deepfakes arnaque fraude betrug scam scams police polizei cyber security sécurité
-intelligence artificielle künstliche report study warns alerte warnung""".split()}
+intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss""".split()}
 
 
 def _names(title: str) -> set:
@@ -237,7 +237,7 @@ def main() -> None:
     alias = {"U.S.": "US", "US": "US", "USA": "US", "American": "US", "FBI": "US", "CISA": "US", "Chinese": "CN", "Russian": "RU",
              "Russia": "RU", "North Korea": "KP", "North Korean": "KP", "Iranian": "IR", "Israeli": "IL", "Ukrainian": "UA",
              "British": "GB", "UK": "GB", "NCSC UK": "GB", "German": "DE", "French": "FR", "Italian": "IT", "Spanish": "ES",
-             "Dutch": "NL", "Japanese": "JP", "Korean": "KR", "South Korea": "KR", "Indian": "IN", "Australian": "AU",
+             "Dutch": "NL", "Netherlands": "NL", "Nederland": "NL", "Nederlandse": "NL", "Pays-Bas": "NL", "Niederlande": "NL", "Japanese": "JP", "Korean": "KR", "South Korea": "KR", "Indian": "IN", "Australian": "AU",
              "Canadian": "CA", "Brazilian": "BR", "Swiss": "CH", "Taiwanese": "TW", "Singapore": "SG", "European": "EU",
              # capitales citées pour l'État, et groupes étatiques connus (attribution publique)
              "Beijing": "CN", "Moscow": "RU", "Kremlin": "RU", "Pyongyang": "KP", "Tehran": "IR", "Washington": "US",
@@ -253,6 +253,10 @@ def main() -> None:
         crx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
         for s in out["stories"]:
             found = set(s.get("cc") or []) | {names[m] for m in crx.findall(f"{s['title']} {s.get('summary', '')}".replace('U.S.', 'US '))}
+            # « NCSC » néerlandais ou britannique : un titre qui parle des Pays-Bas sans citer la Suisse n'est pas suisse
+            if "NL" in found and not re.search(r"\b(suisse|schweiz\w*|swiss|switzerland|svizzer\w*)\b", f"{s['title']} {s.get('summary', '')}", re.I):
+                s["swiss"] = False
+                found.discard("CH")
             if s.get("swiss"):
                 found.add("CH")
             s["cc"] = sorted(found)

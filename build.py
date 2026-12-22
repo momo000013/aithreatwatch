@@ -139,7 +139,7 @@ def build() -> None:
                             {"label": "Documented AI attack cases", "value": len(ai.get("atlas") or []) or None}],
                    "stories": [{"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10]} for x in st[:4]],
                    "brief": "https://aithreatwatch.net/brief.html"}
-        EUR = set("AL AD AT BA BE BG BY CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK".split())
+        EUR = set("AL AD AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK".split())
         d14 = (now - _dt.timedelta(days=14)).strftime("%Y-%m-%d")
         att = [x for x in st if x.get("topic") == "attack" and x.get("date", "") >= d14]
         it_ = lambda x: {"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10], "cc": (x.get("cc") or [])[:3]}
