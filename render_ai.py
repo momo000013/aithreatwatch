@@ -5,6 +5,7 @@ import datetime as dt
 import html
 import json
 import random
+import re
 from pathlib import Path
 
 esc = html.escape
@@ -89,6 +90,24 @@ ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16
         '<circle cx="13" cy="13" r="1.6" fill="currentColor"/><circle cx="19" cy="19" r="1.6" fill="var(--red)"/><path d="M13 13l6 6M19 13l-6 6" stroke="currentColor" stroke-width="1" opacity=".6"/></svg>')
 
 
+# Huit thèmes, reconnus sur le titre ; une histoire peut en porter plusieurs
+THEMES = [
+    ("against", "Attacks against AI", r"prompt injection|jailbreak|model (theft|poisoning|extraction)|data poisoning|LLMjacking|(flaw|vulnerab|CVE-|RCE|exploit)\w*.{0,60}\b(AI|LLM|Copilot|ChatGPT|Ollama|Langflow|LangChain|vLLM|ComfyUI|MCP|model)\b|\b(AI|LLM|Copilot|ChatGPT|Ollama|Langflow|LangChain|vLLM|ComfyUI|MCP)\b.{0,60}(flaw|vulnerab|hijack|exploit)"),
+    ("powered", "AI-powered attacks", r"AI[- ](powered|driven|generated|assisted|enabled|written)|(hackers?|attackers?|criminals?|threat actors?|scammers?).{0,60}\b(use|using|used|abus\w+|weaponi\w+)\b.{0,40}\b(AI|ChatGPT|Claude|Gemini|LLMs?)\b|voice clon|WormGPT|FraudGPT"),
+    ("agents", "Agents", r"\bagentic\b|\b(AI )?agents?\b|agent d'IA|KI-Agent"),
+    ("mcp", "MCP", r"\bMCP\b|model context protocol"),
+    ("supply", "Supply chain", r"supply.chain|\b(npm|PyPI)\b|malicious (package|model|skill|extension)|Hugging ?Face|typosquat|backdoor\w* (package|model)"),
+    ("fraud", "Deepfakes & fraud", r"deep-?fake|voice clon|\bscams?\b|\bfraud|arnaque|escroqu|Betrug|truffa|impersonat"),
+    ("leak", "Data leakage", r"data (leak|exposure|breach)|\bleak(s|ed)?\b|exposed|fuite|Datenleck|exfiltrat"),
+    ("governance", "Governance", r"regulat|\bAI Act\b|\blaw\b|guidance|framework|standard|\bban(s|ned)?\b|govern|NIST|ENISA|NCSC|CISA|policy|réglement|Gesetz"),
+]
+THEME_RX = [(k, re.compile(rx, re.I)) for k, _, rx in THEMES]
+
+
+def themes(title: str) -> str:
+    return " ".join(k for k, rx in THEME_RX if rx.search(title))
+
+
 def ago(iso: str) -> str:
     try:
         d = NOW - dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
@@ -166,7 +185,7 @@ def render(data_path: Path, cfg: dict) -> str:
     c7 = [c for c in d.get("cves") or [] if (c.get("published") or "")[:10] >= lim7]
     k = [len(s7), sum(1 for s in s7 if s.get("topic") == "attack"), len(c7),
          sum(1 for c in c7 if (c.get("cvss") or 0) >= 9), sum(1 for c in c7 if c.get("exploited"))]
-    items = "".join(f'''<div class="it" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
+    items = "".join(f'''<div class="it" data-g="{themes(s["title"])}" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
 <div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st[:800])
     rows = "".join(f'''<tr class="{'hl' if c["exploited"] else ''}" data-d="{c["published"]}" data-x="{1 if c["exploited"] else 0}" data-c="{c["cvss"] or 0}"><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}" target="_blank" rel="noopener">{c["cve"]}</a>{' <span class="tag zd">exploited</span>' if c["exploited"] else ''}</td>
@@ -209,6 +228,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Where AI security stories happen, over the selected period. Click a country on the map or in the list to filter the stories below.</p></div>{mapsec}</section>
 <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
+<div class="seg" id="aitheme" style="margin-top:8px;flex-wrap:wrap"><button data-v="all" class="on">All themes</button>{"".join(f'<button data-v="{k}">{esc(n)}</button>' for k, n, _ in THEMES)}</div>
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
 <div id="cchip" class="cchip" hidden></div><div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div><button class="more" id="aimore" hidden onclick="NL+=15;apply()">Show more</button></section>
 {('<form class="subscribe" id="subscribe" method="post" target="_blank" action="https://buttondown.com/api/emails/embed-subscribe/' + esc(cfg["newsletter"]["username"]) + '"><div><b>AI Threat Watch weekly, by e-mail</b><span class="desc">Every Friday: AI-driven attacks, critical flaws in AI tools, prompt injection research, regulation. Free.</span></div><input type="email" name="email" placeholder="you@company.com" required aria-label="E-mail"><input type="hidden" name="embed" value="1"><button type="submit">Subscribe</button></form>') if (cfg.get("newsletter") or {}).get("username") else ''}
@@ -227,9 +247,9 @@ def render(data_path: Path, cfg: dict) -> str:
 <button id="totop" aria-label="Back to top">↑</button>
 <dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
 <script>
-let T='all',Q='',P=7,CC='',NL=10,CL=10;const FL={flows_js};
+let G='all',T='all',Q='',P=7,CC='',NL=10,CL=10;const FL={flows_js};
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
-function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
+function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inP(i.dataset.d);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(G==='all'||(' '+i.dataset.g+' ').includes(' '+G+' '))&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
 let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inP(r.dataset.d);if(p){{c++;if(+r.dataset.c>=9)cr++;if(r.dataset.x==='1')x++}}const ok=p&&(!q||r.textContent.toLowerCase().includes(q));if(ok)m++;r.hidden=!ok||m>CL}});{{const cb=document.getElementById('cmore');if(cb){{cb.hidden=m<=10;cb.textContent=CL>10?'Show fewer':`Show all ${{m}} vulnerabilities`}}}}
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')?P+' days':P+'d');
@@ -252,6 +272,7 @@ const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='flows';
 g.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto"><path d="M0,0L10,5L0,10L2.5,5z" fill="#f85149" stroke="#0a0d12" stroke-width=".6"/></marker></defs>`+ks.map(k=>{{const [a,b]=k.split('>'),[x1,y1]=pt(a),[x2,y2]=pt(b),dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),cx=(x1+x2)/2-dy*.25,cy=(y1+y2)/2+dx*.25-d*.1,n=agg[k].length;
 return `<path d="M${{x1.toFixed(1)}},${{y1.toFixed(1)}} Q${{cx.toFixed(1)}},${{cy.toFixed(1)}} ${{x2.toFixed(1)}},${{y2.toFixed(1)}}" fill="none" stroke="#f85149" stroke-width="${{(1.2+Math.min(n,5)*.4).toFixed(1)}}" stroke-dasharray="5 4" stroke-linecap="round" marker-end="url(#ah)" opacity=".9" style="vector-effect:non-scaling-stroke"><title>${{cname(a)}} → ${{cname(b)}} · ${{n}} attributed report${{n>1?'s':''}}: ${{agg[k].slice(0,3).join(' | ').replace(/</g,'&lt;')}}</title></path><circle cx="${{x1.toFixed(1)}}" cy="${{y1.toFixed(1)}}" r="3.2" fill="#f85149" stroke="#0a0d12" stroke-width=".8"/>`}}).join('');sv.appendChild(g);}}
 apply();
+document.querySelectorAll('#aitheme button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aitheme button').forEach(x=>x.classList.toggle('on',x===b));G=b.dataset.v;NL=10;apply()}});
 document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;NL=10;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();NL=10;apply()}};
 const go=()=>{{document.getElementById('news').scrollIntoView({{behavior:'smooth'}});setTimeout(()=>qi.focus(),400)}};document.getElementById('sbtn').onclick=go;
