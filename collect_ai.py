@@ -173,6 +173,7 @@ def merge_same_story(stories: list) -> list:
 
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
+    swiss_names: set = set()   # noms de victimes suisses vus dans ExploitWatch (check 22.12.2026 : Vaudoise, Transa)
     # 1) ExploitWatch : 47 sources pro déjà dédoublonnées
     try:
         d = HTTP.get("https://exploitwatch.net/data.json", timeout=60).json()
@@ -183,6 +184,15 @@ def main() -> None:
                                        "sources": [names.get(s, s) for s in c["sources"]][:4], "topic": topic(c["title"]),
                                        "swiss": c.get("swiss", False), "cc": c.get("cc") or []})
         out["countries"] = d.get("countries", {})
+        _df: dict = {}
+        _low = {w for c in d.get("stories", []) for w in re.findall(r"\b[a-zà-ÿ][a-zà-ÿ0-9&\-]{4,}\b", c["title"])}   # mot courant : jamais un nom de victime
+        for c in d.get("stories", []):
+            for w in set(re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"])):
+                _df[w] = _df.get(w, 0) + 1
+        for c in d.get("stories", []):
+            if c.get("swiss") and c.get("category") == "incident" and c.get("last", "") >= (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d"):
+                swiss_names |= {w for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"]) if _df.get(w, 0) <= 3 and w.lower() not in _low
+                                     and w not in ("Assurances", "Attacke", "Namen", "Risiko", "Breaks", "Intensify", "Erneuter", "Michel", "Terre", "Personendaten", "Ransomware-Angriffen", "Mega-Cyberangriff", "Uhrenriesen", "Golfspielern", "Kirchgemeinde")}
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
         exploited = {r["cve"] for r in kev}
         n_ew = len(d.get("sources") or []) or len(d.get("source_names") or {}) or 100  # same count as ExploitWatch (feeds list)
@@ -267,6 +277,8 @@ def main() -> None:
             if "NL" in found and not re.search(r"\b(suisse|schweiz\w*|swiss|switzerland|svizzer\w*)\b", f"{s['title']} {s.get('summary', '')}", re.I):
                 s["swiss"] = False
                 found.discard("CH")
+            if not s.get("swiss") and swiss_names and any(w in swiss_names for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", s["title"])):
+                s["swiss"] = True   # même victime qu'une histoire suisse d'ExploitWatch
             if s.get("swiss"):
                 found.add("CH")
             s["cc"] = sorted(found)
