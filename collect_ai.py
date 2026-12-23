@@ -320,7 +320,7 @@ def main() -> None:
         if k and k not in seen:
             seen.add(k)
             uniq.append(s)
-    out["stories"] = merge_same_story(uniq)[:800]
+    out["stories"] = merge_same_story(uniq)[:2500]
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}
