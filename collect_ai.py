@@ -132,10 +132,14 @@ attack attaque angriff hackers hacker deepfake deepfakes arnaque fraude betrug s
 intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss""".split()}
 
 
+# « AI-Fueled », « China-Linked » et les mots des bulletins (« Mehrere Schwachstellen ») ne nomment personne
+NOT_A_NAME = re.compile(r"-(linked|fueled|powered|driven|assisted|enabled|based|generated|gest[üu]tzt\w*)$|^(mehrere|schwachstellen?|update|multiple|vulnerabilit\w*|exclusive|video)$", re.I)
+
+
 def _names(title: str) -> set:
     """Noms propres d'un titre (victime, entreprise, outil) : servent à reconnaître la même affaire dans plusieurs langues."""
     words = re.findall(r"\b[A-ZÀ-Ý][\wÀ-ÿ&.-]{2,}", title)
-    return {w.lower().strip(".-") for w in words} - GENERIC_NAMES - {c.lower() for c in COUNTRY_WORDS}
+    return {w.lower().strip(".-") for w in words if not NOT_A_NAME.search(w)} - GENERIC_NAMES - {c.lower() for c in COUNTRY_WORDS}
 
 
 COUNTRY_WORDS = {"Swiss", "Suisse", "Schweiz", "France", "Germany", "Deutschland", "Allemagne", "Europe", "European", "Russia",
@@ -143,41 +147,64 @@ COUNTRY_WORDS = {"Swiss", "Suisse", "Schweiz", "France", "Germany", "Deutschland
                  "South", "United", "States", "Kingdom", "London", "Paris", "Berlin", "Genève", "Zurich", "Zürich", "Lausanne"}
 
 
-def merge_same_story(stories: list, victims: frozenset = frozenset()) -> list:
-    """Même affaire racontée par plusieurs journaux ou dans plusieurs langues (FR / DE / EN) : un seul sujet.
-    Deux sujets fusionnent s'ils citent le même nom propre rare (≤ 3 sujets en tout), à moins de 3 jours d'écart,
-    ou, pour deux attaques, la même victime connue d'ExploitWatch, même très citée (Vaudoise : 3 sujets avant le 23.12.2026),
-    et qu'au moins un des deux vient de la presse (les articles de recherche spécialisés ne sont jamais fusionnés entre eux)."""
+def attack_victims(stories: list, common: set) -> set:
+    """Victimes probables : noms propres des titres d'incidents, rares chez ExploitWatch où chaque attaque est déjà regroupée."""
     from collections import Counter
+    df = Counter(n for c in stories for n in _names(c["title"]))
+    return {n for c in stories if c.get("category") == "incident" for n in _names(c["title"])
+            if len(n) >= 5 and df[n] <= 3 and n not in common}
+
+
+def _content(title: str) -> set:
+    """Mots porteurs de sens d'un titre (5 lettres et plus), pour mesurer si deux titres parlent du même fait."""
+    return {w for w in re.findall(r"[a-zà-ÿ0-9]{5,}", title.lower())} - GENERIC_NAMES - VAGUE_WORDS
+
+
+VAGUE_WORDS = set("""cyberattack cyberattacks cyberattaque cyberattaques cyberangriff cyberangriffe ciberataque ciberataques cyber attack attacks
+artificial intelligence artificielle inteligencia artificiale intelligenza intelligenz agent agents using after against about their hacker hackers security""".split())
+
+
+def merge_same_story(stories: list, victims: frozenset = frozenset(), common: frozenset = frozenset()) -> list:
+    """Même affaire racontée par plusieurs journaux ou dans plusieurs langues : un seul sujet. Une fusion à tort fait DISPARAÎTRE
+    une vraie attaque : dans le doute, on garde les deux (revu le 23.12.2026 : « Hacks », « Global », « Signal » collaient des sujets sans rapport).
+    À moins de 3 jours d'écart et si l'un des deux vient de la presse, deux sujets fusionnent quand :
+    - deux attaques citent la même victime connue d'ExploitWatch, même très citée (Vaudoise : 5 articles, une attaque) ;
+    - ou ils citent le même nom propre rare (≤ 3 sujets, jamais vu en minuscules) et partagent assez de mots, ou deux noms rares."""
+    from collections import Counter
+    low = set(common) | {w for s in stories for w in re.findall(r"\b[a-zà-ÿ][\wà-ÿ-]{2,}", s["title"])}
     names = [_names(s["title"]) for s in stories]
     df = Counter(n for ns in names for n in ns)
-    kept, kept_names = [], []
+    kept: list = []
     for s, ns in zip(stories, names):
-        rare = {n for n in ns if df[n] <= 3 or (n in victims and s.get("topic") == "attack")}
+        rare = {n for n in ns if df[n] <= 3 and n not in low}
+        vic = ns & victims if s.get("topic") == "attack" else set()
+        words = _content(s["title"])
         when = dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))
         twin = None
-        for k, kn in zip(kept, kept_names):
-            if not (rare & kn):
-                continue
+        for k, krare, kvic, kwords in kept:
             if s.get("specialist") and k.get("specialist"):
                 continue
             if abs(when - dt.datetime.fromisoformat(k["date"].replace("Z", "+00:00"))) > dt.timedelta(days=3):
                 continue
-            twin = k
-            break
+            both = rare & krare
+            near = len(words & kwords) / max(1, min(len(words), len(kwords)))
+            if vic & kvic or len(both) >= 2 or (both and near >= .34):
+                twin = k
+                break
         if twin is None:
-            kept.append(s)
-            kept_names.append(rare)
+            kept.append((s, rare, vic, words))
             continue
         twin["sources"] = list(dict.fromkeys(twin["sources"] + s["sources"]))[:4]
         twin["cc"] = sorted(set(twin.get("cc") or []) | set(s.get("cc") or []))
         twin["swiss"] = twin.get("swiss", False) or s.get("swiss", False)
         print(f"même affaire fusionnée : « {s['title'][:70]} » → « {twin['title'][:70]} »")
-    return kept
+    return [k[0] for k in kept]
 
 
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
+    victims: set = set()   # noms de victimes des attaques récentes d'ExploitWatch (rares, jamais en minuscules)
+    common: set = set()    # mots vus en minuscules dans les titres d'ExploitWatch : jamais des noms
     swiss_names: set = set()   # noms de victimes suisses vus dans ExploitWatch (check 22.12.2026 : Vaudoise, Transa)
     # 1) ExploitWatch : 47 sources pro déjà dédoublonnées
     try:
@@ -199,6 +226,8 @@ def main() -> None:
             if c.get("swiss") and c.get("category") == "incident" and c.get("last", "") >= (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d"):
                 swiss_names |= {w for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"]) if _df.get(w, 0) <= 3 and w.lower() not in _low
                                      and w not in ("Assurances", "Attacke", "Namen", "Risiko", "Breaks", "Intensify", "Erneuter", "Michel", "Terre", "Personendaten", "Ransomware-Angriffen", "Mega-Cyberangriff", "Uhrenriesen", "Golfspielern", "Kirchgemeinde")}
+        common |= {w for c in d.get("stories", []) for w in re.findall(r"\b[a-zà-ÿ][\wà-ÿ-]{2,}", c["title"])}
+        victims |= attack_victims(_rec, common)
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
         exploited = {r["cve"] for r in kev}
         n_ew = len(d.get("sources") or []) or len(d.get("source_names") or {}) or 100  # same count as ExploitWatch (feeds list)
@@ -322,7 +351,7 @@ def main() -> None:
         if k and k not in seen:
             seen.add(k)
             uniq.append(s)
-    out["stories"] = merge_same_story(uniq, frozenset(w.lower() for w in swiss_names))[:2500]
+    out["stories"] = merge_same_story(uniq, frozenset(victims), frozenset(common))[:2500]
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}
