@@ -59,7 +59,7 @@ function age(){const m=Math.max(0,Math.round((Date.now()-Date.parse(D.now))/6e4)
 function render(){
   jobs.length=0;const nm=k=>D.cc[k]?D.cc[k][0]:k,place=cty?nm(cty):site==='ch'?'Switzerland':REG[reg],P=days+' days';
   const seg=(o,cur,a)=>`<div class="seg">${o.map(([k,t])=>`<button data-${a}="${k}" aria-pressed="${k==cur}">${t}</button>`).join('')}</div>`;
-  $('#bar').innerHTML=seg([[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days']],days,'days')+(site==='ch'?'':seg(Object.entries(REG).filter(([k])=>site==='ew'||k!=='ch'),reg,'reg'))+(cty?`<button class="chip" data-clear="1">${esc(nm(cty))} ×</button>`:'');
+  $('#bar').innerHTML=seg([[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days']],days,'days')+(site==='ch'?'':seg(Object.entries(REG).filter(([k])=>site==='ew'||k!=='ch'),reg,'reg'))+(site==='ch'?'':`<select id="country" aria-label="Country"><option value="">All countries</option>${Object.entries(D.cc).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([k,v])=>`<option value="${esc(k)}"${k===cty?' selected':''}>${esc(v[0])}</option>`).join('')}</select>`)+(cty?`<button class="chip" data-clear="1">${esc(nm(cty))} ×</button>`:'');
   D.inc=D.inc||[];D.rw=D.rw||[];D.kev=D.kev||[];D.br=D.br||[];D.cf=D.cf||[];
   const inc=D.inc.filter(r=>inT(r)&&inR(r[1])),rw=D.rw.filter(r=>inT(r)&&inR(r[1])),kev=D.kev.filter(inK),br=D.br.filter(inT),cf=D.cf.filter(inK);
   const rwNote=days>60?`${place} · last 60 days only, the source keeps no more`:`${place} · posted by the gangs, not confirmed`;
@@ -104,6 +104,7 @@ const tip=$('#tip');
 document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}const[a,b]=t.dataset.tip.split('|');tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:b}),a);tip.style.opacity=1;tip.style.left=Math.min(innerWidth-tip.offsetWidth-10,e.clientX+14)+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-10)+'px'});
 document.addEventListener('click',e=>{if(e.target.id==='more'){LIM+=20;list();return}const t=e.target.closest('[data-days],[data-reg],[data-cc],[data-clear]');if(!t)return;const d=t.dataset;LIM=10;
   if(d.days)days=+d.days;else if(d.reg){reg=d.reg;cty=null}else if(d.clear)cty=null;else if(d.cc)cty=cty===d.cc?null:d.cc;render()});
+document.addEventListener('change',e=>{if(e.target.id!=='country')return;cty=e.target.value||null;LIM=10;if(cty)reg=D.cc[cty][1]||'all';render();$('#country').focus({preventScroll:true})});
 const ro=new ResizeObserver(()=>D&&draw());ro.observe($('#grid'));
 $('#share').onclick=async()=>{const b=$('#share'),u=location.href;try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);b.textContent='Link copied';setTimeout(()=>b.textContent='Share this view',2000)}}catch(x){if(x.name!=='AbortError'){}}};
 /* mode télé : plein écran, les régions défilent toutes les 30 s */
@@ -115,5 +116,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.class
 /* la page ouverte suit les données : relue toutes les 5 minutes, redessinée seulement si elles ont changé */
 async function refresh(){try{const d=await(await fetch(BASE+'dash.json',{cache:'no-cache'})).json();if(!D||d.now!==D.now){const first=!D;D=d;if(!first){load.on=0;const old=LST;LST=null;if(old&&$('#list'))await load()}render()}age()}catch(e){if(!D)throw e}}
 const get=u=>fetch(u).then(r=>r.json());
-(async()=>{try{[W,C]=await Promise.all([site==='ch'?null:get('world.json'),site==='ai'?null:get('cantons.json')]);await refresh();setInterval(refresh,300000);setInterval(age,30000);document.addEventListener('visibilitychange',()=>document.hidden||refresh())}catch(e){$('#grid').innerHTML='<div class="empty">The figures could not be loaded. Please try again in a few minutes.</div>';console.error(e)}})();
+(async()=>{try{[W,C]=await Promise.all([site==='ch'?null:get(document.body.dataset.world||'world.json'),site==='ai'?null:get('cantons.json')]);await refresh();setInterval(refresh,300000);setInterval(age,30000);document.addEventListener('visibilitychange',()=>document.hidden||refresh())}catch(e){$('#grid').innerHTML='<div class="empty">The figures could not be loaded. Please try again in a few minutes.</div>';console.error(e)}})();
 }

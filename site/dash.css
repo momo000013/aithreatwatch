@@ -53,3 +53,4 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 0;border
 .tv .p svg.c{min-height:80px}.tv .p svg.m{height:100%;flex:1;max-height:none!important}.tv .k>b{font-size:38px}.tv h1{font-size:34px}
 .tv .ring{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}.tv .ring svg{width:100%;max-width:170px}.tv .ring p{font-size:13px;padding:0;gap:6px}.tv .ring p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv .ring p b{white-space:nowrap}.tv .r{padding:2px 6px;min-height:0}
 @media(max-width:1000px){.tv{overflow:auto}.tv .wrap{height:auto}.tv .grid{grid-template-rows:none}}
+#country{min-height:44px;max-width:220px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:16px}
