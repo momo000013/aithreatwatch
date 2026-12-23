@@ -143,16 +143,17 @@ COUNTRY_WORDS = {"Swiss", "Suisse", "Schweiz", "France", "Germany", "Deutschland
                  "South", "United", "States", "Kingdom", "London", "Paris", "Berlin", "Genève", "Zurich", "Zürich", "Lausanne"}
 
 
-def merge_same_story(stories: list) -> list:
+def merge_same_story(stories: list, victims: frozenset = frozenset()) -> list:
     """Même affaire racontée par plusieurs journaux ou dans plusieurs langues (FR / DE / EN) : un seul sujet.
     Deux sujets fusionnent s'ils citent le même nom propre rare (≤ 3 sujets en tout), à moins de 3 jours d'écart,
+    ou, pour deux attaques, la même victime connue d'ExploitWatch, même très citée (Vaudoise : 3 sujets avant le 23.12.2026),
     et qu'au moins un des deux vient de la presse (les articles de recherche spécialisés ne sont jamais fusionnés entre eux)."""
     from collections import Counter
     names = [_names(s["title"]) for s in stories]
     df = Counter(n for ns in names for n in ns)
     kept, kept_names = [], []
     for s, ns in zip(stories, names):
-        rare = {n for n in ns if df[n] <= 3}
+        rare = {n for n in ns if df[n] <= 3 or (n in victims and s.get("topic") == "attack")}
         when = dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))
         twin = None
         for k, kn in zip(kept, kept_names):
@@ -189,11 +190,12 @@ def main() -> None:
                                        "swiss": c.get("swiss", False), "cc": c.get("cc") or []})
         out["countries"] = d.get("countries", {})
         _df: dict = {}
-        _low = {w for c in d.get("stories", []) for w in re.findall(r"\b[a-zà-ÿ][a-zà-ÿ0-9&\-]{4,}\b", c["title"])}   # mot courant : jamais un nom de victime
-        for c in d.get("stories", []):
+        _rec = [c for c in d.get("stories", []) if c.get("last", "") >= (NOW - dt.timedelta(days=14)).strftime("%Y-%m-%d")]   # rareté d'un nom : jugée sur 14 jours (data.json couvre un an depuis le 23.12.2026)
+        _low = {w for c in _rec for w in re.findall(r"\b[a-zà-ÿ][a-zà-ÿ0-9&\-]{4,}\b", c["title"])}   # mot courant : jamais un nom de victime
+        for c in _rec:
             for w in set(re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"])):
                 _df[w] = _df.get(w, 0) + 1
-        for c in d.get("stories", []):
+        for c in _rec:
             if c.get("swiss") and c.get("category") == "incident" and c.get("last", "") >= (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d"):
                 swiss_names |= {w for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"]) if _df.get(w, 0) <= 3 and w.lower() not in _low
                                      and w not in ("Assurances", "Attacke", "Namen", "Risiko", "Breaks", "Intensify", "Erneuter", "Michel", "Terre", "Personendaten", "Ransomware-Angriffen", "Mega-Cyberangriff", "Uhrenriesen", "Golfspielern", "Kirchgemeinde")}
@@ -320,7 +322,7 @@ def main() -> None:
         if k and k not in seen:
             seen.add(k)
             uniq.append(s)
-    out["stories"] = merge_same_story(uniq)[:2500]
+    out["stories"] = merge_same_story(uniq, frozenset(w.lower() for w in swiss_names))[:2500]
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}
