@@ -287,6 +287,13 @@ def main() -> None:
                 s["swiss"] = True   # même victime qu'une histoire suisse d'ExploitWatch
             if s.get("swiss"):
                 found.add("CH")
+            # « New Mexico » est un État américain : ne pas colorier le Mexique pour cela (signalé le 23.12.2026)
+            txt = f"{s['title']} {s.get('summary', '')}"
+            nm = r"\b(New Mexico|Nuevo M[eé]xico|Nouveau[- ]Mexique)\b"
+            if re.search(nm, txt, re.I):
+                if not re.search(r"\b(M[eé]xic|Mexiqu|Mexik)", re.sub(nm, " ", txt, flags=re.I), re.I):
+                    found.discard("MX")
+                found.add("US")
             s["cc"] = sorted(found)
         # flèches attaquant -> cible : seulement quand le TITRE attribue l'attaque à un État ou à un groupe étatique connu
         ATT = {"RU": r"russian|russia-linked|russia-backed|pro-russian|kremlin|apt28|apt29|fancy bear|cozy bear|sandworm|midnight blizzard|forest blizzard|star blizzard|gamaredon|turla|russe|russisch",
