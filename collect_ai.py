@@ -45,6 +45,9 @@ EXTRA_FEEDS = [
     ("Microsoft Security · AI", "https://www.microsoft.com/security/blog/feed/", "ai"),
     ("Unit 42 · AI", "https://unit42.paloaltonetworks.com/feed/", "ai"),
     ("Trail of Bits · AI", "https://blog.trailofbits.com/feed/", "ai"),
+    # éditeurs de modèles : leurs blogs sont surtout commerciaux, seuls les titres de sécurité sont gardés
+    ("OpenAI · security", "https://openai.com/news/rss.xml", "sec"),
+    ("Google DeepMind · security", "https://deepmind.google/blog/rss.xml", "sec"),
     # grande presse (Google News) : attaques par ou contre l'IA, deepfakes, fraudes IA
     ("International press · AI threats", "https://news.google.com/rss/search?q=%28%22prompt+injection%22+OR+deepfake+OR+%22AI-powered%22+OR+%22AI+agent%22+OR+jailbreak+OR+%22voice+cloning%22%29+%28attack+OR+fraud+OR+scam+OR+hack+OR+breach+OR+vulnerability%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"),
     ("Presse francophone · menaces IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligence+artificielle%22+OR+%22IA%22%29+%28arnaque+OR+fraude+OR+cyberattaque+OR+piratage+OR+escroquerie%29+when%3A3d&hl=fr&gl=CH&ceid=CH:fr"),
@@ -53,6 +56,7 @@ EXTRA_FEEDS = [
     ("Prensa en español · amenazas IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22inteligencia+artificial%22%29+%28estafa+OR+ciberataque+OR+hackeo+OR+%22filtraci%C3%B3n+de+datos%22%29+when%3A3d&hl=es-419&gl=MX&ceid=MX:es-419"),
     ("AI labs · threat reports", "https://news.google.com/rss/search?q=%28OpenAI+OR+Anthropic%29+%28%22threat+report%22+OR+%22threat+intelligence+report%22+OR+%22malicious+uses%22%29+when%3A14d&hl=en-US&gl=US&ceid=US:en"),
 ]
+SEC_TITLE_RE = re.compile(r"\b(secur\w*|cyber\w*|threats?|attacks?|attackers?|vulnerabilit\w*|exploit\w*|malicious|misuse|abuse|phishing|malware|fraud|scams?|jailbreak\w*|prompt injection|red.?team\w*|disrupt\w*)\b", re.I)
 AI_PRODUCTS = ["LangChain", "Langflow", "LlamaIndex", "Ollama", "vLLM", "MLflow", "ComfyUI", "Open WebUI", "Flowise",
                "AnythingLLM", "Hugging Face", "Model Context Protocol", "MCP server", "Copilot", "ChatGPT", "Gradio", "Triton Inference"]
 
@@ -225,6 +229,8 @@ def main() -> None:
                     continue
                 title = clean(e.get("title", ""))
                 if ROUNDUP_RE.search(title):   # récap « En bref : X, Y, Z » : pas une attaque
+                    continue
+                if only == "sec" and not SEC_TITLE_RE.search(title):
                     continue
                 if only == "ai" and not AI_RE.search(f"{title} {clean(e.get('summary', ''))[:300]}"):
                     continue
