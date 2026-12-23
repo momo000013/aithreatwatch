@@ -6,10 +6,11 @@ const LAST=90,REG={all:'World',eu:'Europe',na:'North America',la:'Latin America'
 const CT={ZH:'Zurich',BE:'Bern',LU:'Lucerne',UR:'Uri',SZ:'Schwyz',OW:'Obwalden',NW:'Nidwalden',GL:'Glarus',ZG:'Zug',FR:'Fribourg',SO:'Solothurn',BS:'Basel-Stadt',BL:'Basel-Land',SH:'Schaffhausen',AR:'Appenzell A.',AI:'Appenzell I.',SG:'St. Gallen',GR:'Graubünden',AG:'Aargau',TG:'Thurgau',TI:'Ticino',VD:'Vaud',VS:'Valais',NE:'Neuchâtel',GE:'Geneva',JU:'Jura'};
 const RGB={red:'--red',amber:'--amber',blue:'--blue',teal:'--teal',acc:'--acc'};
 const site=document.body.dataset.site,BASE=document.body.dataset.base||'';
-let D,W,C,LST=null,LIM=10,reg='all',days=30,cty=null;
+let D,W,C,LST=null,LIM=10,reg='all',days=30,cty=null,can=null;
 const col=c=>`var(${RGB[c]})`,date=i=>new Date(Date.parse(D.t0+'T12:00Z')+Math.floor(i)*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 const from=()=>LAST-days,inT=r=>r[0]>=D.nowd-days,inK=r=>r[0]>=from();
 const inR=s=>{const a=s?s.split(' '):[];if(cty)return a.includes(cty);if(site==='ch'||reg==='ch')return a.includes('CH');return reg==='all'||a.some(c=>D.cc[c]&&D.cc[c][1]===reg)};
+const inC=r=>!can||(r[2]||'').split(' ').includes(can);
 const perDay=(rows,v=()=>1)=>{const o=Array(days+1).fill(0);rows.forEach(r=>o[Math.floor(r[0])-from()]+=v(r));return o};
 const rank=(rows,key,n=8)=>{const m=new Map();rows.forEach(r=>[].concat(key(r)).forEach(k=>k&&m.set(k,(m.get(k)||0)+1)));return[...m].sort((a,b)=>b[1]-a[1]).slice(0,n)};
 const nice=(m,pct)=>{if(pct)return Math.ceil(m/.2)*.2;const p=10**Math.floor(Math.log10(Math.max(1,m)));return[1,1.2,1.6,2,2.4,2.8,3.2,4,6,8,10,12].map(x=>Math.round(x*p)).find(x=>x>=m&&x%4===0)||4};
@@ -27,7 +28,7 @@ function map(M,shapes,counts,c,names,click,word){const max=Math.max(1,...counts.
   const box={eu:[[71,-25],[34,45]],na:[[72,-168],[24,-52]],la:[[33,-118],[-56,-34]],as:[[55,60],[-11,150]],me:[[42,25],[12,63]],af:[[38,-20],[-36,52]],oc:[[0,110],[-48,180]]}[reg];
   if(site!=='ch'&&box&&reg!=='all'){const[a,b]=box.map(([la,lo])=>[(lo-M.lon0)*M.k*M.S,(M.lat1-la)*M.S]);vb=[a[0],a[1],b[0]-a[0],b[1]-a[1]]}
   return`<svg class="m" viewBox="${vb.join(' ')}" style="max-height:340px" role="img" aria-label="Map">`+Object.entries(shapes).map(([k,d])=>{const n=counts.get(k)||0;
-  return`<path class="land${n&&click?' on':''}" d="${d}" data-tip="${esc(names(k))}|${f(n)} ${word}"${n&&click?` data-cc="${k}"`:''}${n?` style="fill:color-mix(in srgb,${col(c)} ${Math.round(28+72*Math.sqrt(n/max))}%,var(--land))"`:''}/>`}).join('')+'</svg>'}
+  return`<path class="land${n&&click?' on':''}${k===(can||cty)?' sel':''}" d="${d}" data-tip="${esc(names(k))}|${f(n)} ${word}"${n&&click?` data-cc="${k}"`:''}${n?` style="fill:color-mix(in srgb,${col(c)} ${Math.round(28+72*Math.sqrt(n/max))}%,var(--land))"`:''}/>`}).join('')+'</svg>'}
 function draw(){document.querySelectorAll('svg.c').forEach(s=>{if(s.clientWidth<80)return;const j=jobs[s.dataset.j],w=s.clientWidth,h=Math.max(90,s.clientHeight||230),L=38,B=24,T=8,n=j.v.length,m=nice(Math.max(...j.v),j.pct),x=i=>L+(w-L)*i/n,bw=(w-L)/n,y=v=>T+(h-T-B)*(1-v/m);let g='';
   for(let i=0;i<=4;i++){const v=m*i/4;g+=`<line class="g" x1="${L}" x2="${w}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${j.pct?+v.toFixed(2):f(v)}</text>`}
   const st=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(w/85))));for(let i=0;i<n;i+=st)if(x(i)+bw/2<w-18)g+=`<text x="${x(i)+bw/2}" y="${h-6}" text-anchor="middle">${date(from()+i)}</text>`;
@@ -49,22 +50,22 @@ const count=(rows,i=1)=>new Map(rank(rows,r=>r[i]?r[i].split(' '):[],999));
 const link=u=>/^https?:\/\//.test(u)?esc(u):'#';
 async function load(){if(LST||load.on)return;load.on=1;try{const j=await(await fetch(BASE+document.body.dataset.list,{cache:'no-cache'})).json();LST=j.items;LST.t0=j.t0}catch(e){load.on=0}list()}
 function list(){const el=$('#list');if(!el)return;if(!LST){el.innerHTML='<div class="empty">Loading the articles…</div>';lo.observe(el);return}
-  const sh=(Date.parse(LST.t0)-Date.parse(D.t0))/864e5,a=LST.filter(r=>r[0]+sh>=D.nowd-days&&inR(r[1]));
+  const sh=(Date.parse(LST.t0)-Date.parse(D.t0))/864e5,a=LST.filter(r=>r[0]+sh>=D.nowd-days&&inR(r[1])&&inC(r));
   el.innerHTML=a.slice(0,LIM).map(r=>`<div class="li"><time>${date(r[0]+sh)}</time><a href="${link(r[4])}" target="_blank" rel="noopener">${esc(r[3])}</a><span>${esc((site==='ch'||reg==='ch')?(r[2]?r[2].split(' ').map(x=>CT[x]||x).join(', '):''):r[1].split(' ').filter(Boolean).slice(0,3).map(x=>D.cc[x]?D.cc[x][0]:x).join(', '))}</span></div>`).join('')+(a.length>LIM?`<button class="more" id="more">Show more · ${f(a.length-LIM)} left</button>`:'')||'<div class="empty">No article in this selection</div>'}
 const lo=new IntersectionObserver(e=>e.some(x=>x.isIntersecting)&&load(),{rootMargin:'600px'});
 /* la vue choisie est dans l'adresse : le lien partagé ouvre la même vue */
-function state(){const q=new URLSearchParams();if(reg!=='all'&&site!=='ch')q.set('region',reg);if(cty)q.set('country',cty);if(days!==30)q.set('days',days);const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''))}
-{const q=new URLSearchParams(location.search),d=+q.get('days');if([7,14,30,90].includes(d))days=d;if(site!=='ch'){if(REG[q.get('region')]&&(site==='ew'||q.get('region')!=='ch'))reg=q.get('region');if(/^[A-Z]{2}$/.test(q.get('country')||''))cty=q.get('country')}}
+function state(){const q=new URLSearchParams();if(reg!=='all'&&site!=='ch')q.set('region',reg);if(cty)q.set('country',cty);if(can)q.set('canton',can);if(days!==30)q.set('days',days);const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''))}
+{const q=new URLSearchParams(location.search),d=+q.get('days');if([7,14,30,90].includes(d))days=d;if(site==='ch'&&CT[q.get('canton')])can=q.get('canton');if(site!=='ch'){if(REG[q.get('region')]&&(site==='ew'||q.get('region')!=='ch'))reg=q.get('region');if(/^[A-Z]{2}$/.test(q.get('country')||''))cty=q.get('country')}}
 function age(){const m=Math.max(0,Math.round((Date.now()-Date.parse(D.now))/6e4)),u=$('#upd');u.textContent='Updated '+(m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min')+' ago';u.classList.toggle('late',m>180)}
 function render(){
-  jobs.length=0;const nm=k=>D.cc[k]?D.cc[k][0]:k,place=cty?nm(cty):site==='ch'?'Switzerland':REG[reg],P=days+' days';
+  jobs.length=0;const nm=k=>D.cc[k]?D.cc[k][0]:k,place=can?CT[can]:cty?nm(cty):site==='ch'?'Switzerland':REG[reg],rwp=site==='ch'?(can?'All of Switzerland, no canton given':'Switzerland'):place,P=days+' days';
   const seg=(o,cur,a)=>`<div class="seg">${o.map(([k,t])=>`<button data-${a}="${k}" aria-pressed="${k==cur}">${t}</button>`).join('')}</div>`;
-  $('#bar').innerHTML=seg([[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days']],days,'days')+(site==='ch'?'':seg(Object.entries(REG).filter(([k])=>site==='ew'||k!=='ch'),reg,'reg'))+(site==='ch'?'':`<select id="country" aria-label="Country"><option value="">All countries</option>${Object.entries(D.cc).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([k,v])=>`<option value="${esc(k)}"${k===cty?' selected':''}>${esc(v[0])}</option>`).join('')}</select>`)+(cty?`<button class="chip" data-clear="1">${esc(nm(cty))} ×</button>`:'');
+  $('#bar').innerHTML=seg([[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days']],days,'days')+(site==='ch'?'':seg(Object.entries(REG).filter(([k])=>site==='ew'||k!=='ch'),reg,'reg'))+(site==='ch'?`<select id="canton" aria-label="Canton"><option value="">All cantons</option>${Object.entries(CT).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${k}"${k===can?' selected':''}>${v}</option>`).join('')}</select>${can?`<button class="chip" data-clear="1">${CT[can]} ×</button>`:''}`:`<select id="country" aria-label="Country"><option value="">All countries</option>${Object.entries(D.cc).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([k,v])=>`<option value="${esc(k)}"${k===cty?' selected':''}>${esc(v[0])}</option>`).join('')}</select>`)+(cty?`<button class="chip" data-clear="1">${esc(nm(cty))} ×</button>`:'');
   D.inc=D.inc||[];D.rw=D.rw||[];D.kev=D.kev||[];D.br=D.br||[];D.cf=D.cf||[];
-  const inc=D.inc.filter(r=>inT(r)&&inR(r[1])),rw=D.rw.filter(r=>inT(r)&&inR(r[1])),kev=D.kev.filter(inK),br=D.br.filter(inT),cf=D.cf.filter(inK);
-  const rwNote=days>60?`${place} · last 60 days only, the source keeps no more`:`${place} · posted by the gangs, not confirmed`;
+  const inc=D.inc.filter(r=>inT(r)&&inR(r[1])&&inC(r)),rw=D.rw.filter(r=>inT(r)&&inR(r[1])),kev=D.kev.filter(inK),br=D.br.filter(inT),cf=D.cf.filter(inK);
+  const rwNote=days>60?`${rwp} · last 60 days only, the source keeps no more`:`${rwp} · posted by the gangs, not confirmed`;
   const RW=panel(site==='ew'?'w5':'w6','Ransomware claims per day',rwNote,chart(perDay(rw),'amber','claims',{line:1})),INC=(w,t='Attacks per day')=>panel(w,t,`${place} · reported by the press`,chart(perDay(inc),'red','attacks',{partial:1}));
-  const kI=kpi('Attacks reported',f(inc.length),perDay(inc),'red',delta(inc.length,before(D.inc,r=>inR(r[1])).length,D.start)),kR=kpi('Ransomware claims',f(rw.length),perDay(rw),'amber',delta(rw.length,before(D.rw,r=>inR(r[1])).length,D.nowd-60.01));
+  const kI=kpi('Attacks reported',f(inc.length),perDay(inc),'red',delta(inc.length,before(D.inc,r=>inR(r[1])&&inC(r)).length,D.start)),kR=kpi(can?'Ransomware claims · Switzerland':'Ransomware claims',f(rw.length),perDay(rw),'amber',delta(rw.length,before(D.rw,r=>inR(r[1])).length,D.nowd-60.01));
   const share=cf.length?cf.reduce((a,r)=>a+r[1],0)/cf.length:0,cv=Array(days+1).fill(0);cf.forEach(r=>cv[r[0]-from()]=r[1]);while(cv.length&&!cv[cv.length-1])cv.pop();
   const CF=w=>panel(w,'Web attacks aimed at Switzerland','Share of all web attacks blocked in the world, per day',chart(cv,'teal','of world web attacks',{line:1,pct:1}));
   const acc=br.reduce((a,r)=>a+r[2],0);let k,g;
@@ -91,9 +92,9 @@ function render(){
   }else{
     const last=D.cf[D.cf.length-1];const pc=before(D.cf,()=>1,1),ps=pc.length?sum(pc.map(r=>[0,0,r[1]]))/pc.length:0,dp=share-ps;
     k=kI+kR+kpi('Share of world web attacks',share.toFixed(2)+' %',cv,'teal',pc.length>=days?`<b>${dp>=0?'▲':'▼'} ${Math.abs(dp).toFixed(2)}</b> points vs the ${days} days before`:'')+kpi('World rank for web attacks',last?'#'+last[2]:'–',null,null,last?'On '+date(last[0])+' · Cloudflare Radar':'');
-    g=INC('w7')+panel('w5','Attacks by canton','Where the organisation is based',map(C,C.cantons,count(inc,2),'red',x=>CT[x]||x,0,'attacks'))
+    g=INC('w7')+panel('w5','Attacks by canton','Click a canton to filter the attacks',map(C,C.cantons,count(D.inc.filter(r=>inT(r)&&inR(r[1])),2),'red',x=>CT[x]||x,1,'attacks'))
      +RW+CF('w6')
-     +panel('','Cantons',`Attacks · ${P}`,bars(rank(inc,r=>r[2]?r[2].split(' '):[]),'red',{name:x=>CT[x]||x}))
+     +panel('','Cantons',`Attacks · ${P}`,bars(rank(D.inc.filter(r=>inT(r)&&inR(r[1])),r=>r[2]?r[2].split(' '):[]),'red',{name:x=>CT[x]||x,click:1}))
      +panel('','Most active ransomware groups',`Switzerland · ${P}`,bars(rank(rw,r=>r[2]),'amber'))
      +panel('','Sectors hit by ransomware',`Switzerland · ${P}`,bars(rank(rw.filter(r=>!/^not /i.test(r[3])),r=>r[3]),'amber'));
   }
@@ -103,8 +104,8 @@ function render(){
 const tip=$('#tip');
 document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}const[a,b]=t.dataset.tip.split('|');tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:b}),a);tip.style.opacity=1;tip.style.left=Math.min(innerWidth-tip.offsetWidth-10,e.clientX+14)+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-10)+'px'});
 document.addEventListener('click',e=>{if(e.target.id==='more'){LIM+=20;list();return}const t=e.target.closest('[data-days],[data-reg],[data-cc],[data-clear]');if(!t)return;const d=t.dataset;LIM=10;
-  if(d.days)days=+d.days;else if(d.reg){reg=d.reg;cty=null}else if(d.clear)cty=null;else if(d.cc)cty=cty===d.cc?null:d.cc;render()});
-document.addEventListener('change',e=>{if(e.target.id!=='country')return;cty=e.target.value||null;LIM=10;if(cty)reg=D.cc[cty][1]||'all';render();$('#country').focus({preventScroll:true})});
+  if(d.days)days=+d.days;else if(d.reg){reg=d.reg;cty=null}else if(d.clear)cty=can=null;else if(d.cc&&site==='ch')can=can===d.cc?null:d.cc;else if(d.cc)cty=cty===d.cc?null:d.cc;render()});
+document.addEventListener('change',e=>{if(e.target.id==='canton'){can=e.target.value||null;LIM=10;render();$('#canton').focus({preventScroll:true});return}if(e.target.id!=='country')return;cty=e.target.value||null;LIM=10;if(cty)reg=D.cc[cty][1]||'all';render();$('#country').focus({preventScroll:true})});
 const ro=new ResizeObserver(()=>D&&draw());ro.observe($('#grid'));
 $('#share').onclick=async()=>{const b=$('#share'),u=location.href;try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:document.title,url:u});else{await navigator.clipboard.writeText(u);b.textContent='Link copied';setTimeout(()=>b.textContent='Share this view',2000)}}catch(x){if(x.name!=='AbortError'){}}};
 /* mode télé : plein écran, les régions défilent toutes les 30 s */
