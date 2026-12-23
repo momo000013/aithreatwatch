@@ -131,6 +131,11 @@ def build() -> None:
         (OUT / "papers.json").write_text(json.dumps(_p, ensure_ascii=False), encoding="utf-8")
     except Exception as e:  # noqa: BLE001
         print(f"papers.json : {e}")
+    try:   # dashboard ; une erreur ici ne bloque jamais le site
+        import dash_ai
+        dash_ai.write(json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8")), OUT, render_ai.themes)
+    except Exception as e:  # noqa: BLE001
+        print(f"dashboard : {e}")
     import brief_ai
     brief_ai.build(ROOT / "data" / "ai.json", OUT, CFG)
     try:   # résumé léger pour la page d'entrée commune (thethreatwatch.com)
@@ -163,6 +168,8 @@ def build() -> None:
                         "date": c.get("published", ""), "exploited": bool(c.get("exploited"))}
         from collections import Counter as _C
         summary["map"] = dict(_C(cc for x in st if x.get("date", "") >= d30 and x.get("topic") == "attack" for cc in set(x.get("cc") or [])))
+        import dash_ai
+        summary["dash"] = dash_ai.spark(ai)
         summary["cves"] = {"exploited": [cv(c) for c in sorted((c for c in cves if c.get("exploited")), key=lambda c: c.get("published", ""), reverse=True)[:5]],
                            "dangerous": [cv(c) for c in sorted(cves, key=lambda c: (c.get("epss") or 0, c.get("cvss") or 0), reverse=True)[:5]],
                            "new_critical": [cv(c) for c in sorted((c for c in cves if (c.get("cvss") or 0) >= 9), key=lambda c: c.get("published", ""), reverse=True)[:5]]}
@@ -180,7 +187,7 @@ def build() -> None:
                     f"<description>{esc(p['summary'])}</description></item>" for p in posts)
     (OUT / "feed.xml").write_text(f"<?xml version='1.0' encoding='UTF-8'?><rss version='2.0'><channel><title>{esc(CFG['name'])}</title>"
                                   f"<link>{base}/</link><description>{esc(CFG['tagline'])}</description>{items}</channel></rss>", encoding="utf-8")
-    urls = [base + "/"] + [f"{base}/notes/{p['slug']}.html" for p in posts]
+    urls = [base + "/", base + "/dashboard.html"] + [f"{base}/notes/{p['slug']}.html" for p in posts]
     (OUT / "sitemap.xml").write_text("<?xml version='1.0' encoding='UTF-8'?><urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>"
                                      + "".join(f"<url><loc>{u}</loc></url>" for u in urls) + "</urlset>", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")

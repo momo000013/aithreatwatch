@@ -51,3 +51,5 @@ tr.spot td{background:color-mix(in srgb,var(--violet2,#8b5cf6) 14%,transparent)}
 
 /* 23.12.2026 (Moises) : bouton Search bien visible dans l'en-tête, en couleur, aussi sur téléphone */
 .top #sbtn{background:#7c3aed;border:1.5px solid #c4b5fd;color:#fff;font-weight:700;font-size:14.5px;padding:8px 18px;box-shadow:0 0 0 3px color-mix(in srgb,#7c3aed 30%,transparent)}.top #sbtn:hover{background:#6d28d9;color:#fff}.top #sbtn span{display:inline}.top #sbtn:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
+
+.navbtn.dash{border-color:var(--violet);color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,transparent);font-weight:600}
