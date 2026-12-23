@@ -1,6 +1,7 @@
 """AI Threat Watch : collecte horaire de l'actualité IA × cybersécurité (monde) -> data/ai.json."""
 from __future__ import annotations
 
+import country_words
 import datetime as dt
 import html
 import json
@@ -305,6 +306,13 @@ def main() -> None:
              "APT41": "CN", "APT40": "CN", "APT31": "CN", "Mustang Panda": "CN",
              "Charming Kitten": "IR", "APT33": "IR", "APT34": "IR", "APT35": "IR", "APT42": "IR", "MuddyWater": "IR", "OilRig": "IR"}
     names = {v["name"]: cc for cc, v in C.items()}
+    # les titres arrivent en 7 langues (« Perú », « Deutschland », « Brasil ») : sans ces noms, l'attaque manquait sur la carte (23.12.2026)
+    names.update({k: v for k, v in country_words.COUNTRY_WORDS.items() if v in C})
+    # États américains (« l'assurance chômage du Kansas ») ; Georgia, aussi un pays, reste à part
+    names.update({k: "US" for k in ("Alabama", "Alaska", "Arizona", "Arkansas", "California", "Californie", "Kalifornien", "Colorado", "Connecticut", "Florida",
+                                     "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maryland", "Massachusetts", "Michigan",
+                                     "Minnesota", "Missouri", "Nebraska", "Nevada", "New Jersey", "New York", "North Carolina", "Ohio", "Oklahoma", "Oregon",
+                                     "Pennsylvania", "South Carolina", "Tennessee", "Texas", "Utah", "Virginia", "Wisconsin")})
     names.update({k: v for k, v in alias.items() if v in C})
     if names:
         crx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
