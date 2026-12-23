@@ -27,7 +27,7 @@ footer .srcnote{flex-basis:100%;margin:0 0 8px;font-size:12px;color:var(--muted)
 .cleg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 28px}.cleg a.hbar{text-decoration:none;color:inherit;cursor:pointer}.cleg a.hbar.on .n{color:#ffd33d}
 .cchip{display:inline-flex;gap:10px;align-items:center;margin-top:12px;padding:6px 12px;border:1px solid var(--line,#2a3340);border-radius:999px;font-size:14px}.cchip button{background:none;border:0;color:var(--blue,#58a6ff);cursor:pointer;font:inherit}
 
-.aiworld svg{width:100%;height:auto;display:block}.aiworld .wc{fill:var(--panel2,#1c2330);stroke:var(--bg,#0a0d12);stroke-width:.6}.aiworld .wc.on{cursor:pointer}.aiworld .wc.on:hover{filter:brightness(1.3);stroke:var(--text,#e6edf3)}.aiworld .wc.sel{stroke:#ffd33d;stroke-width:1.4}
+.aiworld svg{width:100%;height:auto;display:block}.aiworld .wc{fill:var(--panel2,#1c2330);stroke:var(--bg,#0a0d12);stroke-width:.6}.aiworld .wc.on{cursor:pointer}.aiworld .wc.on:hover{filter:brightness(1.3);stroke:var(--text,#e6edf3)}.aiworld .wc.home{stroke:#ffd33d;stroke-width:2;vector-effect:non-scaling-stroke}.aiworld .wc.sel{stroke:var(--text,#e6edf3);stroke-width:2;vector-effect:non-scaling-stroke}.aihome{font-size:12.5px;color:var(--muted);margin:10px 0 0}.aihome i{display:inline-block;width:12px;height:10px;border:2px solid #ffd33d;border-radius:2px;margin-right:6px;vertical-align:middle}.aihome b{font-weight:600;color:var(--text)}
 
 .drow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.drow span:last-child{color:var(--text);text-align:right}
 #gdlg h3{margin:0 0 10px}#gdlg .src{margin-top:14px}#gdlg form{text-align:center;margin-top:14px}
