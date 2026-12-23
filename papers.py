@@ -29,6 +29,10 @@ STRONG = re.compile(r"\b(LLMs?|VLMs?|MLLMs?|language models?|agentic|AI|GenAI|MC
                     r"prompt injection|deepfakes?|retrieval[- ]augmented|diffusion models?|foundation models?)\b", re.I)
 
 
+# à date égale, les attaques directes contre des modèles ou des agents passent en premier
+DIRECT = re.compile(r"(prompt injection|jailbreak|backdoor|poison|hijack|adversar|red[- ]?team|exfiltrat|deepfake|\battacks?\b)", re.I)
+
+
 def relevant(title: str, abstract: str = "") -> bool:
     return bool(AI.search(title) and SEC.search(title) and STRONG.search(f"{title} {abstract[:500]}"))
 
@@ -58,7 +62,7 @@ def merge(new: list[dict], old: list[dict], now: dt.datetime) -> list[dict]:
             continue
         seen.add(p["id"])
         out.append({"id": p["id"], "title": str(p["title"]), "link": f"https://arxiv.org/abs/{p['id']}", "date": str(p["date"])[:10]})
-    return sorted(out, key=lambda p: (p["date"], p["id"]), reverse=True)[:60]
+    return sorted(out, key=lambda p: (p["date"], bool(DIRECT.search(p["title"])), p["id"]), reverse=True)[:60]
 
 
 def collect(http, robots_allowed, now: dt.datetime) -> tuple[list[dict], dict]:
