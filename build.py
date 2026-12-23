@@ -152,7 +152,7 @@ def build() -> None:
         d14 = (now - _dt.timedelta(days=14)).strftime("%Y-%m-%d")
         att = [x for x in st if x.get("topic") == "attack" and x.get("date", "") >= d14]
         it_ = lambda x: {"title": x["title"], "link": x["link"], "date": x.get("date", "")[:10], "cc": (x.get("cc") or [])[:3]}
-        regs = {"as": set("CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM".split()), "af": set("ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW".split()),
+        regs = {"na": {"US", "CA"}, "me": set("TR IL AE SA IR QA".split()), "oc": {"AU", "NZ"}, "as": set("CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM".split()), "af": set("ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW".split()),
                 "la": set("MX BR AR CL CO PE VE EC UY PY BO GT CR PA DO CU".split())}
         summary["attacks"] = {"ch": [it_(x) for x in att if "CH" in (x.get("cc") or [])][:5],
                               "eu": [it_(x) for x in att if set(x.get("cc") or []) & EUR][:5],

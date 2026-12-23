@@ -163,7 +163,7 @@ def world_map(stories: list, countries: dict) -> str:
     W = max(x for x, _ in m["dots"]) + 2
     H = max(y for _, y in m["dots"]) + 2
     proj = lambda lat, lon: ((lon - m["lon0"]) * m["kx"] / m["step"], (m["lat1"] - lat) / m["step"])
-    return '''<div class="seg" id="aireg" style="margin-bottom:12px;flex-wrap:wrap"><button data-v="" class="on">World</button><button data-v="eu">Europe</button><button data-v="as">Asia</button><button data-v="af">Africa</button><button data-v="la">Latin America</button></div>
+    return '''<div class="seg" id="aireg" style="margin-bottom:12px;flex-wrap:wrap"><button data-v="" class="on">World</button><button data-v="eu">Europe</button><button data-v="na">North America</button><button data-v="la">Latin America</button><button data-v="as">Asia</button><button data-v="me">Middle East</button><button data-v="af">Africa</button><button data-v="oc">Oceania</button></div>
 <div class="card"><div id="aiworld" class="aiworld"><div class="empty">Loading map…</div></div>
 <p id="aihome" class="aihome" hidden><i></i>Your country: <b></b></p>
 <p class="src">Countries named in AI security stories over the selected period (victims, attackers, affected services, authorities). Darker = more stories. The colour is not the origin of an attack. <span style="color:#f85149">Red arrows</span>: attacks that the press attributes to a state or a state-linked group (attacker → target), not measured traffic. <b>Click a country</b> to see its stories. Map: Natural Earth.</p></div>
@@ -271,6 +271,12 @@ def render(data_path: Path, cfg: dict) -> str:
 <section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Tools to attack, test and protect LLM apps, agents and models, by team: blue = protection, purple = testing and training, red = offensive testing. Authorised testing only.</p></div>
 <div class="seg" id="teamseg" style="margin-bottom:14px"><button data-v="all" class="on">All teams · {len(TOOLS)}</button><button data-v="blue">Blue · protect · {sum(1 for x in TOOLS if x[3] == "blue")}</button><button data-v="purple">Purple · test &amp; learn · {sum(1 for x in TOOLS if x[3] == "purple")}</button><button data-v="red">Red · attack · {sum(1 for x in TOOLS if x[3] == "red")}</button></div>
 <div class="tools" id="aitools">{tl(TOOLS)}</div><button class="more" id="tmore" hidden></button></section>
+<section id="about-data" style="border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px 22px;margin:34px 0 26px">
+<h2 style="font-size:18px;margin:0 0 8px">About our data</h2>
+<p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:var(--muted)"><b>Where it comes from.</b> Public sources only: official bodies (CISA, NIST NVD, FIRST EPSS), security organisations (AI Incident Database, MITRE ATLAS, specialist AI security researchers) and the press. Every item links to its original source.</p>
+<p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:var(--muted)"><b>What can be wrong.</b> Collection and sorting are automatic. An item can be missing, late, counted twice or placed in the wrong category or country. Totals can also differ between our sites: they do not all refresh at the same minute, and two views may cover a different period or scope.</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:var(--muted)"><b>What we do about it.</b> We check the data every day and correct confirmed errors as quickly as we can. Seen something wrong? <a href="mailto:contact@aithreatwatch.net?subject=Correction%20AI%20Threat%20Watch">Tell us</a>. How we count: <a href="methodology.html">methodology</a>.</p>
+</section>
 </main>
 <footer>
   <p class="srcnote" style="flex-basis:100%;margin:0 0 8px">Content is collected automatically from public sources and depends on their accuracy and availability; always check the original source before acting. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
@@ -283,8 +289,8 @@ def render(data_path: Path, cfg: dict) -> str:
 <dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
 <script>
 let G='all',T='all',Q='',P=7,CC='',RG='',NL=10,CL=10;
-const RS={{eu:'AL AD AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK',as:'CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM',af:'ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW',la:'MX BR AR CL CO PE VE EC UY PY BO GT CR PA DO CU'}};
-const RBOX={{eu:[[71.5,-12],[34.5,42]],as:[[56,58],[-12,150]],af:[[38,-20],[-36,55]],la:[[34,-118],[-56,-34]]}};
+const RS={{na:'US CA',me:'TR IL AE SA IR QA',oc:'AU NZ',eu:'AL AD AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK',as:'CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM',af:'ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW',la:'MX BR AR CL CO PE VE EC UY PY BO GT CR PA DO CU'}};
+const RBOX={{na:[[74,-170],[15,-50]],me:[[43,24],[11,65]],oc:[[-8,110],[-48,180]],eu:[[71.5,-12],[34.5,42]],as:[[56,58],[-12,150]],af:[[38,-20],[-36,55]],la:[[34,-118],[-56,-34]]}};
 const inRG=c=>!RG||(' '+RS[RG]+' ').includes(' '+c+' ');const FL={flows_js};
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
 /* 24 h : heure exacte de l'article ; au-dela, la date suffit */const inE=e=>P===1&&e.dataset.h?Date.now()-new Date(e.dataset.h)<=864e5:inP(e.dataset.d);const PL=()=>P===1?'24 hours':P+' days';let HT=null;const inF=f=>{{if(P!==1)return inP(f.date);if(!HT){{HT={{}};document.querySelectorAll('#ailist .it').forEach(i=>HT[i.querySelector('a.title').textContent]=i)}}return HT[f.title]?inE(HT[f.title]):inP(f.date)}};
