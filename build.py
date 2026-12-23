@@ -126,6 +126,11 @@ def build() -> None:
     except Exception:  # noqa: BLE001
         pass
     (OUT / "index.html").write_text(render_ai.render(ROOT / "data" / "ai.json", CFG), encoding="utf-8")
+    try:   # prépublications arXiv : relues au passage suivant, car le flux d'arXiv est vide certains jours
+        _p = json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8")).get("papers") or []
+        (OUT / "papers.json").write_text(json.dumps(_p, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"papers.json : {e}")
     import brief_ai
     brief_ai.build(ROOT / "data" / "ai.json", OUT, CFG)
     try:   # résumé léger pour la page d'entrée commune (thethreatwatch.com)

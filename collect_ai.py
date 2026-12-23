@@ -23,7 +23,7 @@ HTTP.headers["User-Agent"] = UA
 AI_RE = re.compile(r"\b(AI|A\.I\.|LLMs?|GenAI|generative AI|ChatGPT|OpenAI|Claude|Anthropic|Gemini|Copilot|DeepSeek|Llama|Mistral|"
                    r"agentic|AI agents?|prompt injection|jailbreak\w*|deepfakes?|MCP|model context protocol|machine learning|"
                    r"Hugging ?Face|LangChain|Langflow|Ollama|vLLM|MLflow|ComfyUI|Open WebUI|Flowise|AnythingLLM|n8n|"
-                   r"PyTorch|TensorFlow|Triton|Gradio|Cursor|Windsurf|chatbots?|large language models?|IA|KI|"
+                   r"PyTorch|TensorFlow|Triton|Gradio|Cursor|Windsurf|ElevenLabs|Perplexity|Replit|chatbots?|large language models?|IA|KI|"
                    r"(?i:intelligence artificielle|künstliche[rn]? intelligenz|intelligenza artificiale|inteligencia artificial))\b")
 NOISE_RE = re.compile(r"\b(raises?|funding|series [a-e]|acquires?|acquisition|webinar|podcast|partners? with|deal|brings|expands?|launch(es)?|unveils?|announces?|earnings|revenue|IPO)\b", re.I)
 TOPICS = [
@@ -438,6 +438,14 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001
         out["atlas"] = []
         out["sources"].append({"name": "MITRE ATLAS", "ok": False, "error": str(e)[:120]})
+    # 5) recherche : prépublications arXiv, dans une rubrique à part (jamais comptées comme actualités)
+    try:
+        import papers
+        out["papers"], src = papers.collect(HTTP, robots_allowed, NOW)
+        out["sources"].append(src)
+    except Exception as e:  # noqa: BLE001
+        out["papers"] = []
+        print(f"arXiv ignoré : {str(e)[:120]}")
     Path("data/ai.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs (GitHub advisories: {n_gh})")
 
