@@ -80,6 +80,9 @@ INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victim
                          r"targets?|targeting|targeted|impersonat\w*|lost|loses|swindled|duped|extort\w*|ransom\w*|attacked|hacked|"
                          r"campaign|in the wild|abused|weaponi[sz]ed|piraté|escroqu\w*|gehackt|erbeutet)\b", re.I)
 
+# audit 23.12 : enquêtes de police et coups de filet = une opération contre des fraudeurs, pas une attaque IA
+POLICE_RE = re.compile(r"\bpolice (investigat\w*|probe\w*)|\bla police enquête|\bbusts?\b|\bnabbed\b|\bpolizei ermittelt", re.I)
+
 # « X warns … » : une mise en garde, sauf si le titre décrit une attaque (« Canadian government detects …, warns … »)
 WARN_RE = re.compile(r"\bwarns?\b", re.I)
 HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
@@ -96,7 +99,7 @@ TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to 
 def topic(title: str) -> str:
     for name, rx in TOPICS:
         if rx.search(title):
-            if name == "attack" and (TREND_RE.search(title) or ANALYSIS_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))
+            if name == "attack" and (TREND_RE.search(title) or ANALYSIS_RE.search(title) or POLICE_RE.search(title) or (DEFENSE_RE.search(title) and not INCIDENT_RE.search(title))
                                      or (WARN_RE.search(title) and not INCIDENT_RE.search(title) and not HIT_RE.search(title))):
                 return "research"
             return name
