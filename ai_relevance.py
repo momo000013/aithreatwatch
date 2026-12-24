@@ -117,10 +117,10 @@ def apply(http, stories: list[dict]) -> tuple[list[dict], dict]:
             if not lab["keep"]:
                 stats["removed"] += 1
                 continue
-            from collect_ai import DEFENSE_RE, INCIDENT_RE, TREND_RE
+            from collect_ai import DEFENSE_RE, INCIDENT_RE, POLICE_RE, TREND_RE
             t = lab["topic"]
             # un outil de défense, un guide ou un constat de tendance n'est pas une attaque, même si le modèle l'a étiqueté ainsi
-            if t == "attack" and (TREND_RE.search(s["title"]) or (DEFENSE_RE.search(s["title"]) and not INCIDENT_RE.search(s["title"]))):
+            if t == "attack" and (TREND_RE.search(s["title"]) or POLICE_RE.search(s["title"]) or (DEFENSE_RE.search(s["title"]) and not INCIDENT_RE.search(s["title"]))):
                 t = "research"
             s["topic"] = t
             s["ai_checked"] = True
