@@ -378,4 +378,4 @@ document.getElementById('news').scrollIntoView();dlg.showModal();spotAfter(()=>{
 document.querySelectorAll('.list[data-page]').forEach(l=>{{const its=[...l.querySelectorAll(':scope > .it')],btn=l.nextElementSibling;let n=+l.dataset.page;
 const show=()=>{{its.forEach((x,i)=>x.hidden=i>=n);const r=its.length-n;btn.hidden=r<=0;btn.textContent=`Show more · ${{r}} more`}};btn.onclick=()=>{{n+=10;show()}};show()}});
 const tt=document.getElementById('totop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{{passive:true}});tt.onclick=()=>scrollTo({{top:0,behavior:'smooth'}});
-</script><script src="xmas.js?v=202612241120" defer></script></body></html>'''
+</script><script src="xmas.js?v=202612241130" defer></script></body></html>'''
