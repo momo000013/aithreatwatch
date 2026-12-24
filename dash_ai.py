@@ -22,7 +22,8 @@ def build(ai: dict, themes) -> tuple[dict, dict]:
         d = dt.datetime.fromisoformat((s if len(s) > 10 else s[:10] + "T00:00:00+00:00").replace("Z", "+00:00"))
         return round(((d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)) - zero).total_seconds() / 86400, 3)
 
-    countries, nowd = ai.get("countries") or {}, day(now.isoformat())
+    # la Corée du Nord est citée comme auteur : sur la carte, donc aussi dans le dashboard
+    countries, nowd = {"KP": {"name": "North Korea", "region": "AS"}, **(ai.get("countries") or {})}, day(now.isoformat())
     rows, lst, used = [], [], set()
     for s in sorted(ai.get("stories") or [], key=lambda s: s.get("date", ""), reverse=True):
         try:
