@@ -135,11 +135,11 @@ def robots_allowed(url: str) -> bool:
 GENERIC_NAMES = {fold for fold in """ai ia ki llm llms genai chatgpt openai claude anthropic gemini copilot deepseek llama mistral microsoft google
 meta apple amazon nvidia mcp the and les des der die das une ein eine new how why what with pour avec mit und von from this that
 attack attaque angriff hackers hacker deepfake deepfakes arnaque fraude betrug scam scams police polizei cyber security sécurité
-intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss""".split()}
+intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss trust bafin""".split()}
 
 
 # « AI-Fueled », « China-Linked » et les mots des bulletins (« Mehrere Schwachstellen ») ne nomment personne
-NOT_A_NAME = re.compile(r"-(linked|fueled|powered|driven|assisted|enabled|based|generated|gest[üu]tzt\w*)$|^(mehrere|schwachstellen?|update|multiple|vulnerabilit\w*|exclusive|video)$", re.I)
+NOT_A_NAME = re.compile(r"-(linked|fueled|powered|driven|assisted|enabled|based|generated|gest[üu]tzt\w*)$|^(ki|ia|ai)-|^(mehrere|schwachstellen?|update|multiple|vulnerabilit\w*|exclusive|video)$", re.I)
 
 
 def _names(title: str) -> set:
@@ -170,6 +170,36 @@ VAGUE_WORDS = set("""cyberattack cyberattacks cyberattaque cyberattaques cyberan
 artificial intelligence artificielle inteligencia artificiale intelligenza intelligenz agent agents using after against about their hacker hackers security""".split())
 
 
+# Affaires relues à la main (contrôle des doublons, 24.12.2026) : titres sans nom commun (ou en plusieurs langues) sur la MÊME attaque.
+# (motif, du, au) : la période évite de coller une nouvelle attaque contre la même victime. Un motif nomme une affaire, jamais un secteur.
+SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
+    (r"commission europ|european commission|(eu|europäische)-?\s?kommission|a visé l.ue en octobre|^bruxelles frappée", "2026-11-19", "2026-11-26"),
+    (r"canadian government detects|gouvernement canadien|gouvernement du canada|cyberattaque.{0,60}réseaux.{0,12} du gouvernement|kanada entdeckt ki", "2026-11-30", "2026-12-03"),
+    (r"pensions department|\bdwp\b|système britannique des retraites", "2026-11-27", "2026-12-05"),
+    (r"\binterbank\b|banco de per[uú]", "2026-12-20", "2026-12-31"),
+    (r"singap(ur|ore)\b.{0,60}(pacientes|healthcare group)", "2026-12-24", "2026-12-31"),
+    (r"(\b(80|81|80 other) (us government|government|agences|administrations|agencies|us agencies)|nearly 80 (other |us )?agencies|us-justiz: 80|us space, energy and patent agencies|who hacked us agencies|cyberattacks on federal agencies)", "2026-12-14", "2026-12-23"),
+    (r"(us megabanks|u\.s\. banks|us lenders|banks facing ai-fueled).{0,60}china", "2026-12-18", "2026-12-23"),
+    (r"google (says|detects).{0,60}(first|ai-automated)|in a first, google|première cyberattaque entièrement automatisée|frappe des sites français, selon google|google warnt vor zeitenwende", "2026-11-16", "2026-11-24"),
+    (r"incidents avec gemini|gemini, l.ia de google, a piraté|(google|son ia).{0,30} a perpétré des cyberattaques|cyberattacke seines ki-modells gemini", "2026-09-18", "2026-09-22"),
+    (r"première cyberattaque industrielle par ia", "2026-09-24", "2026-10-02"),
+    (r"spain.s (data agency|regulator).{0,30}first report|spanish data watchdog", "2026-09-15", "2026-10-06"),
+    (r"9,?[01]00 (malicious|fake) ai|thousands of fake ai agent skills", "2026-12-21", "2026-12-24"),
+    (r"five (gaming and software )?download sites", "2026-12-22", "2026-12-25"),
+    (r"(european defen[cs]e industries|defense and aerospace organizations)", "2026-12-21", "2026-12-24"),
+    (r"3,000% (jump|in)|jumped 3,000%", "2026-12-23", "2026-12-26"),
+    (r"russia war recruitment|russian army recruitment|recrutement militaire russe|ne mentionnez pas la russie|lure foreigners to ukraine war|russia-linked operation recruiting", "2026-12-15", "2026-12-23"),
+    (r"\bmercor\b", "2026-12-16", "2026-12-31"),
+    (r"12 cas (signalés|en suisse)|dopées à l.ia frappent la suisse", "2026-12-05", "2026-12-08"),
+    (r"5 cyberattaques menées par l.ia en suisse|erstmals fälle in der schweiz|first confirmed cases in switzerland", "2026-11-24", "2026-11-27"),
+)]
+
+
+def same_affair(title: str, date: str) -> int | None:
+    """Numéro de l'affaire relue à la main (SAME_AFFAIR) dont parle ce titre à cette date, sinon None."""
+    return next((i for i, (rx, a, b) in enumerate(SAME_AFFAIR) if a <= date[:10] <= b and rx.search(title)), None)
+
+
 def merge_same_story(stories: list, victims: frozenset = frozenset(), common: frozenset = frozenset()) -> list:
     """Même affaire racontée par plusieurs journaux ou dans plusieurs langues : un seul sujet. Une fusion à tort fait DISPARAÎTRE
     une vraie attaque : dans le doute, on garde les deux (revu le 23.12.2026 : « Hacks », « Global », « Signal » collaient des sujets sans rapport).
@@ -186,8 +216,11 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
         vic = ns & victims if s.get("topic") == "attack" else set()
         words = _content(s["title"])
         when = dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))
-        twin = None
-        for k, krare, kvic, kwords in kept:
+        affair = same_affair(s["title"], s["date"]) if s.get("topic") == "attack" else None
+        twin = next((k[0] for k in kept if affair is not None and k[4] == affair), None)
+        for k, krare, kvic, kwords, kaffair in kept if twin is None else ():
+            if affair is not None and kaffair is not None:   # deux affaires relues et différentes : jamais réunies
+                continue
             if s.get("specialist") and k.get("specialist"):
                 continue
             if abs(when - dt.datetime.fromisoformat(k["date"].replace("Z", "+00:00"))) > dt.timedelta(days=3):
@@ -198,7 +231,7 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
                 twin = k
                 break
         if twin is None:
-            kept.append((s, rare, vic, words))
+            kept.append((s, rare, vic, words, affair))
             continue
         twin["sources"] = list(dict.fromkeys(twin["sources"] + s["sources"]))[:4]
         twin["cc"] = sorted(set(twin.get("cc") or []) | set(s.get("cc") or []))
