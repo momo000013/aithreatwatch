@@ -142,7 +142,8 @@ def build() -> None:
         import datetime as _dt
         ai = json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8"))
         now = _dt.datetime.now(_dt.timezone.utc)
-        d30 = (now - _dt.timedelta(days=30)).strftime("%Y-%m-%d")
+        d30 = (now - _dt.timedelta(days=29)).strftime("%Y-%m-%d")   # failles : dates sans heure, 30 dates avec aujourd'hui
+        t30 = (_dt.datetime.fromisoformat(ai["generated"].replace("Z", "+00:00")) - _dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")   # même fenêtre que le dashboard
         d7 = (now - _dt.timedelta(days=7)).strftime("%Y-%m-%d")
         cves = ai.get("cves") or []
         st = sorted(ai.get("stories") or [], key=lambda x: x.get("date", ""), reverse=True)
@@ -167,7 +168,7 @@ def build() -> None:
                         "epss": round(c["epss"] * 100, 1) if isinstance(c.get("epss"), (int, float)) else None,
                         "date": c.get("published", ""), "exploited": bool(c.get("exploited"))}
         from collections import Counter as _C
-        summary["map"] = dict(_C(cc for x in st if x.get("date", "") >= d30 and x.get("topic") == "attack" for cc in set(x.get("cc") or [])))
+        summary["map"] = dict(_C(cc for x in st if x.get("date", "") >= t30 and x.get("topic") == "attack" for cc in set(x.get("cc") or [])))
         import dash_ai
         summary["dash"] = dash_ai.spark(ai)
         summary["cves"] = {"exploited": [cv(c) for c in sorted((c for c in cves if c.get("exploited")), key=lambda c: c.get("published", ""), reverse=True)[:5]],

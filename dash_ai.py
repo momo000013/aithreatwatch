@@ -47,12 +47,12 @@ def build(ai: dict, themes) -> tuple[dict, dict]:
 def spark(ai: dict, n: int = 30) -> dict:
     """Attaques avec l'IA par jour, pour le carré de thethreatwatch.com."""
     today = dt.datetime.fromisoformat(ai["generated"].replace("Z", "+00:00")).date()
-    c = dict.fromkeys((str(today - dt.timedelta(days=i)) for i in range(n - 1, -1, -1)), 0)
+    c = dict.fromkeys((str(today - dt.timedelta(days=i)) for i in range(n, -1, -1)), 0)   # n + 1 dates : la première est entamée
     att = [s.get("date", "") for s in ai.get("stories") or [] if s.get("topic") == "attack"]
-    for d in att:
-        if d[:10] in c:
-            c[d[:10]] += 1
     lim = (dt.datetime.fromisoformat(ai["generated"].replace("Z", "+00:00")) - dt.timedelta(days=n)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for d in att:
+        if d >= lim and d[:10] in c:
+            c[d[:10]] += 1
     return {"days": list(c.values()), "total": sum(d >= lim for d in att)}
 
 

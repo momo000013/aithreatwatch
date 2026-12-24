@@ -92,6 +92,8 @@ HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
 TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to (spot|avoid|protect)|renforce (ses|les) mesures contre|"
                       r"\bziet (een )?(sterke )?toename|toename van (het )?(aantal )?(cyber)?(incidenten|cyberincidenten|aanvallen)|"
                       r"lance un filtre anti|launch(es)? (an )?anti-?AI filter|"
+                      r"cyber ?threat posed by|additional protective measures|zusätzliche schutzmassnahmen|mesures de protection supplémentaires|"
+                      r"\b12 cas (signal[ée]s|en suisse)|cyberattaques dop[ée]es à l.ia frappent la suisse|"
                       r"record de cyberattaques|deviennent la norme|d[ée]connectez tout|alerte rouge|l.autorit[ée] n[ée]erlandaise alerte|"
                       r"\bsays AI is increasingly|watchdog sees|sees (a )?big increase", re.I)
 
