@@ -135,7 +135,7 @@ def robots_allowed(url: str) -> bool:
 GENERIC_NAMES = {fold for fold in """ai ia ki llm llms genai chatgpt openai claude anthropic gemini copilot deepseek llama mistral microsoft google
 meta apple amazon nvidia mcp the and les des der die das une ein eine new how why what with pour avec mit und von from this that
 attack attaque angriff hackers hacker deepfake deepfakes arnaque fraude betrug scam scams police polizei cyber security sécurité
-intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss trust bafin""".split()}
+intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss trust bafin watch""".split()}
 
 
 # « AI-Fueled », « China-Linked » et les mots des bulletins (« Mehrere Schwachstellen ») ne nomment personne
@@ -174,30 +174,52 @@ artificial intelligence artificielle inteligencia artificiale intelligenza intel
 # (motif, du, au) : la période évite de coller une nouvelle attaque contre la même victime. Un motif nomme une affaire, jamais un secteur.
 SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"commission europ|european commission|(eu|europäische)-?\s?kommission|a visé l.ue en octobre|^bruxelles frappée", "2026-11-19", "2026-11-26"),
-    (r"canadian government detects|gouvernement canadien|gouvernement du canada|cyberattaque.{0,60}réseaux.{0,12} du gouvernement|kanada entdeckt ki", "2026-11-30", "2026-12-03"),
+    (r"canadian government detects|gouvernement canadien|gouvernement du canada|cyberattaque.{0,60}réseaux.{0,12} du gouvernement|kanada entdeckt ki|125,000 global affairs files", "2026-11-30", "2026-12-22"),
     (r"pensions department|\bdwp\b|système britannique des retraites", "2026-11-27", "2026-12-05"),
     (r"\binterbank\b|banco de per[uú]", "2026-12-20", "2026-12-31"),
     (r"singap(ur|ore)\b.{0,60}(pacientes|healthcare group)", "2026-12-24", "2026-12-31"),
-    (r"(\b(80|81|80 other) (us government|government|agences|administrations|agencies|us agencies)|nearly 80 (other |us )?agencies|us-justiz: 80|us space, energy and patent agencies|who hacked us agencies|cyberattacks on federal agencies)", "2026-12-14", "2026-12-23"),
+    (r"(\b(80|81|80 other) (us government|government|agences|administrations|agencies|us agencies)|nearly 80 (other |us )?agencies|us-justiz: 80|us space, energy and patent agencies|who hacked us agencies|cyberattacks on federal agencies)", "2026-12-14", "2026-12-31"),
     (r"(us megabanks|u\.s\. banks|us lenders|banks facing ai-fueled).{0,60}china", "2026-12-18", "2026-12-23"),
     (r"google (says|detects).{0,60}(first|ai-automated)|in a first, google|première cyberattaque entièrement automatisée|frappe des sites français, selon google|google warnt vor zeitenwende", "2026-11-16", "2026-11-24"),
     (r"incidents avec gemini|gemini, l.ia de google, a piraté|(google|son ia).{0,30} a perpétré des cyberattaques|cyberattacke seines ki-modells gemini", "2026-09-18", "2026-09-22"),
     (r"première cyberattaque industrielle par ia", "2026-09-24", "2026-10-02"),
     (r"spain.s (data agency|regulator).{0,30}first report|spanish data watchdog", "2026-09-15", "2026-10-06"),
     (r"9,?[01]00 (malicious|fake) ai|thousands of fake ai agent skills", "2026-12-21", "2026-12-24"),
-    (r"five (gaming and software )?download sites", "2026-12-22", "2026-12-25"),
+    (r"five (gaming and software )?download sites|fünf download-portale|cinco portales de descarga", "2026-12-22", "2026-12-27"),
     (r"(european defen[cs]e industries|defense and aerospace organizations)", "2026-12-21", "2026-12-24"),
     (r"3,000% (jump|in)|jumped 3,000%", "2026-12-23", "2026-12-26"),
     (r"russia war recruitment|russian army recruitment|recrutement militaire russe|ne mentionnez pas la russie|lure foreigners to ukraine war|russia-linked operation recruiting", "2026-12-15", "2026-12-23"),
     (r"\bmercor\b", "2026-12-16", "2026-12-31"),
     (r"12 cas (signalés|en suisse)|dopées à l.ia frappent la suisse", "2026-12-05", "2026-12-08"),
-    (r"5 cyberattaques menées par l.ia en suisse|erstmals fälle in der schweiz|first confirmed cases in switzerland", "2026-11-24", "2026-11-27"),
+    (r"5 cyberattaques menées par l.ia en suisse|erstmals fälle in der schweiz|first confirmed cases in switzerland|pirates armés d.ia ont percé deux infrastructures vitales", "2026-11-24", "2026-12-01"),
+    (r"^(?!.*\b80\b).*(dipartimento di giustizia usa|le doj confirme|us-justizministerium bestätigt|u\.?s\.? justice department emergency alert)", "2026-12-16", "2026-12-31"),
+    (r"(17 (états|states)|state unemployment (offices|systems)).{0,80}|unemployment systems in at least", "2026-12-09", "2026-12-31"),
+    (r"rogue ai hacked its way into spain|spate of recent cyberattacks in spain", "2026-12-17", "2026-12-23"),
+    (r"\bmunilla\b|obispo de orihuela", "2026-12-21", "2026-12-27"),
+    (r"banques sud-coréennes|dringlichkeitssitzung der finanzbranche", "2026-10-03", "2026-10-08"),
+    (r"bee cheng hiang|singapore sees first data breach linked to ai", "2026-09-29", "2026-10-04"),
 )]
 
 
 def same_affair(title: str, date: str) -> int | None:
     """Numéro de l'affaire relue à la main (SAME_AFFAIR) dont parle ce titre à cette date, sinon None."""
     return next((i for i, (rx, a, b) in enumerate(SAME_AFFAIR) if a <= date[:10] <= b and rx.search(title)), None)
+
+
+def _lead(title: str) -> str:
+    """Nom placé en tête, avant « : » (« Arven Trust: BaFin warnt vor … »), sinon ''."""
+    m = re.match(r"([A-ZÀ-Ý][\wÀ-ÿ&.'’ -]{2,40}?)\s?:\s", title)
+    return m.group(1).strip().lower() if m and len(m.group(1).split()) <= 3 else ""
+
+
+def same_template(a: str, b: str) -> bool:
+    """Deux titres faits sur le même modèle, sur deux noms différents (« Arven Trust: BaFin warnt vor KI-Trading … » et « Raldor Trust: … ») :
+    deux sites d'arnaque, jamais la même affaire (contrôle des doublons, 24.12.2026)."""
+    la, lb = _lead(a), _lead(b)
+    if not la or not lb or la == lb or la in b.lower() or lb in a.lower():
+        return False
+    wa, wb = (set(re.findall(r"[a-zà-ÿ0-9]{4,}", t.lower().split(":", 1)[1])) for t in (a, b))
+    return len(wa & wb) >= .6 * max(1, min(len(wa), len(wb))) and len(wa & wb) >= 3
 
 
 def merge_same_story(stories: list, victims: frozenset = frozenset(), common: frozenset = frozenset()) -> list:
@@ -220,6 +242,8 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
         twin = next((k[0] for k in kept if affair is not None and k[4] == affair), None)
         for k, krare, kvic, kwords, kaffair in kept if twin is None else ():
             if affair is not None and kaffair is not None:   # deux affaires relues et différentes : jamais réunies
+                continue
+            if same_template(s["title"], k["title"]):
                 continue
             if s.get("specialist") and k.get("specialist"):
                 continue
