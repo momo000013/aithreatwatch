@@ -50,10 +50,17 @@ def home(host: str, root: pathlib.Path) -> str:
         if own.exists() and host in (own.read_text(encoding="utf-8", errors="ignore")[:6000]):
             page = own.read_text(encoding="utf-8")
         if 'id="nav"' not in page and "<nav" not in page:
-            try:
-                page = urllib.request.urlopen(f"https://{host}/", timeout=20).read().decode("utf-8", "ignore")
-            except Exception:  # noqa: BLE001
-                page = ""
+            repo = {"swissthreatwatch.ch": "swissthreatwatch", "aithreatwatch.net": "aithreatwatch", "thethreatwatch.com": "thethreatwatch",
+                    "exploitwatch.net": "exploitwatch"}.get(host, "")
+            for url in (f"https://{host}/", f"https://raw.githubusercontent.com/momo000013/{repo}/main/index.html"):
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ThreatWatch topbar)"})
+                    page = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+                except Exception as e:  # noqa: BLE001
+                    print(f"top bar: {url} unreachable ({e})")
+                    page = ""
+                if 'id="nav"' in page or "<nav" in page:
+                    break
         _HOME[host] = page
     return _HOME[host]
 
