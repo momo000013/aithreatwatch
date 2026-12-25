@@ -54,3 +54,4 @@ tr.spot td{background:color-mix(in srgb,var(--violet2,#8b5cf6) 14%,transparent)}
 
 .navbtn.dash{border-color:var(--violet);color:var(--violet);background:color-mix(in srgb,var(--violet) 14%,transparent);font-weight:600}
 .you{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 14px;padding:10px 16px;background:var(--panel,#11161d);border:1px solid var(--line,#212a35);border-left:3px solid var(--amber,#ffd33d);border-radius:10px;font-size:13.5px;color:var(--muted,#9aa5b1)}.you[hidden]{display:none}.you b{color:var(--text,#e6edf3);font-weight:600;font-variant-numeric:tabular-nums}.you .yc{color:var(--amber,#ffd33d);font-weight:600}.you a,.you button{margin-left:auto;background:none;border:0;padding:4px 0;font:inherit;font-weight:600;color:var(--amber,#ffd33d);cursor:pointer;text-decoration:none}.you a:hover,.you button:hover{text-decoration:underline}
+#totop{background:#8b5cf6}

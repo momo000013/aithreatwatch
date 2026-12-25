@@ -5,7 +5,7 @@ import sys
 TAG = '<script src="/totop.js" defer></script>'
 
 
-def inject(root, min_bytes=12000):
+def inject(root, min_bytes=0):
     n = 0
     for f in pathlib.Path(root).rglob("*.html"):
         try:
