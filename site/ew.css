@@ -361,3 +361,7 @@ body.wall #totop{display:none}
 
 /* 22.12 : les bandes pleine largeur comptaient la barre de défilement (8 px de trop) */
 html,body{overflow-x:clip}
+
+/* équipes : bleu, violet, rouge, comme leur nom */
+#teamseg button[data-v=blue].on{background:#2563eb}#teamseg button[data-v=purple].on{background:#8b3ff0}#teamseg button[data-v=red].on{background:#d1303c}
+.tl .tg .blue{color:#4b8df0;color:light-dark(#0969da,#6aa6ff)}.tl .tg .purple{color:#a371f7;color:light-dark(#7c3aed,#b88cff)}
