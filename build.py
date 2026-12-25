@@ -44,7 +44,7 @@ def page(title: str, body: str, desc: str = "", notes_link: bool = True, root: s
 <header class="top"><a class="brand" href="{root}index.html"><span class="logo">C<b>X</b></span>{esc(name)}</a>
 <nav><a href="{root}index.html#news">Latest</a><a href="{root}index.html#cves">AI CVEs</a><a href="{root}index.html#guides">Guidance</a><a href="{root}index.html#tools">Tools</a>{f'<a href="{root}index.html#notes">Notes</a>' if notes_link else ''}</nav></header>
 <main>{body}</main>
-<footer>{esc(name)} · <a href="mailto:{esc(CFG['contact'])}">{esc(CFG['contact'])}</a> · <a href="{root}feed.xml">RSS</a></footer>
+<footer>{esc(name)} · <a href="mailto:{esc(CFG['contact'])}">{esc(CFG['contact'])}</a></footer>
 </body></html>"""
 
 
