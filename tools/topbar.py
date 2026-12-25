@@ -22,7 +22,7 @@ def bar(host: str) -> str:
     if retro:
         links = [("Map", u + where), ("Dashboard", u + "dashboard.html"), ("Weekly brief", u + "brief.html"), ("Retrospectives", u + retro)]
     else:
-        links = [("Map", u + where), ("Dashboards", u + "#dashboards"), ("Country", u + "country.html"), ("Weekly briefs", u + "#briefs")]
+        links = [("Map", u + where), ("Dashboards", u + "dashboards.html"), ("Weekly briefs", u + "#briefs")]
     return (f'<style>{CSS.replace("ACC", acc)}</style><div id="tb" role="navigation" aria-label="Main menu"><a class="tbn" href="{u}" aria-label="{name}, home"><i></i><span>{name}</span></a>'
             f'<div class="tbl"><a class="tbh" href="{u}">Home</a>' + "".join(f'<a href="{h}">{t}</a>' for t, h in links) + "</div></div>")
 
