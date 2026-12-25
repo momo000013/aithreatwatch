@@ -17,11 +17,11 @@ SITES = {
 }
 CSS = """html{padding-top:62px;scroll-padding-top:74px}
 #tb{position:fixed;inset:0 0 auto 0;z-index:1000;height:62px;box-sizing:border-box;margin:0;display:flex;align-items:center;gap:14px;
-padding:0 280px 0 24px;justify-content:center;background:#0d1219;border-bottom:1px solid #232c38;font:14px/1.2 Inter,Segoe UI,Arial,sans-serif;text-align:left}
+padding:0 max(28px,calc((100% - 1320px)/2 + 28px));background:#0d1219;border-bottom:1px solid #232c38;font:14px/1.2 Inter,Segoe UI,Arial,sans-serif;text-align:left}
 #tb a{color:#aab4bf;text-decoration:none}
 #tb .brand{display:flex;align-items:center;gap:10px;color:#e6edf3;flex:none}#tb .brand svg{width:28px;height:28px;color:ACC;flex:none}
 #tb .brand strong{display:block;font-size:15px;font-weight:700;color:#e6edf3}#tb .brand span{display:block;font-size:11px;color:#8d99a8}
-#tb nav{display:flex;align-items:center;gap:2px;flex:none}
+#tb nav{display:flex;align-items:center;justify-content:center;gap:2px;flex:1 1 auto}
 #tb nav>a,#tb .dd>button{display:inline-flex;align-items:center;height:34px;padding:0 9px;border-radius:8px;color:#aab4bf;background:none;border:0;font:13.5px Inter,Segoe UI,Arial,sans-serif;white-space:nowrap;cursor:pointer}
 #tb nav>a:hover,#tb .dd>button:hover,#tb .dd:focus-within>button{color:#fff;background:#1a222d}
 #tb .navbtn{border:1px solid #2a3340;margin-left:4px}#tb .navbtn.dash{border-color:ACC;color:ACC}
@@ -29,12 +29,12 @@ padding:0 280px 0 24px;justify-content:center;background:#0d1219;border-bottom:1
 #tb .ddm{display:none;position:absolute;top:100%;left:0;min-width:210px;background:#121821;border:1px solid #232c38;border-radius:10px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);z-index:1001}
 #tb .dd:hover .ddm,#tb .dd:focus-within .ddm{display:grid}#tb .dd::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
 #tb .ddm a{display:block;padding:7px 10px;border-radius:7px;color:#cfd7df;white-space:nowrap}#tb .ddm a:hover{background:#1a222d;color:#fff}
-#tb .sbtn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid ACC;background:color-mix(in srgb,ACC 22%,#121821);color:#fff;font:600 14px Inter,Segoe UI,Arial,sans-serif;white-space:nowrap;flex:none}
+#tb .sbtn{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid ACC;background:color-mix(in srgb,ACC 22%,#121821);color:#fff;font:600 14px Inter,Segoe UI,Arial,sans-serif;white-space:nowrap;flex:none}
 #tb .sbtn svg{width:16px;height:16px}
 #tb .pulse{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;font:12px ui-monospace,Consolas,monospace;color:#3fb950;white-space:nowrap;flex:0 1 auto;min-width:0}#tb .pulse span{overflow:hidden;text-overflow:ellipsis}
 #tb .pulse i{width:9px;height:9px;border-radius:50%;background:#3fb950;flex:none}
-@media(max-width:1500px){#tb .brand span{display:none}}@media(max-width:1350px){#tb{justify-content:flex-start;padding-right:24px}#tb nav{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}#tb .pulse{position:static;transform:none;margin-left:auto}}
-@media(max-width:1100px){#tb .pulse span{display:none}}
+@media(max-width:1500px){#tb .brand span{display:none}}@media(max-width:1789px){#tb .pulse{position:static;transform:none;margin-left:10px}#tb .pulse span{display:none}}@media(max-width:1350px){#tb nav{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}}
+
 @media(max-width:760px){#tb{padding:0 10px;gap:8px}#tb .brand strong{display:none}#tb .sbtn span{display:none}}
 @media print{#tb{display:none}html{padding-top:0}}"""
 SEARCH_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>'
