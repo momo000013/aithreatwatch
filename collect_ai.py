@@ -98,7 +98,7 @@ TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to 
                       r"\bsays AI is increasingly|watchdog sees|sees (a )?big increase|"
                       # 25.12 : chiffres de tendance, fiches « avis et retraits » d'un faux site, grand ménage d'une plateforme : pas une attaque
                       r"\b(jump\w*|surge\w*|hausse|bondi\w*)\b.{0,60}\d ?(%|prozent)|\d ?(%|prozent).{0,60}\b(jump\w*|surge\w*|hausse|mehr hilferufe)|"
-                      r"erfahrungen, auszahlung|\b(kills|removes|takes down|purges)\b.{0,30}\b[\d,.]+ (pages|accounts|sites|domains)\b", re.I)
+                      r"erfahrungen, auszahlung|(täuschung|schummel\w*).{0,60}prüfung|\bexam cheating\b|triche.{0,40}\bexamen|\b(kills|removes|takes down|purges)\b.{0,30}\b[\d,.]+ (pages|accounts|sites|domains)\b", re.I)
 
 
 def topic(title: str) -> str:
@@ -193,6 +193,7 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"3,000% (jump|in)|jumped 3,000%|bondi de 3\s000\s?%", "2026-12-23", "2026-12-26"),
     (r"russia war recruitment|russian army recruitment|recrutement militaire russe|ne mentionnez pas la russie|lure foreigners to ukraine war|russia-linked operation recruiting", "2026-12-15", "2026-12-23"),
     (r"\bmercor\b", "2026-12-16", "2026-12-31"),
+    (r"(korea|corée|corea|südkorea).{0,90}(860[ ,.]?000|8\.6 lakh|customs|douan|zoll|aduana|travel authorization)|(customs|douan|zoll|aduana).{0,90}(korea|corée|corea)|860[ ,.]?000.{0,40}(travel|voyageurs|personas|menschen)|(douan|customs|zoll).{0,60}860[ ,.]?000", "2026-12-24", "2026-12-31"),
     (r"12 cas (signalés|en suisse)|dopées à l.ia frappent la suisse", "2026-12-05", "2026-12-08"),
     (r"5 cyberattaques menées par l.ia en suisse|erstmals fälle in der schweiz|first confirmed cases in switzerland|pirates armés d.ia ont percé deux infrastructures vitales", "2026-11-24", "2026-12-01"),
     (r"^(?!.*\b80\b).*(dipartimento di giustizia usa|le doj confirme|us-justizministerium bestätigt|u\.?s\.? justice department emergency alert)", "2026-12-16", "2026-12-31"),

@@ -190,7 +190,7 @@ def render(data_path: Path, cfg: dict) -> str:
         return f'<div class="kpi" style="--c:{color}"><div class="l">{label}</div><div class="v">{value}</div><div class="s">{sub}</div></div>'
 
     tk = [("incident", "AI ATTACK", s["title"], s["link"]) for s in attacks[:6]] + \
-         [("kev", "AI CVE", f'{c["cve"]} · {c["product"]} · CVSS {c["cvss"]}', f'https://nvd.nist.gov/vuln/detail/{c["cve"]}') for c in crit[:6]] + \
+         [("kev", "AI CVE", f'{c["cve"]} · {c["product"]} · CVSS {c["cvss"]} · published {c["published"][8:10]}.{c["published"][5:7]}.{c["published"][:4]}', f'https://nvd.nist.gov/vuln/detail/{c["cve"]}') for c in crit[:6]] + \
          [("advisory", "AI SECURITY", s["title"], s["link"]) for s in st[:6] if s["topic"] != "attack"]
     tkh = "".join(f'<a href="{esc(u)}" target="_blank" rel="noopener"><span class="k {k}">{esc(l)}</span>{esc(t)}</a>' for k, l, t, u in tk)
     now_rows = []
