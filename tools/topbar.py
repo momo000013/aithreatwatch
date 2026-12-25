@@ -17,7 +17,7 @@ SITES = {
 }
 CSS = """html{padding-top:62px;scroll-padding-top:74px}
 #tb{position:fixed;inset:0 0 auto 0;z-index:1000;height:62px;box-sizing:border-box;margin:0;display:flex;align-items:center;gap:14px;
-padding:0 24px 0 max(24px,calc((100% - 1560px)/2));background:#0d1219;border-bottom:1px solid #232c38;font:14px/1.2 Inter,Segoe UI,Arial,sans-serif;text-align:left}
+padding:0 280px 0 24px;justify-content:center;background:#0d1219;border-bottom:1px solid #232c38;font:14px/1.2 Inter,Segoe UI,Arial,sans-serif;text-align:left}
 #tb a{color:#aab4bf;text-decoration:none}
 #tb .brand{display:flex;align-items:center;gap:10px;color:#e6edf3;flex:none}#tb .brand svg{width:28px;height:28px;color:ACC;flex:none}
 #tb .brand strong{display:block;font-size:15px;font-weight:700;color:#e6edf3}#tb .brand span{display:block;font-size:11px;color:#8d99a8}
@@ -31,9 +31,9 @@ padding:0 24px 0 max(24px,calc((100% - 1560px)/2));background:#0d1219;border-bot
 #tb .ddm a{display:block;padding:7px 10px;border-radius:7px;color:#cfd7df;white-space:nowrap}#tb .ddm a:hover{background:#1a222d;color:#fff}
 #tb .sbtn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid ACC;background:color-mix(in srgb,ACC 22%,#121821);color:#fff;font:600 14px Inter,Segoe UI,Arial,sans-serif;white-space:nowrap;flex:none}
 #tb .sbtn svg{width:16px;height:16px}
-#tb .pulse{margin-left:auto;display:flex;align-items:center;gap:8px;font:12px ui-monospace,Consolas,monospace;color:#3fb950;white-space:nowrap;flex:0 1 auto;min-width:0}#tb .pulse span{overflow:hidden;text-overflow:ellipsis}
+#tb .pulse{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;font:12px ui-monospace,Consolas,monospace;color:#3fb950;white-space:nowrap;flex:0 1 auto;min-width:0}#tb .pulse span{overflow:hidden;text-overflow:ellipsis}
 #tb .pulse i{width:9px;height:9px;border-radius:50%;background:#3fb950;flex:none}
-@media(max-width:1500px){#tb .brand span{display:none}}@media(max-width:1350px){#tb nav{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}}
+@media(max-width:1500px){#tb .brand span{display:none}}@media(max-width:1350px){#tb{justify-content:flex-start;padding-right:24px}#tb nav{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}#tb .pulse{position:static;transform:none;margin-left:auto}}
 @media(max-width:1100px){#tb .pulse span{display:none}}
 @media(max-width:760px){#tb{padding:0 10px;gap:8px}#tb .brand strong{display:none}#tb .sbtn span{display:none}}
 @media print{#tb{display:none}html{padding-top:0}}"""
@@ -76,7 +76,7 @@ def status(root: pathlib.Path, host: str, page: str) -> str:
             d = json.loads(f.read_text(encoding="utf-8"))
             st, gen = d.get("status") or {}, d.get("generated") or ""
             t = dt.datetime.fromisoformat(gen.replace("Z", "+00:00")).strftime("%H:%M UTC") if gen else ""
-            return f"{st.get('sources_fresh', st.get('sources_ok'))}/{st.get('sources_total')} sources up to date · {t}"
+            return f"{st.get('sources_fresh', st.get('sources_ok'))}/{st.get('sources_total')} sources OK · {t}"
         except Exception:  # noqa: BLE001
             continue
     return ""
