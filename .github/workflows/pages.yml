@@ -55,6 +55,7 @@ jobs:
       - run: python tools/topbar.py _site aithreatwatch.net
       - run: python tools/social.py _site
       - run: python tools/stats.py _site
+      - run: python tools/totop.py _site
       - name: Boutons de période (contrôle avant publication)
         # un compteur faux arrête le passage ici : l'ancienne version reste en ligne
         timeout-minutes: 5
