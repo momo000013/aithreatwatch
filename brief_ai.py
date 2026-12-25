@@ -31,23 +31,49 @@ def build(data_path: Path, out: Path, cfg: dict) -> None:
             ("Vulnerabilities & prompt injection", [s for s in st if s["topic"] == "vuln"][:8]),
             ("Policy & regulation", [s for s in st if s["topic"] == "policy"][:5]),
             ("Research", [s for s in st if s["topic"] == "research"][:6])]
-    li = lambda s: f'<li><a href="{esc(s["link"])}">{esc(s["title"])}</a> <span>· {esc(", ".join(s["sources"][:2]))}</span></li>'
-    body = "".join(f"<section><h2>{t}</h2><ul>{''.join(map(li, L))}</ul></section>" for t, L in secs if L)
+    try:
+        from countries_ew import COUNTRIES as _CN
+    except Exception:  # noqa: BLE001
+        _CN = {}
+
+    def tbl(L):   # tableau uniforme (comme ExploitWatch) : date, sujet, pays, nombre de sources
+        if not L:
+            return ""
+        rows = "".join(f'<tr><td class="d">{s["date"][8:10]}.{s["date"][5:7]}</td><td><a href="{esc(s["link"])}">{esc(s["title"])}</a></td>'
+                       f'<td class="c">{esc(", ".join(_CN[x][0] for x in (s.get("cc") or [])[:2] if x in _CN) or "–")}</td><td class="n">{len(s.get("sources") or []) or 1}</td></tr>'
+                       for s in sorted(L, key=lambda s: s["date"], reverse=True))
+        return f'<div class="tw"><table class="st"><tr><th>Date</th><th>Story</th><th>Country</th><th>Sources</th></tr>{rows}</table></div>'
+    att = [s for s in st if s["topic"] == "attack"]
+    top3 = sorted(att, key=lambda s: -len(s.get("sources") or []))[:3]
+    lead = "".join(f'<li><a href="{esc(s["link"])}">{esc(s["title"])}</a></li>' for s in top3)
+    kpis = [("AI security stories · 7 d", len(st)), ("AI-driven attacks · 7 d", len(att)), ("Critical flaws in AI tools · 7 d", len(cv0)),
+            ("Exploited AI-tool flaws · 7 d", sum(1 for c in cv0 if c.get("exploited"))), ("Policy & regulation · 7 d", sum(1 for s in st if s["topic"] == "policy")),
+            ("Research · 7 d", sum(1 for s in st if s["topic"] == "research"))]
+    body = ""
     if cv:
-        body = ("<section><h2>Critical flaws in AI tools</h2><table><tr><th>CVE</th><th>Product</th><th>CVSS</th></tr>"
-                + "".join(f'<tr><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}">{c["cve"]}</a>{" · <b>exploited</b>" if c["exploited"] else ""}</td><td>{esc(c["product"])}</td><td>{c["cvss"]}</td></tr>' for c in cv[:12])
-                + "</table></section>") + body
+        body += ('<section><h2>Patch now: critical flaws in AI tools</h2><div class="tw"><table class="st"><tr><th>CVE</th><th>Product</th><th>CVSS</th><th>Flags</th></tr>'
+                 + "".join(f'<tr><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}">{c["cve"]}</a></td><td>{esc(c["product"])}</td><td>{c["cvss"]}</td><td>{"exploited" if c["exploited"] else ""}</td></tr>' for c in cv[:12])
+                 + "</table></div></section>")
+    body += "".join(f"<section><h2>{t}</h2>{tbl(L)}</section>" for t, L in secs if L)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Threat Watch · Weekly brief {end}</title><link rel="stylesheet" href="/fonts/fonts.css">
-<style>:root{{--bg:#0a0d12;--panel:#121821;--line:#222c39;--text:#e6edf3;--muted:#8d99a8;--acc:#a78bfa;color-scheme:dark}}
-@media print{{:root{{--bg:#fff;--panel:#fff;--line:#d0d7de;--text:#0d1117;--muted:#57606a;--acc:#0969da;color-scheme:light}}}}
-body{{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:860px;margin:0 auto;padding:40px 24px}}a{{color:var(--acc)}}
-.bnav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}}.back{{display:inline-block;padding:9px 15px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;font-family:inherit}}.back:hover{{border-color:#a78bfa;color:#a78bfa}}.bnav .print{{margin-left:auto}}@media print{{.bnav{{display:none}}}}header{{border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:24px}}header b{{font-size:13px;letter-spacing:.14em;color:var(--acc)}}h1{{margin:6px 0 2px;font-size:30px}}header p{{color:var(--muted);margin:0}}
-h2{{font-size:18px;margin:26px 0 8px;border-left:4px solid var(--acc);padding-left:10px}}li{{margin:6px 0}}li span{{color:var(--muted);font-size:13px}}
-table{{width:100%;border-collapse:collapse}}td,th{{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}}footer{{margin-top:36px;color:var(--muted);font-size:13px}}.bar{{display:flex;gap:12px;margin-bottom:18px}}
-@media print{{.bar{{display:none}}}}</style></head><body>
-<div class="bar"><a href="index.html">← AI Threat Watch</a><a href="#" onclick="print();return false">Print / PDF</a></div>
-<div class="bnav"><a class="back" href="./">← Dashboard</a><a class="back" href="brief/">🗂 Past briefs</a><a class="back" href="retro/">📅 Monthly retrospectives</a><button class="back print" onclick="print()">Print / PDF</button></div><header><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from professional sources</p></header>
+<style>:root{{--bg:#0a0d12;--panel:#121821;--line:#222c39;--text:#e6edf3;--muted:#8d99a8;--acc:#a78bfa;--accs:#8b5cf6;color-scheme:dark}}
+@media print{{:root{{--bg:#fff;--panel:#fff;--line:#d0d7de;--text:#0d1117;--muted:#57606a;--acc:#6d28d9;--accs:#6d28d9;color-scheme:light}}}}
+body{{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:980px;margin:0 auto;padding:40px 24px}}a{{color:var(--acc);text-decoration:none}}
+header{{border-bottom:3px solid var(--accs);padding-bottom:14px;margin-bottom:24px}}header b{{font-size:13px;letter-spacing:.14em;color:var(--acc)}}h1{{margin:6px 0 2px;font-size:30px}}header p{{color:var(--muted);margin:0}}
+.k{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 24px}}@media(max-width:640px){{.k{{grid-template-columns:repeat(2,1fr)}}}}
+.k div{{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}}.k b{{display:block;font-size:24px}}.k span{{font-size:12px;color:var(--muted)}}
+.lead{{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accs);border-radius:10px;padding:12px 16px;margin:0 0 22px}}.lead b{{font-size:13px;letter-spacing:.08em;color:var(--acc)}}.lead ol{{margin:6px 0 0;padding-left:20px}}.lead li{{margin:4px 0}}
+h2{{font-size:18px;margin:26px 0 8px;border-left:4px solid var(--accs);padding-left:10px}}.tw{{overflow-x:auto}}
+table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}}
+table.st .d{{white-space:nowrap;color:var(--muted);width:56px}}table.st .c{{white-space:nowrap;color:var(--muted);font-size:13px}}table.st .n{{text-align:center;color:var(--muted);width:64px}}
+.bnav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;align-items:center}}.back{{display:inline-block;padding:9px 15px;border:1px solid #30363d;border-radius:10px;background:#161b22;color:#e6edf3;font-size:14px;font-weight:600;text-decoration:none}}
+.print{{margin-left:auto;background:#7c3aed;color:#fff;border:1px solid #a78bfa;border-radius:8px;padding:8px 14px;cursor:pointer;font:700 13px Inter}}
+footer{{margin-top:36px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px}}@media print{{.bnav{{display:none}}body{{padding:0}}}}</style></head><body>
+<div class="bnav"><a class="back" href="brief/">🗂 Past briefs</a><a class="back" href="register.html">📒 Register</a><button class="print" onclick="print()">Print / PDF</button></div>
+<header><b>AI THREAT WATCH · WEEKLY BRIEF</b><h1>{start} – {end}</h1><p>AI × cybersecurity, worldwide · generated automatically from public sources</p></header>
+<div class="k">{''.join(f'<div><b>{v}</b><span>{esc(k)}</span></div>' for k, v in kpis)}</div>
+{('<div class="lead"><b>EXECUTIVE SUMMARY · THIS WEEK</b><ol>' + lead + '</ol></div>') if lead else ''}
 {body or '<p>No AI security story this week.</p>'}
 <footer>AI Threat Watch · https://aithreatwatch.net · sister site: ExploitWatch https://exploitwatch.net</footer></body></html>"""
     (out / "brief.html").write_text(page, encoding="utf-8")
