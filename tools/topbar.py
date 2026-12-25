@@ -50,6 +50,8 @@ if __name__ == "__main__":
             site = host
         old = f.read_text(encoding="utf-8")
         new = add(old, site)
+        if rel.parent.name == "brief":   # archived briefs keep the links of brief.html, one folder higher
+            new = re.sub(r'href="(retro/|brief/)"', r'href="../\1"', new)
         if new != old:
             f.write_text(new, encoding="utf-8")
             n += 1
