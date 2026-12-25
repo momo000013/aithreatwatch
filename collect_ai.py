@@ -84,7 +84,7 @@ INCIDENT_RE = re.compile(r"\b(hit by|breach(ed)?|stole|stolen|compromised|victim
 POLICE_RE = re.compile(r"\bpolice (investigat\w*|probe\w*)|\bla police enquête|\bbusts?\b|\bnabbed\b|\bpolizei ermittelt", re.I)
 
 # « X warns … » : une mise en garde, sauf si le titre décrit une attaque (« Canadian government detects …, warns … »)
-WARN_RE = re.compile(r"\bwarns?\b", re.I)
+WARN_RE = re.compile(r"\bwarns?\b|\bwarnt\b|\bmet(tent)? en garde\b", re.I)
 HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
 
 
@@ -95,7 +95,10 @@ TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to 
                       r"cyber ?threat posed by|additional protective measures|zusätzliche schutzmassnahmen|mesures de protection supplémentaires|"
                       r"\b12 cas (signal[ée]s|en suisse)|cyberattaques dop[ée]es à l.ia frappent la suisse|"
                       r"record de cyberattaques|deviennent la norme|d[ée]connectez tout|alerte rouge|l.autorit[ée] n[ée]erlandaise alerte|"
-                      r"\bsays AI is increasingly|watchdog sees|sees (a )?big increase", re.I)
+                      r"\bsays AI is increasingly|watchdog sees|sees (a )?big increase|"
+                      # 25.12 : chiffres de tendance, fiches « avis et retraits » d'un faux site, grand ménage d'une plateforme : pas une attaque
+                      r"\b(jump\w*|surge\w*|hausse|bondi\w*)\b.{0,60}\d ?(%|prozent)|\d ?(%|prozent).{0,60}\b(jump\w*|surge\w*|hausse|mehr hilferufe)|"
+                      r"erfahrungen, auszahlung|\b(kills|removes|takes down|purges)\b.{0,30}\b[\d,.]+ (pages|accounts|sites|domains)\b", re.I)
 
 
 def topic(title: str) -> str:
@@ -187,7 +190,7 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"9,?[01]00 (malicious|fake) ai|thousands of fake ai agent skills", "2026-12-21", "2026-12-24"),
     (r"five (gaming and software )?download sites|fünf download-portale|cinco portales de descarga", "2026-12-22", "2026-12-27"),
     (r"(european defen[cs]e industries|defense and aerospace organizations)", "2026-12-21", "2026-12-24"),
-    (r"3,000% (jump|in)|jumped 3,000%", "2026-12-23", "2026-12-26"),
+    (r"3,000% (jump|in)|jumped 3,000%|bondi de 3\s000\s?%", "2026-12-23", "2026-12-26"),
     (r"russia war recruitment|russian army recruitment|recrutement militaire russe|ne mentionnez pas la russie|lure foreigners to ukraine war|russia-linked operation recruiting", "2026-12-15", "2026-12-23"),
     (r"\bmercor\b", "2026-12-16", "2026-12-31"),
     (r"12 cas (signalés|en suisse)|dopées à l.ia frappent la suisse", "2026-12-05", "2026-12-08"),
@@ -210,6 +213,14 @@ def _lead(title: str) -> str:
     """Nom placé en tête, avant « : » (« Arven Trust: BaFin warnt vor … »), sinon ''."""
     m = re.match(r"([A-ZÀ-Ý][\wÀ-ÿ&.'’ -]{2,40}?)\s?:\s", title)
     return m.group(1).strip().lower() if m and len(m.group(1).split()) <= 3 else ""
+
+
+def figures(title: str) -> set:
+    """Chiffres marquants d'un titre (« 3,000 », « 3 000 », « 3000 » ; « 30-fold » = 3000 %), années exclues."""
+    t = re.sub(r"(?<=\d)[,.\u202f\xa0 ’'](?=\d{3}\b)", "", title)
+    out = {int(n) for n in re.findall(r"(?<![\w-])\d{4,}(?![\w-])", t)}
+    out |= {int(n) * 100 for n in re.findall(r"\b(\d{2,})[- ]?fold\b", t, re.I)}
+    return {n for n in out if n >= 1000 and not 1900 <= n <= 2100}
 
 
 def same_template(a: str, b: str) -> bool:
@@ -251,7 +262,10 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
                 continue
             both = rare & krare
             near = len(words & kwords) / max(1, min(len(words), len(kwords)))
-            if vic & kvic or len(both) >= 2 or (both and near >= .34):
+            # même entreprise et même chiffre marquant : la même annonce reprise en plusieurs langues (Cloudflare, +3000 %)
+            figure = bool(figures(s["title"]) & figures(k["title"])) and (bool(ns & _names(k["title"]))
+                or same_affair(s["title"], s["date"]) is not None and same_affair(s["title"], s["date"]) == same_affair(k["title"], k["date"]))
+            if vic & kvic or len(both) >= 2 or (both and near >= .34) or figure:
                 twin = k
                 break
         if twin is None:
