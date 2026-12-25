@@ -150,7 +150,7 @@ def main():
                       f'<tr><td><b>Total {yr}{" (to date)" if yr == str(NOW.year) else ""}</b></td><td><b>{sum(s[1] for s in rs)}</b></td><td><b>{sum(s[2] for s in rs)}</b></td><td><b>{sum(s[3] for s in rs)}</b></td></tr></table>')
     (OUT / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly AI security retrospectives · AI Threat Watch</title><meta name="description" content="Month by month since 2023: vulnerabilities in AI tools and frameworks, critical flaws, exploitation.">
-<style>{CSS}</style></head><body><header><a class="back" href="../">Dashboard</a><a class="back" href="../brief/">Weekly briefs</a><b>AI THREAT WATCH</b><h1>Monthly retrospectives</h1>
+<style>{CSS}</style><style>table{{table-layout:fixed}}td:first-child,th:first-child{{width:34%}}</style></head><body><header><a class="back" href="../">Dashboard</a><a class="back" href="../brief/">Weekly briefs</a><b>AI THREAT WATCH</b><h1>Monthly retrospectives</h1>
 <div class="mut">Every month since January 2023: how many flaws were found in AI tools, how severe, and which were exploited.</div></header>
 {"".join(blocks)}<footer>Compiled from public sources (NIST NVD, CISA KEV) · last updated {UPDATED}. For the latest weeks, see the <a href="../brief/">weekly briefs</a>.<br>AI Threat Watch · AI Threat Watch</footer></body></html>""", encoding="utf-8")
     print("retro done", len(allc), "CVEs", flush=True)

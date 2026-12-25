@@ -51,6 +51,7 @@ jobs:
             git add -f site/top/$Y.png && (git diff --cached --quiet || git commit -qm "Top 15 image $Y") && (git pull --rebase -X theirs -q --autostash || git rebase --abort; git push -q || true)
           fi
       - run: python tools/sitemap.py _site https://aithreatwatch.net
+      - run: python tools/topbar.py _site aithreatwatch.net
       - run: python tools/social.py _site
       - run: python tools/stats.py _site
       - uses: actions/upload-pages-artifact@v5
