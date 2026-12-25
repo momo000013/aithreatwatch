@@ -55,6 +55,12 @@ jobs:
       - run: python tools/topbar.py _site aithreatwatch.net
       - run: python tools/social.py _site
       - run: python tools/stats.py _site
+      - name: Boutons de période (contrôle avant publication)
+        # un compteur faux arrête le passage ici : l'ancienne version reste en ligne
+        timeout-minutes: 5
+        run: |
+          pip install -q playwright || { echo "::warning::playwright absent, contrôle sauté"; exit 0; }
+          python tools/period_test.py _site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
