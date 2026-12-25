@@ -205,9 +205,11 @@ def render(data_path: Path, cfg: dict) -> str:
     now_rows.append(f'<a class="row" href="#news"><span class="l">AI security stories in the last 24 h</span><b class="big2">{len(day)}</b></a>')
 
     # chiffres sur 7 jours écrits dans la page : visibles sans JavaScript (même calcul que le script)
-    lim7 = (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d")
-    s7 = [s for s in st if (s.get("date") or "")[:10] >= lim7]
-    c7 = [c for c in d.get("cves") or [] if (c.get("published") or "")[:10] >= lim7]
+    # mêmes fenêtres que le dashboard (dash.js) : articles = 7 × 24 h avant la collecte ; failles (sans heure) = 7 dates, aujourd'hui compris
+    gen = dt.datetime.fromisoformat((d.get("generated") or NOW.isoformat()).replace("Z", "+00:00"))
+    w7 = gen - dt.timedelta(days=7)
+    s7 = [s for s in st if (s.get("date") or "") >= w7.strftime("%Y-%m-%dT%H:%M:%SZ")]
+    c7 = [c for c in d.get("cves") or [] if (c.get("published") or "")[:10] > w7.strftime("%Y-%m-%d")]
     k = [len(s7), sum(1 for s in s7 if s.get("topic") == "attack"), len(c7),
          sum(1 for c in c7 if (c.get("cvss") or 0) >= 9), sum(1 for c in c7 if c.get("exploited"))]
     items = "".join(f'''<div class="it" data-g="{themes(s["title"])}" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-h="{s["date"]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
@@ -293,9 +295,9 @@ const RS={{na:'US CA',me:'TR IL AE SA IR QA',oc:'AU NZ',eu:'AL AD AT BA BE BG BY
 const RBOX={{na:[[74,-170],[15,-50]],me:[[43,24],[11,65]],oc:[[-8,110],[-48,180]],eu:[[71.5,-12],[34.5,42]],as:[[56,58],[-12,150]],af:[[38,-20],[-36,55]],la:[[34,-118],[-56,-34]]}};
 const inRG=c=>!RG||(' '+RS[RG]+' ').includes(' '+c+' ');const FL={flows_js};
 const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
-/* 24 h : heure exacte de l'article ; au-dela, la date suffit */const inE=e=>P===1&&e.dataset.h?Date.now()-new Date(e.dataset.h)<=864e5:inP(e.dataset.d);const PL=()=>P===1?'24 hours':P+' days';let HT=null;const inF=f=>{{if(P!==1)return inP(f.date);if(!HT){{HT={{}};document.querySelectorAll('#ailist .it').forEach(i=>HT[i.querySelector('a.title').textContent]=i)}}return HT[f.title]?inE(HT[f.title]):inP(f.date)}};
+/* 24 h : heure exacte de l'article ; au-dela, la date suffit */const GEN=Date.parse('{d.get("generated") or NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}');const inE=e=>e.dataset.h?GEN-Date.parse(e.dataset.h)<=P*864e5:inP(e.dataset.d);const inK=x=>x&&x>new Date(GEN-P*864e5).toISOString().slice(0,10);const PL=()=>P===1?'24 hours':P+' days';let HT=null;const inF=f=>{{if(P!==1)return inP(f.date);if(!HT){{HT={{}};document.querySelectorAll('#ailist .it').forEach(i=>HT[i.querySelector('a.title').textContent]=i)}}return HT[f.title]?inE(HT[f.title]):inP(f.date)}};
 function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inE(i);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(G==='all'||(' '+i.dataset.g+' ').includes(' '+G+' '))&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!RG||(i.dataset.cc||'').split(',').some(inRG))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
-let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inP(r.dataset.d);if(p){{c++;if(+r.dataset.c>=9)cr++;if(r.dataset.x==='1')x++}}const ok=p&&(!q||r.textContent.toLowerCase().includes(q));if(ok)m++;r.hidden=!ok||m>CL}});{{const cb=document.getElementById('cmore');if(cb){{cb.hidden=m<=10;cb.textContent=CL>10?'Show fewer':`Show all ${{m}} vulnerabilities`}}}}
+let m=0,c=0,cr=0,x=0;document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inK(r.dataset.d);if(p){{c++;if(+r.dataset.c>=9)cr++;if(r.dataset.x==='1')x++}}const ok=p&&(!q||r.textContent.toLowerCase().includes(q));if(ok)m++;r.hidden=!ok||m>CL}});{{const cb=document.getElementById('cmore');if(cb){{cb.hidden=m<=10;cb.textContent=CL>10?'Show fewer':`Show all ${{m}} vulnerabilities`}}}}
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')||e.closest('h3')?PL():P===1?'24h':P+'d');
 document.getElementById('aicnt').textContent=q?`${{n}} stories · ${{m}} CVEs`:''}}

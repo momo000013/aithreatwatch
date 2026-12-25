@@ -144,7 +144,7 @@ def build() -> None:
         now = _dt.datetime.now(_dt.timezone.utc)
         d30 = (now - _dt.timedelta(days=29)).strftime("%Y-%m-%d")   # failles : dates sans heure, 30 dates avec aujourd'hui
         t30 = (_dt.datetime.fromisoformat(ai["generated"].replace("Z", "+00:00")) - _dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")   # même fenêtre que le dashboard
-        d7 = (now - _dt.timedelta(days=7)).strftime("%Y-%m-%d")
+        d7 = (_dt.datetime.fromisoformat(ai["generated"].replace("Z", "+00:00")) - _dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")   # 7 × 24 h, comme le dashboard
         cves = ai.get("cves") or []
         st = sorted(ai.get("stories") or [], key=lambda x: x.get("date", ""), reverse=True)
         summary = {"site": "AI Threat Watch", "url": "https://aithreatwatch.net/", "generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
