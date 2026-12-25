@@ -90,7 +90,19 @@ TOOLS = [
 ]
 FRAUD_RE = re.compile(r"\b(scam\w*|fraud\w*|deepfakes?|swindl\w*|impersonat\w*|arnaque\w*|escroqu\w*|fraude\w*|Betrug\w*|truffa|estafa)\b", re.I)
 SUSPECT_RE = re.compile(r"\b(suspected|alleged(ly)?|reportedly|possibly|may have|might have|soupçon\w*|présumée?|vermutlich|mutmaßlich)\b", re.I)
+CONFIRMED_RE = re.compile(r"\bconfirm(s|ed|e|é|ée|a|ó)\b|\bbest[äa]tigt\b|\bconferm(a|ato)\b", re.I)
+DENIED_RE = re.compile(r"unconfirmed|not (yet )?(been )?confirmed|pas (encore )?(été )?confirm|nicht bestätigt|yet to confirm", re.I)
 PROTECT_RE = re.compile(r"\b(protect\w*|defen[cs]e|safeguard|detection|anti-?(ia|ai|scam|fraud|phishing|deepfake)|filtre|filter|protéger|schützen)\b", re.I)
+
+
+def evidence(s: dict) -> str:
+    """Niveau de preuve d'une attaque, comme sur ExploitWatch : Confirmed (autorité ou victime), Reported (presse), Suspected."""
+    t = s["title"]
+    if not DENIED_RE.search(t) and (s.get("status") == "confirmed" or (CONFIRMED_RE.search(t) and not SUSPECT_RE.search(t))):
+        return "Confirmed"
+    if s.get("status") == "suspected" or SUSPECT_RE.search(t):
+        return "Suspected"
+    return "Reported"
 
 
 def sub_tags(s: dict) -> str:
@@ -98,8 +110,7 @@ def sub_tags(s: dict) -> str:
     t, k = s["title"], s["topic"]
     out = []
     if k == "attack":
-        if SUSPECT_RE.search(t):
-            out.append("Suspected")
+        out.append(evidence(s))
         if FRAUD_RE.search(t):
             out.append("AI fraud")
     elif k == "research" and PROTECT_RE.search(t):
@@ -285,7 +296,7 @@ def render(data_path: Path, cfg: dict) -> str:
   <span style="display:none" data-ref="ttw-ai">ttw-ai-aithreatwatch</span><span>AI Threat Watch · <a href="mailto:contact@aithreatwatch.net">contact@aithreatwatch.net</a></span>
   <span style="margin-left:auto"><a aria-label="Follow The Threat Watch on X" href="https://x.com/TheThreatWatch" target="_blank" rel="noopener me" style="display:inline-block;padding:3px 10px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font-weight:600;margin-right:8px">𝕏 Follow</a> <a aria-label="The Threat Watch on LinkedIn" href="https://www.linkedin.com/company/thethreatwatch/" target="_blank" rel="noopener me" style="display:inline-block;padding:3px 10px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font-weight:600;margin-right:8px">in Follow</a> <a aria-label="The Threat Watch on Mastodon" href="https://mastodon.social/@thethreatwatch" target="_blank" rel="noopener me" style="display:inline-block;padding:3px 10px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font-weight:600;margin-right:8px">Mastodon</a> <a aria-label="The Threat Watch on Bluesky" href="https://bsky.app/profile/thethreatwatch.bsky.social" target="_blank" rel="noopener me" style="display:inline-block;padding:3px 10px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font-weight:600;margin-right:8px">Bluesky</a> <a class="bmc" href="https://buymeacoffee.com/thethreatwatch" target="_blank" rel="noopener" style="display:inline-block;padding:3px 10px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font-weight:600">🍕 Support us · helps cover hosting costs</a></span>
   <span data-ref="our-sites" style="flex-basis:100%;font-weight:600">Our sites: <a href="https://thethreatwatch.com/">The Threat Watch</a> · <a href="https://exploitwatch.net/">ExploitWatch</a> · <a href="https://aithreatwatch.net/">AI Threat Watch</a> · <a href="https://swissthreatwatch.ch/">Swiss Threat Watch</a> · <a href="https://cyberlabx.ch/">CyberLabX</a> · <a href="https://thethreatwatch.com/child-online-safety/">🛡 Child Online Safety</a></span>
-  <span style="flex-basis:100%"><a href="feed.xml">RSS</a> · <a href="brief/">Weekly briefs</a> · <a href="retro/">Monthly retrospectives</a> · <a href="methodology.html">Methodology</a> · <a href="https://thethreatwatch.com/changelog.html">What's new</a> · <a href="mailto:contact@aithreatwatch.net?subject=Correction%20AI%20Threat%20Watch">Report an error</a> · <a href="privacy.html">Privacy &amp; disclaimer</a> · <a href="privacy.html#terms">Terms of use</a> · Headlines © their publishers · No tracking</span>
+  <span style="flex-basis:100%"><a href="feed.xml">RSS</a> · <a href="brief/">Weekly briefs</a> · <a href="retro/">Monthly retrospectives</a> · <a href="methodology.html">Methodology</a> · <a href="https://thethreatwatch.com/about.html">About</a> · <a href="https://thethreatwatch.com/changelog.html">What's new</a> · <a href="mailto:contact@aithreatwatch.net?subject=Correction%20AI%20Threat%20Watch">Report an error</a> · <a href="privacy.html">Privacy &amp; disclaimer</a> · <a href="privacy.html#terms">Terms of use</a> · Headlines © their publishers · No tracking</span>
 </footer>
 <button id="totop" aria-label="Back to top">↑</button>
 <dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
@@ -322,10 +333,11 @@ const pt=c=>[(FL.p[c][1]+180)*WM.S,(WM.latmax-FL.p[c][0])*WM.S];const ks=Object.
 let fl=document.getElementById('aiflows');if(!fl){{fl=document.createElement('div');fl.id='aiflows';fl.style.margin='0 0 12px';const m=document.getElementById('aiworld');m.parentNode.insertBefore(fl,m)}}
 const esc=x=>String(x||'').replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
 const src={{}};(FL.f||[]).forEach(f=>{{(src[f.title]=src[f.title]||new Set()).add(f.from)}});
-const att=[...document.querySelectorAll('#ailist .it')].filter(i=>{{const cc=(i.dataset.cc||'').split(',');return i.dataset.t==='attack'&&inE(i)&&(!RG||cc.some(inRG))&&(!CC||cc.includes(CC))}}).map(i=>{{const t=i.querySelector('a.title');return {{t:t.textContent,u:t.href,s:[...(src[t.textContent]||[])]}}}});
+const att=[...document.querySelectorAll('#ailist .it')].filter(i=>{{const cc=(i.dataset.cc||'').split(',');return i.dataset.t==='attack'&&inE(i)&&(!RG||cc.some(inRG))&&(!CC||cc.includes(CC))}}).map(i=>{{const t=i.querySelector('a.title');return {{t:t.textContent,u:t.href,s:[...(src[t.textContent]||[])],c:cc.filter(Boolean)}}}});
+const top3=m=>Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([c,n])=>`${{esc(cname(c))}} ${{n}}`).join(' · ');const tg={{}},by={{}};att.forEach(x=>{{x.c.filter(c=>!x.s.includes(c)).forEach(c=>tg[c]=(tg[c]||0)+1);x.s.forEach(c=>by[c]=(by[c]||0)+1)}});const geo=att.length?`<div style="font-size:13px;margin:6px 0"><b>Countries concerned:</b> ${{top3(tg)||'none named'}}<br><b style="color:#f85149">Named as attacker:</b> ${{top3(by)||'no state named'}}</div>`:'';
 const oth=[...document.querySelectorAll('#ailist .it')].filter(i=>{{const cc=(i.dataset.cc||'').split(',').filter(Boolean);return cc.length&&i.dataset.t!=='attack'&&inE(i)&&(!RG||cc.some(inRG))&&(!CC||cc.includes(CC))}});
 const named=att.filter(x=>x.s.length);const list=named.concat(att.filter(x=>!x.s.length)).slice(0,5);
-fl.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Who is behind it${{CC?' · '+esc(cname(CC)):''}} · ${{PL()}}</h3>`+(att.length?`<div style="opacity:.75;font-size:13px">${{att.length}} attack stor${{att.length>1?'ies':'y'}} · ${{named.length}} with a state named by the press · ${{att.length-named.length}} with no state named (criminal, insider or unknown: the headline does not say)</div>`+list.map(x=>`<div style="margin:6px 0;font-size:13px">${{x.s.length?`<b style="color:#f85149">From ${{esc(x.s.map(cname).join(', '))}} (state-linked)</b>`:'<b style="opacity:.7">No state named</b>'}} · <a href="${{esc(x.u)}}" target="_blank" rel="noopener">${{esc(x.t)}}</a></div>`).join(''):'<div style="opacity:.75;font-size:13px">No attack story here in this period.'+(oth.length?' The countries are coloured because of these stories:':'')+'</div>'+oth.slice(0,5).map(i=>{{const t=i.querySelector('a.title'),k=i.querySelector('.cat');return `<div style="margin:6px 0;font-size:13px"><b style="opacity:.7">${{esc(k?k.textContent:'Story')}}, not an attack</b> · <a href="${{esc(t.href)}}" target="_blank" rel="noopener">${{esc(t.textContent)}}</a></div>`}}).join(''));
+fl.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Who is behind it${{CC?' · '+esc(cname(CC)):''}} · ${{PL()}}</h3>`+(att.length?`<div style="opacity:.75;font-size:13px">${{att.length}} attack stor${{att.length>1?'ies':'y'}} · ${{named.length}} with a state named by the press · ${{att.length-named.length}} with no state named (criminal, insider or unknown: the headline does not say)</div>`+geo+list.map(x=>`<div style="margin:6px 0;font-size:13px">${{x.s.length?`<b style="color:#f85149">From ${{esc(x.s.map(cname).join(', '))}} (state-linked)</b>`:'<b style="opacity:.7">No state named</b>'}} · <a href="${{esc(x.u)}}" target="_blank" rel="noopener">${{esc(x.t)}}</a></div>`).join(''):'<div style="opacity:.75;font-size:13px">No attack story here in this period.'+(oth.length?' The countries are coloured because of these stories:':'')+'</div>'+oth.slice(0,5).map(i=>{{const t=i.querySelector('a.title'),k=i.querySelector('.cat');return `<div style="margin:6px 0;font-size:13px"><b style="opacity:.7">${{esc(k?k.textContent:'Story')}}, not an attack</b> · <a href="${{esc(t.href)}}" target="_blank" rel="noopener">${{esc(t.textContent)}}</a></div>`}}).join(''));
 if(!ks.length)return;const vb=sv.viewBox.baseVal,z=vb.width/WM.W,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mg=16*z,vis=p=>p[0]>=vb.x+mg&&p[0]<=vb.x+vb.width-mg&&p[1]>=vb.y+mg&&p[1]<=vb.y+vb.height-mg;
 const f=v=>v.toFixed(1),done=new Set();

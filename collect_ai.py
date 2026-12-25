@@ -279,6 +279,35 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
     return [k[0] for k in kept]
 
 
+def join_same(stories: list) -> list:
+    """Même affaire en plusieurs langues : l'IA (same_story.py) réunit ce que les règles ont laissé séparé."""
+    import same_story
+    path = Path("data/ai_same.json")
+    try:
+        cache = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        cache = {}
+    groups, stats = same_story.group(HTTP, [(s["link"], s["date"], s["title"]) for s in stories], cache, NOW)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    lead: dict = {}
+    for s in sorted(stories, key=lambda s: s.get("topic") != "attack"):   # le titre gardé : une attaque d'abord
+        g = groups.get(s["link"])
+        if g is None:
+            continue
+        keep = lead.setdefault(g, s)
+        if keep is s:
+            continue
+        keep["sources"] = list(dict.fromkeys(keep["sources"] + s["sources"]))[:4]
+        keep["cc"] = sorted(set(keep.get("cc") or []) | set(s.get("cc") or []))
+        keep["swiss"] = keep.get("swiss", False) or s.get("swiss", False)
+        if s.get("status") == "confirmed":
+            keep["status"] = "confirmed"
+        s["_dup"] = True
+    print(f"même affaire (IA) : {stats}", flush=True)
+    return [s for s in stories if not s.pop("_dup", False)]
+
+
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
     victims: set = set()   # noms de victimes des attaques récentes d'ExploitWatch (rares, jamais en minuscules)
@@ -292,7 +321,8 @@ def main() -> None:
             if AI_RE.search(c["title"]) and not NOISE_RE.search(c["title"]):
                 out["stories"].append({"title": c["title"], "link": c["link"], "date": c["last"], "summary": c.get("summary", "")[:260],
                                        "sources": [names.get(s, s) for s in c["sources"]][:4], "topic": topic(c["title"]),
-                                       "swiss": c.get("swiss", False), "cc": c.get("cc") or []})
+                                       "swiss": c.get("swiss", False), "cc": c.get("cc") or [],
+                                       "status": c.get("status")})
         out["countries"] = d.get("countries", {})
         _df: dict = {}
         _rec = [c for c in d.get("stories", []) if c.get("last", "") >= (NOW - dt.timedelta(days=14)).strftime("%Y-%m-%d")]   # rareté d'un nom : jugée sur 14 jours (data.json couvre un an depuis le 23.12.2026)
@@ -437,6 +467,7 @@ def main() -> None:
             seen.add(k)
             uniq.append(s)
     out["stories"] = merge_same_story(uniq, frozenset(victims), frozenset(common))[:2500]
+    out["stories"] = join_same(out["stories"])
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}
