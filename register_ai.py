@@ -1,0 +1,75 @@
+"""Registre AI Threat Watch : toutes les attaques menées avec l'IA relayées par la presse, depuis le début de la collecte,
+jamais effacées (data/register_ai.json). Page : /register.html. Filtres : région, pays, mois, recherche."""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import html
+import json
+from pathlib import Path
+
+from countries_ew import COUNTRIES
+
+esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
+REGION = {"EU": "Europe", "NA": "North America", "SA": "Latin America", "AS": "Asia", "AF": "Africa", "OC": "Oceania", "ME": "Middle East"}
+
+
+def build(data_path: Path, out: Path, root: Path) -> None:
+    f = root / "data" / "register_ai.json"
+    try:
+        reg = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        reg = {}
+    d = json.loads(data_path.read_text(encoding="utf-8"))
+    for s in d.get("stories", []):
+        k = hashlib.sha1(s["link"].encode()).hexdigest()[:12]
+        if s.get("topic") != "attack":
+            reg.pop(k, None)   # reclassé : n'est plus une attaque
+            continue
+        reg[k] = {"first": s["date"][:10], "title": s["title"], "link": s["link"],
+                  "cc": [x for x in (s.get("cc") or []) if x in COUNTRIES], "sources": list(s.get("sources") or [])[:2]}
+    f.write_text(json.dumps(reg, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    rows = sorted(reg.values(), key=lambda v: v["first"], reverse=True)
+    ccs = sorted({x for v in rows for x in v["cc"]}, key=lambda x: COUNTRIES[x][0])
+    regs = sorted({COUNTRIES[x][1] for x in ccs})
+    months = sorted({v["first"][:7] for v in rows if v["first"]}, reverse=True)
+    mname = lambda m: dt.date.fromisoformat(m + "-01").strftime("%B %Y")  # noqa: E731
+    trs, cur = [], None
+    for v in rows:
+        m = v["first"][:7]
+        if m != cur:
+            cur = m
+            trs.append(f'<tr class="mh" data-mh="{m}"><td colspan="4"><b>{esc(mname(m))}</b></td></tr>')
+        names = ", ".join(COUNTRIES[x][0] for x in v["cc"]) or "–"
+        rg = " ".join(sorted({COUNTRIES[x][1] for x in v["cc"]}))
+        trs.append(f'<tr data-c=" {" ".join(v["cc"])} " data-r=" {rg} " data-m="{m}"><td>{dt.date.fromisoformat(v["first"]).strftime("%d.%m.%Y")}</td>'
+                   f'<td><a href="{esc(v["link"])}" target="_blank" rel="noopener">{esc(v["title"])}</a></td><td>{esc(names)}</td>'
+                   f'<td class="m">{esc(", ".join(v["sources"]))}</td></tr>')
+    opt_r = "".join(f'<option value="{k}">{esc(REGION.get(k, k))}</option>' for k in regs)
+    opt_c = "".join(f'<option value="{k}">{esc(COUNTRIES[k][0])}</option>' for k in ccs)
+    opt_m = "".join(f'<option value="{m}">{esc(mname(m))}</option>' for m in months)
+    now = dt.datetime.now(dt.timezone.utc)
+    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Register of AI-driven attacks · AI Threat Watch</title><meta name="description" content="Every AI-driven cyberattack reported by the press since collection started, worldwide, searchable by region, country and month, kept for good.">
+<link rel="canonical" href="https://aithreatwatch.net/register.html"><meta name="theme-color" content="#0a0d12"><style>
+body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:980px;margin:40px auto;padding:0 20px}}a{{color:#a78bfa}}
+h1{{font-size:30px;margin:6px 0;line-height:1.2}}.sub,.m{{color:#8d99a8}}.m{{font-size:13px}}.kick{{font:600 12px ui-monospace,monospace;letter-spacing:.12em;color:#a78bfa;margin:0}}
+.nav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}}.b{{padding:8px 14px;border:1px solid #2a3340;border-radius:10px;background:#121821;color:#e6edf3;font-size:14px;text-decoration:none}}.b:hover{{border-color:#a78bfa;color:#a78bfa}}
+table{{width:100%;border-collapse:collapse;font-size:14px}}th{{text-align:left;font:600 12px ui-monospace,monospace;color:#8d99a8;text-transform:uppercase;padding:8px 6px;border-bottom:1px solid #222c39}}
+td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first-child{{white-space:nowrap}}tr.mh td{{background:#0f1620;color:#a78bfa;padding-top:14px}}
+.flt{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}}.flt input,.flt select{{background:#111823;color:#e6edf3;border:1px solid #263040;border-radius:8px;padding:7px 10px;font:inherit}}.flt input{{width:min(300px,100%)}}
+.foot{{color:#8d99a8;font-size:13px;margin-top:30px;border-top:1px solid #222c39;padding-top:14px}}</style></head><body>
+<p class="nav"><a class="b" href="brief/">🗂 Past briefs</a></p>
+<p class="kick">AI THREAT WATCH</p><h1>Register of AI-driven attacks</h1>
+<p class="sub">Every cyberattack carried out with AI and reported by the press since collection started, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the original article.</p>
+<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><span id="cnt" class="m"></span></p>
+<table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
+<p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
+<script src="register.js" defer></script></body></html>"""
+    (out / "register.html").write_text(page, encoding="utf-8")
+    (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
+var N=function(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');};
+function f(){var t=N(q.value),r=fr.value,c=fc.value,m=fm.value,n=0,seen={};rows.forEach(function(x){var ok=(!r||x.dataset.r.indexOf(' '+r+' ')>=0)&&(!c||x.dataset.c.indexOf(' '+c+' ')>=0)&&(!m||x.dataset.m===m)&&(!t||N(x.textContent).indexOf(t)>=0);x.style.display=ok?'':'none';if(ok){n++;seen[x.dataset.m]=1;}});
+hs.forEach(function(h){h.style.display=seen[h.dataset.mh]?'':'none';});cnt.textContent=n+' attack'+(n===1?'':'s');}
+q.oninput=fr.onchange=fc.onchange=fm.onchange=f;f();})();""", encoding="utf-8")
+    print(f"registre IA : {len(rows)} attaques")

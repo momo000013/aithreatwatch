@@ -37,6 +37,7 @@ jobs:
           git add -f data/cve_affected.json 2>/dev/null || true
           git add -f data/ai_labels.json 2>/dev/null || true
           git add -f data/ai_same.json 2>/dev/null || true
+          git add -f data/register_ai.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
           git pull --rebase -X theirs --autostash || git rebase --abort || true
           git push || echo "push impossible, retried next run"

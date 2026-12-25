@@ -138,6 +138,11 @@ def build() -> None:
         print(f"dashboard : {e}")
     import brief_ai
     brief_ai.build(ROOT / "data" / "ai.json", OUT, CFG)
+    try:   # registre des attaques IA (jamais effacé)
+        import register_ai
+        register_ai.build(ROOT / "data" / "ai.json", OUT, ROOT)
+    except Exception as e:  # noqa: BLE001
+        print(f"registre IA : {e}")
     try:   # résumé léger pour la page d'entrée commune (thethreatwatch.com)
         import datetime as _dt
         ai = json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8"))
