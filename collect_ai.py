@@ -202,6 +202,13 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"\bmunilla\b|obispo de orihuela", "2026-12-21", "2026-12-27"),
     (r"banques sud-coréennes|dringlichkeitssitzung der finanzbranche", "2026-10-03", "2026-10-08"),
     (r"bee cheng hiang|singapore sees first data breach linked to ai", "2026-09-29", "2026-10-04"),
+    # contrôle des doublons du 25.12.2026
+    (r"\bvite\b.{0,60}(claude code|coding tool)", "2026-12-14", "2026-12-18"),
+    (r"record (de|number of) cyberat.{0,60}(suisse|federal office)|^la suisse lance une alerte rouge|^la confédération alerte|\bberne (alerte|tire la sonnette)|en suisse, les agents d.ia deviennent|ncsc urges companies", "2026-12-16", "2026-12-18"),
+    (r"\bdeutz\b|agentic offensive framework used in software supply chain", "2026-12-14", "2026-12-20"),
+    (r"dutch watchdog|autorité néerlandaise", "2026-12-17", "2026-12-23"),
+    (r"nadella|microsoft ceo.{0,30}(warns|warning|ai cyber)", "2026-12-20", "2026-12-24"),
+    (r"google agrees to (record )?\$1 billion", "2026-12-16", "2026-12-19"),
 )]
 
 
@@ -250,10 +257,11 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
         vic = ns & victims if s.get("topic") == "attack" else set()
         words = _content(s["title"])
         when = dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))
-        affair = same_affair(s["title"], s["date"]) if s.get("topic") == "attack" else None
-        twin = next((k[0] for k in kept if affair is not None and k[4] == affair), None)
+        affair = same_affair(s["title"], s["date"])   # une attaque ne rejoint jamais une analyse par cette voie : elle sortirait du compte
+        attack = s.get("topic") == "attack"
+        twin = next((k[0] for k in kept if affair is not None and k[4] == affair and (k[0].get("topic") == "attack") == attack), None)
         for k, krare, kvic, kwords, kaffair in kept if twin is None else ():
-            if affair is not None and kaffair is not None:   # deux affaires relues et différentes : jamais réunies
+            if affair is not None and kaffair is not None and affair != kaffair:   # deux affaires relues et différentes : jamais réunies
                 continue
             if same_template(s["title"], k["title"]):
                 continue
