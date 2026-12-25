@@ -36,7 +36,8 @@ padding:0 max(28px,calc((100% - 1320px)/2 + 28px));background:#0d1219;border-bot
 @media(max-width:1500px){#tb .brand span{display:none}}@media(max-width:1789px){#tb .pulse{position:static;transform:none;margin-left:10px}#tb .pulse span{display:none}}@media(max-width:1350px){#tb nav{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}}
 
 @media(max-width:760px){#tb{padding:0 10px;gap:8px}#tb .brand strong{display:none}#tb .sbtn span{display:none}}
-@media print{#tb{display:none}html{padding-top:0}}"""
+#tbs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}#tbs a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid #2a3340;border-radius:10px;background:#121821;color:#e6edf3;font:600 14px Inter,Segoe UI,Arial,sans-serif;text-decoration:none}#tbs a:hover{border-color:ACC;color:ACC}#tbs a.on{border-color:ACC;color:#0a0d12;background:ACC}
+@media print{#tb,#tbs{display:none}html{padding-top:0}}"""
 SEARCH_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>'
               '<path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>')
 _HOME: dict = {}
@@ -101,7 +102,20 @@ def bar(host: str, root: pathlib.Path) -> str:
             f'{brand}<nav>{nav}</nav>{search}{pulse}</div><!--/tb-->')
 
 
-def add(page: str, host: str, root: pathlib.Path) -> str:
+TABS = (("Weekly brief", "brief.html", "📰"), ("Past briefs", "brief/", "🗂"), ("Register", "register.html", "📒"), ("Retrospectives", "retro/", "📅"))
+
+
+def tabs(host: str, rel: str) -> str:
+    """Same section buttons on every archive page; the page you are on is highlighted."""
+    if host == "thethreatwatch.com":
+        return ""
+    u = f"https://{host}/"
+    cur = "brief/" if rel.startswith("brief/") else "retro/" if rel.startswith("retro/") else rel
+    return '<nav id="tbs" aria-label="Sections">' + "".join(
+        f'<a href="{u}{h}"{" class=\"on\" aria-current=\"page\"" if h == cur else ""}>{i} {t}</a>' for t, h, i in TABS) + "</nav>"
+
+
+def add(page: str, host: str, root: pathlib.Path, rel: str = "") -> str:
     page = re.sub(r"<!--tb-->.*?<!--/tb-->", "", page, count=1, flags=re.S)
     page = re.sub(r'<style>html\{padding-top:54px.*?</style><div id="tb".*?</div></div>', "", page, count=1, flags=re.S)   # older bar
     m = re.search(r"<body[^>]*>", page)
@@ -113,6 +127,14 @@ def add(page: str, host: str, root: pathlib.Path) -> str:
     top = re.sub(r'<a (?:class="[^"]*" )?href="(?:(?:\.\./|\./)+|/|https://' + re.escape(host) + r'/)"(?: class="[^"]*")?>(?:←\s*)?(?:Dashboard|The Threat Watch|AI Threat Watch|Swiss Threat Watch|ExploitWatch)</a>(?:\s*·\s*)?', "", top)
     top = re.sub(r'<div class="bar"><a href="index\.html">[^<]*</a><a href="#" onclick="print\(\);return false">Print / PDF</a></div>', "", top)
     top = re.sub(r'<a (?:class="(?:back|b)" )?href="(?:\.\./)?(?:brief/|retro/|brief\.html)">(?:Weekly briefs|This week|📅 Monthly retrospectives)</a>', "", top)
+    top = re.sub(r'<nav id="tbs".*?</nav>', "", top, flags=re.S)
+    # old section buttons (Past briefs, Register, retrospectives, This week): replaced by the same tabs everywhere
+    top = re.sub(r'<a class="(?:back|b)" href="(?:\.\./|\./)*(?:brief/|retro/|brief\.html|register\.html)">[^<]*</a>', "", top)
+    top = re.sub(r'<p class="nav">\s*</p>', "", top)
+    tb = tabs(host, rel) if re.search(r"(^|/)(brief|retro|register)", rel) or rel in ("brief.html", "register.html") else ""
+    if tb:
+        m2 = re.search(r'<div class="bnav">|<p class="nav">|<header|<p class="kick">|<h1', top)
+        top = (top[:m2.start()] + tb + top[m2.start():]) if m2 else tb + top
     return head + bar(host, root) + top + rest
 
 
@@ -124,7 +146,8 @@ if __name__ == "__main__":
             continue
         site = "swissthreatwatch.ch" if host == "exploitwatch.net" and rel.parts[0] == "ch" else host
         old = f.read_text(encoding="utf-8")
-        new = add(old, site, root if site == host else root / "ch")
+        sub = rel.relative_to("ch") if site != host else rel
+        new = add(old, site, root if site == host else root / "ch", sub.as_posix())
         if rel.parent.name == "brief":   # archived briefs keep the links of brief.html, one folder higher
             new = re.sub(r'href="(retro/|brief/|register\.html)"', r'href="../\1"', new)
         if new != old:
