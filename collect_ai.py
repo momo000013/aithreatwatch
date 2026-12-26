@@ -352,7 +352,8 @@ def main() -> None:
         for c in _rec:
             if c.get("swiss") and c.get("category") == "incident" and c.get("last", "") >= (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d"):
                 swiss_names |= {w for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"]) if _df.get(w, 0) <= 3 and w.lower() not in _low and w.lower() not in GENERIC_NAMES
-                                     and w not in ("Assurances", "Attacke", "Namen", "Risiko", "Breaks", "Intensify", "Erneuter", "Michel", "Terre", "Personendaten", "Ransomware-Angriffen", "Mega-Cyberangriff", "Uhrenriesen", "Golfspielern", "Kirchgemeinde")}
+                                     and w not in ("Assurances", "Attacke", "Namen", "Risiko", "Breaks", "Intensify", "Erneuter", "Michel", "Terre", "Personendaten", "Ransomware-Angriffen", "Mega-Cyberangriff", "Uhrenriesen", "Golfspielern", "Kirchgemeinde",
+                                                   "Tausende", "Hackern", "Organisationen", "Newsletter-Dienst", "Krypto-Mails", "Fischerei", "Camping", "Corner")}
         common |= {w for c in d.get("stories", []) for w in re.findall(r"\b[a-zà-ÿ][\wà-ÿ-]{2,}", c["title"])}
         victims |= attack_victims(_rec, common)
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []

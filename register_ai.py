@@ -11,7 +11,7 @@ from pathlib import Path
 from countries_ew import COUNTRIES
 
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
-REGION = {"EU": "Europe", "NA": "North America", "SA": "Latin America", "AS": "Asia", "AF": "Africa", "OC": "Oceania", "ME": "Middle East"}
+REGION = {"EU": "Europe", "AM": "Americas", "NA": "North America", "SA": "Latin America", "AS": "Asia", "AF": "Africa", "OC": "Oceania", "ME": "Middle East"}
 
 
 def build(data_path: Path, out: Path, root: Path) -> None:
@@ -21,13 +21,22 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     except Exception:  # noqa: BLE001
         reg = {}
     d = json.loads(data_path.read_text(encoding="utf-8"))
+    now_ids = set()
     for s in d.get("stories", []):
         k = hashlib.sha1(s["link"].encode()).hexdigest()[:12]
         if s.get("topic") != "attack":
             reg.pop(k, None)   # reclassé : n'est plus une attaque
             continue
+        now_ids.add(k)
         reg[k] = {"first": s["date"][:10], "title": s["title"], "link": s["link"],
                   "cc": [x for x in (s.get("cc") or []) if x in COUNTRIES], "sources": list(s.get("sources") or [])[:2]}
+    # même titre, même date, deux liens Google : une seule ligne, celle de la collecte actuelle (audit externe 26.12.2026)
+    seen = set()
+    for k in sorted(reg, key=lambda k: k not in now_ids):
+        key = (" ".join(reg[k]["title"].lower().split()), reg[k]["first"])
+        if key in seen:
+            del reg[k]
+        seen.add(key)
     f.write_text(json.dumps(reg, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     rows = sorted(reg.values(), key=lambda v: v["first"], reverse=True)
     ccs = sorted({x for v in rows for x in v["cc"]}, key=lambda x: COUNTRIES[x][0])
