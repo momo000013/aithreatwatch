@@ -27,7 +27,7 @@ def expected(d: dict, days: int) -> dict:
     if days < 90:
         out |= {"k1": (n(d["ai"], EDGE), n(d["ai"], -EDGE)), "k2": (n(att, EDGE), n(att, -EDGE))}
     else:   # dash.json s'arrête à 90 jours : l'accueil peut en compter un peu plus, jamais moins
-        out |= {"k1": (len(d["ai"]), 10 ** 9), "k2": (len(att), 10 ** 9)}
+        out |= {"k1": (n(d["ai"], EDGE), 10 ** 9), "k2": (n(att, EDGE), 10 ** 9)}   # un article juste à la limite (arrondi de dash.json) n'est pas une erreur
     return out
 
 
