@@ -9,7 +9,7 @@ from pathlib import Path
 esc = lambda t: html.escape(str(t), quote=True)
 RISKS = (("LLM01", "Prompt injection", "AML.T0051", r"prompt.injection|jailbr(eak|oken)"),
          ("LLM02", "Sensitive information disclosure", "AML.T0057", r"(chatbot|chatgpt|copilot|claude|gemini|\bLLM|AI (agent|assistant|model|app)).{0,60}(leak|expos|exfiltrat)|(leak|expos).{0,60}(chats?\b|conversations?|prompts?|chatbot|\bLLM)"),
-         ("LLM03", "Supply chain", "AML.T0010", r"supply.chain|malicious (model|package|skill|extension)|\bnpm\b|\bPyPI\b|hugging ?face"),
+         ("LLM03", "Supply chain", "AML.T0010", r"supply.chain|squatting|(malware|malicious|trojani[sz]ed|backdoored|typosquat\w*).{0,40}(model|package|skill|extension|plugin|librar|repositor|hugging ?face|\bnpm\b|\bPyPI\b)|(\bnpm\b|\bPyPI\b|hugging ?face).{0,40}(malware|malicious|trojan|backdoor|typosquat)"),
          ("LLM04", "Data and model poisoning", "AML.T0020", r"poison|backdoored model"),
          ("LLM05", "Improper output handling", "", r"remote code execution|\bRCE\b|code injection|\bXSS\b|SQL injection"),
          ("LLM06", "Excessive agency", "AML.T0053", r"(agent|agentic).{0,40}(delet|wipe|hack|abus|escap|rogue|unauthori)|rogue (AI )?agent|excessive agency"),
