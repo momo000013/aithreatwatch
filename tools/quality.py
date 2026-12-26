@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 OURS = ("127.0.0.1", "exploitwatch.net", "aithreatwatch.net", "swissthreatwatch.ch", "thethreatwatch.com", "cyberlabx.ch")
 MAIN = ("index.html", "dashboard.html", "register.html", "brief.html", "methodology.html", "country.html", "dashboards.html",
-        "about.html", "privacy.html", "ch/register.html", "ch/brief.html", "retro/index.html", "brief/index.html")
+        "about.html", "privacy.html", "risks.html", "ch/register.html", "ch/brief.html", "retro/index.html", "brief/index.html")
 
 
 def pages(site: Path) -> list:
