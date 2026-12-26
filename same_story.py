@@ -6,6 +6,7 @@ Sans clé ANTHROPIC_API_KEY, ou en cas d'erreur, rien ne change : les règles ha
 """
 from __future__ import annotations
 
+import collections
 import datetime as dt
 import os
 import re
@@ -56,9 +57,13 @@ def group(http, rows: list[tuple[str, str, str]], cache: dict, now: dt.datetime)
     """rows : (clé stable, date ISO, titre). cache : {clé: groupe}, modifié sur place.
     Retourne ({clé: groupe}, bilan) ; deux clés du même groupe racontent la même affaire."""
     since = now.date() - dt.timedelta(days=DAYS)
+    known = {r[0] for r in rows}
     rows = sorted((r for r in rows if r[1] and _day(r[1]) >= since), key=lambda r: r[1], reverse=True)
+    # une réunion déjà faite reste valable tant que ses sujets existent : sinon le doublon revenait en ligne après DAYS jours
+    # (contrôle des doublons, 26.12.2026) ; seuls les sujets restés seuls sont oubliés
     live = {r[0] for r in rows}
-    for k in [k for k in cache if k not in live]:
+    size = collections.Counter(cache[k] for k in cache if k in known)
+    for k in [k for k in cache if k not in live and (k not in known or size[cache[k]] < 2)]:
         del cache[k]
     new = [r for r in rows if r[0] not in cache][:MAX_NEW]
     stats = {"new": len(new), "asked": 0, "joined": 0, "error": None}

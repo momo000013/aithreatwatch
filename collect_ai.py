@@ -89,7 +89,7 @@ HIT_RE = re.compile(r"\b(hits?|detects?|detected)\b", re.I)
 
 
 # audit 22.12 : annonces de protection, conseils et tendances comptés comme attaques
-TREND_RE = re.compile(r"comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to (spot|avoid|protect)|renforce (ses|les) mesures contre|"
+TREND_RE = re.compile(r"\bstates sued? ai (giants|companies)|comment (rep[ée]rer|se prot[ée]ger|[ée]viter)|how to (spot|avoid|protect)|renforce (ses|les) mesures contre|"
                       r"\bziet (een )?(sterke )?toename|toename van (het )?(aantal )?(cyber)?(incidenten|cyberincidenten|aanvallen)|"
                       r"lance un filtre anti|launch(es)? (an )?anti-?AI filter|"
                       r"cyber ?threat posed by|additional protective measures|zusätzliche schutzmassnahmen|mesures de protection supplémentaires|"
@@ -138,7 +138,7 @@ def robots_allowed(url: str) -> bool:
 GENERIC_NAMES = {fold for fold in """ai ia ki llm llms genai chatgpt openai claude anthropic gemini copilot deepseek llama mistral microsoft google
 meta apple amazon nvidia mcp the and les des der die das une ein eine new how why what with pour avec mit und von from this that
 attack attaque angriff hackers hacker deepfake deepfakes arnaque fraude betrug scam scams police polizei cyber security sécurité
-intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss trust bafin watch""".split()}
+intelligence artificielle künstliche report study warns alerte warnung ncsc ofcs bacs cert csirt cisa fbi nsa bsi anssi enisa interpol europol nist dutch suisse swiss trust bafin watch betrüger""".split()}
 
 
 # « AI-Fueled », « China-Linked » et les mots des bulletins (« Mehrere Schwachstellen ») ne nomment personne
@@ -207,8 +207,15 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"record (de|number of) cyberat.{0,60}(suisse|federal office)|^la suisse lance une alerte rouge|^la confédération alerte|\bberne (alerte|tire la sonnette)|en suisse, les agents d.ia deviennent|ncsc urges companies", "2026-12-16", "2026-12-18"),
     (r"\bdeutz\b|agentic offensive framework used in software supply chain", "2026-12-14", "2026-12-20"),
     (r"dutch watchdog|autorité néerlandaise", "2026-12-17", "2026-12-23"),
-    (r"nadella|microsoft ceo.{0,30}(warns|warning|ai cyber)", "2026-12-20", "2026-12-24"),
+    (r"nadella|microsoft ceo.{0,30}(warns|warning|ai cyber)|(patron|pdg) de microsoft|sécurité incendie alors que le feu", "2026-12-20", "2026-12-24"),
     (r"google agrees to (record )?\$1 billion", "2026-12-16", "2026-12-19"),
+    # contrôle des doublons du 26.12.2026
+    (r"bill gates", "2026-12-10", "2026-12-17"),
+    (r"\bcarney\b.{0,60}ai(-powered)? cyberattacks", "2026-12-16", "2026-12-18"),
+    (r"ai godfather warns|prix nobel.{0,40}\bia\b", "2026-12-15", "2026-12-18"),
+    (r"into playing video games|des jeux vidéo pour ralentir|spieleklassiker lenken", "2026-12-13", "2026-12-15"),
+    (r"cyberangriff benötigt, auf wenige minuten|cyberattaque à quelques minutes seulement", "2026-12-17", "2026-12-19"),
+    (r"states sue(d)? ai (giants|companies)", "2026-12-15", "2026-12-18"),
 )]
 
 
@@ -287,6 +294,10 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
     return [k[0] for k in kept]
 
 
+# réunions de l'IA relues et refusées (26.12.2026) : l'alerte de l'agence italienne (ACN) n'est pas celle de l'OFCS suisse
+NEVER_JOIN = re.compile(r"agenzia per la cybersicurezza nazionale", re.I)
+
+
 def join_same(stories: list) -> list:
     """Même affaire en plusieurs langues : l'IA (same_story.py) réunit ce que les règles ont laissé séparé."""
     import same_story
@@ -301,7 +312,7 @@ def join_same(stories: list) -> list:
     lead: dict = {}
     for s in sorted(stories, key=lambda s: s.get("topic") != "attack"):   # le titre gardé : une attaque d'abord
         g = groups.get(s["link"])
-        if g is None:
+        if g is None or NEVER_JOIN.search(s["title"]):
             continue
         keep = lead.setdefault(g, s)
         if keep is s:
@@ -340,7 +351,7 @@ def main() -> None:
                 _df[w] = _df.get(w, 0) + 1
         for c in _rec:
             if c.get("swiss") and c.get("category") == "incident" and c.get("last", "") >= (NOW - dt.timedelta(days=7)).strftime("%Y-%m-%d"):
-                swiss_names |= {w for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"]) if _df.get(w, 0) <= 3 and w.lower() not in _low
+                swiss_names |= {w for w in re.findall(r"\b[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&\-]{4,}\b", c["title"]) if _df.get(w, 0) <= 3 and w.lower() not in _low and w.lower() not in GENERIC_NAMES
                                      and w not in ("Assurances", "Attacke", "Namen", "Risiko", "Breaks", "Intensify", "Erneuter", "Michel", "Terre", "Personendaten", "Ransomware-Angriffen", "Mega-Cyberangriff", "Uhrenriesen", "Golfspielern", "Kirchgemeinde")}
         common |= {w for c in d.get("stories", []) for w in re.findall(r"\b[a-zà-ÿ][\wà-ÿ-]{2,}", c["title"])}
         victims |= attack_victims(_rec, common)
