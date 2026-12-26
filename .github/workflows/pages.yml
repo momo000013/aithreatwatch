@@ -63,6 +63,14 @@ jobs:
         run: |
           pip install -q playwright || { echo "::warning::playwright absent, contrôle sauté"; exit 0; }
           python tools/period_test.py _site
+      - name: Contrôle qualité (bloquant)
+        # erreur JavaScript, compteur faux ou registre en double : rien n'est publié, l'ancienne version reste en ligne
+        timeout-minutes: 8
+        run: |
+          pip install -q playwright || echo "::warning::playwright absent, affichage non contrôlé"
+          rc=0; python tools/quality.py _site --report /tmp/quality.md || rc=$?
+          cat /tmp/quality.md >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
