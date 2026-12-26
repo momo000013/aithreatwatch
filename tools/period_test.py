@@ -33,6 +33,11 @@ def expected(d: dict, days: int) -> dict:
 
 def main(site: str) -> int:
     d = json.loads((Path(site) / "dash.json").read_text(encoding="utf-8"))
+    brief = (Path(site) / "brief.html").read_text(encoding="utf-8")
+    home = (Path(site) / "index.html").read_text(encoding="utf-8")
+    if "CVSS ≥ 9) · 7 d" not in brief or "Critical · CVSS ≥ 9" not in home:
+        print("::error::le brief et l'accueil n'utilisent plus le même seuil « Critical »")
+        return 1
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     bad = []

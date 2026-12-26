@@ -58,7 +58,8 @@ h1{{font-size:30px;margin:6px 0;line-height:1.2}}.sub,.m{{color:#8d99a8}}.m{{fon
 table{{width:100%;border-collapse:collapse;font-size:14px}}th{{text-align:left;font:600 12px ui-monospace,monospace;color:#8d99a8;text-transform:uppercase;padding:8px 6px;border-bottom:1px solid #222c39}}
 td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first-child{{white-space:nowrap}}tr.mh td{{background:#0f1620;color:#a78bfa;padding-top:14px}}
 .flt{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}}.flt input,.flt select{{background:#111823;color:#e6edf3;border:1px solid #263040;border-radius:8px;padding:7px 10px;font:inherit}}.flt input{{width:min(300px,100%)}}
-.foot{{color:#8d99a8;font-size:13px;margin-top:30px;border-top:1px solid #222c39;padding-top:14px}}</style></head><body>
+.foot{{color:#8d99a8;font-size:13px;margin-top:30px;border-top:1px solid #222c39;padding-top:14px}}
+@media(max-width:640px){{#reg,#reg tbody,#reg tr,#reg td{{display:block}}#reg th{{display:none}}#reg td{{border:0;padding:1px 0;overflow-wrap:anywhere}}#reg tr{{padding:8px 0;border-bottom:1px solid #18202b}}#reg tr.mh td{{padding:8px 6px}}}}</style></head><body>
 <p class="nav"><a class="b" href="brief/">🗂 Past briefs</a></p>
 <p class="kick">AI THREAT WATCH</p><h1>Register of AI-driven attacks</h1>
 <p class="sub">Every cyberattack carried out with AI and reported by the press since collection started, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the original article.</p>

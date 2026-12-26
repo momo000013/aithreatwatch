@@ -2,4 +2,4 @@ Contact: mailto:contact@aithreatwatch.net
 Expires: 2027-12-16T00:00:00.000Z
 Preferred-Languages: en, fr, de
 Canonical: https://aithreatwatch.net/.well-known/security.txt
-Policy: https://aithreatwatch.net/privacy.html#7
+Policy: https://aithreatwatch.net/privacy.html

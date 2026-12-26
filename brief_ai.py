@@ -13,6 +13,9 @@ esc = html.escape
 NOW = dt.datetime.now(dt.timezone.utc)
 
 
+CRITICAL = 9   # même seuil que la tuile « Critical » de l'accueil (contrôlé par tools/period_test.py)
+
+
 def build(data_path: Path, out: Path, cfg: dict) -> None:
     d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": []}
     week = NOW - dt.timedelta(days=7)
@@ -46,12 +49,12 @@ def build(data_path: Path, out: Path, cfg: dict) -> None:
     att = [s for s in st if s["topic"] == "attack"]
     top3 = sorted(att, key=lambda s: -len(s.get("sources") or []))[:3]
     lead = "".join(f'<li><a href="{esc(s["link"])}">{esc(s["title"])}</a></li>' for s in top3)
-    kpis = [("AI security stories · 7 d", len(st)), ("AI-driven attacks · 7 d", len(att)), ("Critical flaws in AI tools · 7 d", len(cv0)),
+    kpis = [("AI security stories · 7 d", len(st)), ("AI-driven attacks · 7 d", len(att)), ("Critical flaws in AI tools (CVSS ≥ 9) · 7 d", sum(1 for c in cv0 if (c.get("cvss") or 0) >= CRITICAL)),
             ("Exploited AI-tool flaws · 7 d", sum(1 for c in cv0 if c.get("exploited"))), ("Policy & regulation · 7 d", sum(1 for s in st if s["topic"] == "policy")),
             ("Research · 7 d", sum(1 for s in st if s["topic"] == "research"))]
     body = ""
     if cv:
-        body += ('<section><h2>Patch now: critical flaws in AI tools</h2><div class="tw"><table class="st"><tr><th>CVE</th><th>Product</th><th>CVSS</th><th>Flags</th></tr>'
+        body += ('<section><h2>Patch now: high and critical flaws in AI tools (CVSS ≥ 8)</h2><div class="tw"><table class="st"><tr><th>CVE</th><th>Product</th><th>CVSS</th><th>Flags</th></tr>'
                  + "".join(f'<tr><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}">{c["cve"]}</a></td><td>{esc(c["product"])}</td><td>{c["cvss"]}</td><td>{"exploited" if c["exploited"] else ""}</td></tr>' for c in cv[:12])
                  + "</table></div></section>")
     body += "".join(f"<section><h2>{t}</h2>{tbl(L)}</section>" for t, L in secs if L)
