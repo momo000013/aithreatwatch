@@ -138,6 +138,11 @@ def build() -> None:
         print(f"dashboard : {e}")
     import brief_ai
     brief_ai.build(ROOT / "data" / "ai.json", OUT, CFG)
+    try:
+        import owasp_ai
+        owasp_ai.build(ROOT / "data" / "ai.json", OUT)
+    except Exception as e:  # noqa: BLE001
+        print(f"page risques : {e}")
     try:   # registre des attaques IA (jamais effacé)
         import register_ai
         register_ai.build(ROOT / "data" / "ai.json", OUT, ROOT)
