@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import country_words
+import reviewed_cases
 import datetime as dt
 import html
 import json
@@ -287,6 +288,7 @@ def merge_same_story(stories: list, victims: frozenset = frozenset(), common: fr
         if twin is None:
             kept.append((s, rare, vic, words, affair))
             continue
+        reviewed_cases.remember_merge(twin, s)
         twin["sources"] = list(dict.fromkeys(twin["sources"] + s["sources"]))[:4]
         twin["cc"] = sorted(set(twin.get("cc") or []) | set(s.get("cc") or []))
         twin["swiss"] = twin.get("swiss", False) or s.get("swiss", False)
@@ -317,6 +319,7 @@ def join_same(stories: list) -> list:
         keep = lead.setdefault(g, s)
         if keep is s:
             continue
+        reviewed_cases.remember_merge(keep, s)
         keep["sources"] = list(dict.fromkeys(keep["sources"] + s["sources"]))[:4]
         keep["cc"] = sorted(set(keep.get("cc") or []) | set(s.get("cc") or []))
         keep["swiss"] = keep.get("swiss", False) or s.get("swiss", False)
@@ -480,14 +483,15 @@ def main() -> None:
                     flows.append({"from": src[0], "to": dst, "date": s["date"][:10], "title": s["title"], "link": s["link"]})
         out["flows"] = flows
         out["flow_pts"] = {cc: [C[cc]["lat"], C[cc]["lon"]] for cc in {f["from"] for f in flows} | {f["to"] for f in flows} if C.get(cc, {}).get("lat") is not None}
+    ordinary, reviewed_aggregates = reviewed_cases.partition(out["stories"])
     seen, uniq = set(), []
-    for s in sorted(out["stories"], key=lambda s: s["date"], reverse=True):
+    for s in sorted(ordinary, key=lambda s: s["date"], reverse=True):
         k = re.sub(r"\W+", "", s["title"].lower())[:80]
         if k and k not in seen:
             seen.add(k)
             uniq.append(s)
     out["stories"] = merge_same_story(uniq, frozenset(victims), frozenset(common))[:2500]
-    out["stories"] = join_same(out["stories"])
+    out["stories"] = reviewed_cases.restore(join_same(out["stories"]), reviewed_aggregates, NOW)
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from countries_ew import COUNTRIES
+import reviewed_cases
 
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
 REGION = {"EU": "Europe", "AM": "Americas", "NA": "North America", "SA": "Latin America", "AS": "Asia", "AF": "Africa", "OC": "Oceania", "ME": "Middle East"}
@@ -21,15 +22,27 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     except Exception:  # noqa: BLE001
         reg = {}
     d = json.loads(data_path.read_text(encoding="utf-8"))
+    # Retirer les anciens bilans reclassés même lorsque leur article n'est plus dans le flux.
+    # Remplacer les anciennes reprises Transa seulement lorsque le cas canonique est présent.
+    canonical_present = any(s.get("link") == reviewed_cases.TRANSA["link"] and s.get("topic") == "attack"
+                            for s in d.get("stories", []))
+    for k, v in list(reg.items()):
+        if reviewed_cases.is_aggregate(v) or (canonical_present and reviewed_cases.is_transa(v)):
+            del reg[k]
     now_ids = set()
+    aliases = {}
     for s in d.get("stories", []):
         k = hashlib.sha1(s["link"].encode()).hexdigest()[:12]
         if s.get("topic") != "attack":
             reg.pop(k, None)   # reclassé : n'est plus une attaque
             continue
         now_ids.add(k)
-        reg[k] = {"first": s["date"][:10], "title": s["title"], "link": s["link"],
+        previous = reg.get(k, {})
+        aliases[k] = list(previous.get("aliases", [])) + [
+            hashlib.sha1(url.encode()).hexdigest()[:12] for url in s.get("_aliases", [])]
+        reg[k] = {"first": min(previous.get("first") or s["date"][:10], s["date"][:10]), "title": s["title"], "link": s["link"],
                   "cc": [x for x in (s.get("cc") or []) if x in COUNTRIES], "sources": list(s.get("sources") or [])[:2]}
+    reviewed_cases.reconcile(reg, now_ids, aliases)
     # même titre, même date, deux liens Google : une seule ligne, celle de la collecte actuelle (audit externe 26.12.2026)
     seen = set()
     for k in sorted(reg, key=lambda k: k not in now_ids):
@@ -40,7 +53,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     f.write_text(json.dumps(reg, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     rows = sorted(reg.values(), key=lambda v: v["first"], reverse=True)
     ccs = sorted({x for v in rows for x in v["cc"]}, key=lambda x: COUNTRIES[x][0])
-    regs = sorted({COUNTRIES[x][1] for x in ccs})
+    regs = sorted({COUNTRIES[x][1] for x in ccs if x != "RU"})
     months = sorted({v["first"][:7] for v in rows if v["first"]}, reverse=True)
     mname = lambda m: dt.date.fromisoformat(m + "-01").strftime("%B %Y")  # noqa: E731
     trs, cur = [], None
@@ -50,7 +63,9 @@ def build(data_path: Path, out: Path, root: Path) -> None:
             cur = m
             trs.append(f'<tr class="mh" data-mh="{m}"><td colspan="4"><b>{esc(mname(m))}</b></td></tr>')
         names = ", ".join(COUNTRIES[x][0] for x in v["cc"]) or "–"
-        rg = " ".join(sorted({COUNTRIES[x][1] for x in v["cc"]}))
+        rg = " ".join(sorted({COUNTRIES[x][1] for x in v["cc"] if x != "RU"}))
+        if v["cc"] and not rg.strip("-"):
+            rg = "world-only"  # RU remains selectable by country, never an unknown country.
         trs.append(f'<tr data-c=" {" ".join(v["cc"])} " data-r=" {rg} " data-m="{m}"><td>{dt.date.fromisoformat(v["first"]).strftime("%d.%m.%Y")}</td>'
                    f'<td><a href="{esc(v["link"])}" target="_blank" rel="noopener">{esc(v["title"])}</a></td><td>{esc(names)}</td>'
                    f'<td class="m">{esc(", ".join(v["sources"]))}</td></tr>')
@@ -71,8 +86,8 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 @media(max-width:640px){{#reg,#reg tbody,#reg tr,#reg td{{display:block}}#reg th{{display:none}}#reg td{{border:0;padding:1px 0;overflow-wrap:anywhere}}#reg tr{{padding:8px 0;border-bottom:1px solid #18202b}}#reg tr.mh td{{padding:8px 6px}}}}</style></head><body>
 <p class="nav"><a class="b" href="brief/">🗂 Past briefs</a></p>
 <p class="kick">AI THREAT WATCH</p><h1>Register of AI-driven attacks</h1>
-<p class="sub">Every cyberattack carried out with AI and reported by the press since collection started, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the original article.</p>
-<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><span id="cnt" class="m"></span></p>
+<p class="sub">Every cyberattack carried out with AI and reported by the press since collection started, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the source article. Reported cases may include suspected AI assistance, identified in the headline where available.</p>
+<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select title="As on the dashboard, Russia is included in World only" id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><span id="cnt" class="m"></span></p>
 <table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
 <p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
 <script src="register.js" defer></script></body></html>"""
