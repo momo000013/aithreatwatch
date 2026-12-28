@@ -491,7 +491,7 @@ def main() -> None:
             seen.add(k)
             uniq.append(s)
     out["stories"] = merge_same_story(uniq, frozenset(victims), frozenset(common))[:2500]
-    out["stories"] = reviewed_cases.restore(join_same(out["stories"]), reviewed_aggregates, NOW)
+    out["stories"] = reviewed_cases.restore(reviewed_cases.merge_replays(join_same(out["stories"])), reviewed_aggregates, NOW)
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}

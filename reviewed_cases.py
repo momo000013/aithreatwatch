@@ -5,6 +5,7 @@ Les cas sont bornés par date et intitulé pour ne pas absorber une nouvelle att
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
 
 AGGREGATES = (
@@ -81,7 +82,50 @@ REPLAYS = {
     "Mistral-Vibe-2026-12": "94ed44e4251f de16727eaa0c 526ffc9a6e30 1949301cdc34 2c5f45bc9ccb 2e5774cab0b7 4fff9688fe47",
     "HelloFresh-2026-12": "986a238c85d8 91bb6b46275d 5c1e523bf33a b3c2868b3ae7 39e6b13e831d c86dace109d9",
     "DoorDash-2026-12": "851f2a51365a 1b16cbe67d9c",
+    # relecture complète du registre, 28.12.2026 (titres lus un par un)
+    "KR-customs-2026-12": "2ffd733e718d 88730ec671a2 936a57463aaa 22fc81d517f4 c5c170f118fb",
+    "Orlando-Health-2026-12": "761015ced627 78e9b1b17bbf 418916524b82",
+    "NHG-Health-2026-12": "f30157b65aa1 07dabb282db7",
+    "Interbank-Peru-2026-12": "4d33b6250edc f0ffc8a5101e fdd0289b5480 4486c9f54211 f92ad24ab348",
+    "Munilla-2026-12": "da646a43363d a18fed390728",
+    "Robert-Plant-2026-12": "2ca5d5018f4c e99b51ab1061",
+    "Fortra-2026-12": "ab56685a011a a4df3bd024a8",
+    "Shadow-2026-12": "b53c3aa22164 33c8cc4b96fd",
+    "PyMilvus-2026-12": "13db095dc61a 7633dadf49bd",
+    "Microsoft-30-dollars-2026-12": "1e1f76f48981 47bdeb089b2c",
+    "Fireworks-2026-11": "12795b72f4ca 71346ba6c39b",
+    "Gym-Australia-2026-08": "b0d6872540f4 73faf98996a1",
+    "Mistral-2026-05": "a1f1d33a5584 f7e962e05ad1",
 }
+
+# Liens relus un par un : ni attaque ni fraude informatique (films, publicité, conseil, procès, triche à un examen).
+NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82a1513644 2e0ba09cdc83 e1d369e6ec21".split())
+
+
+def link_id(link: str) -> str:
+    return hashlib.sha1(link.encode()).hexdigest()[:12]
+
+
+def merge_replays(stories: list[dict]) -> list[dict]:
+    """Même affaire relue à la main : une seule ligne aussi dans le flux et le tableau de bord."""
+    group_of = {k: g for g, keys in REPLAYS.items() for k in keys.split()}
+    lead, out = {}, []
+    for s in stories:
+        k = link_id(s["link"])
+        if k in NOT_ATTACK and s.get("topic") == "attack":
+            s = dict(s, topic="research")
+        g = group_of.get(k) if s.get("topic") == "attack" else None
+        if g and g in lead:
+            keep = lead[g]
+            remember_merge(keep, s)
+            keep["sources"] = list(dict.fromkeys(keep["sources"] + s["sources"]))[:4]
+            keep["cc"] = sorted(set(keep.get("cc") or []) | set(s.get("cc") or []))
+            keep["swiss"] = keep.get("swiss", False) or s.get("swiss", False)
+            continue
+        if g:
+            lead[g] = s
+        out.append(s)
+    return out
 
 
 def remember_merge(lead, other):

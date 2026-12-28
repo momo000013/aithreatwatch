@@ -27,7 +27,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     canonical_present = any(s.get("link") == reviewed_cases.TRANSA["link"] and s.get("topic") == "attack"
                             for s in d.get("stories", []))
     for k, v in list(reg.items()):
-        if reviewed_cases.is_aggregate(v) or (canonical_present and reviewed_cases.is_transa(v)):
+        if k in reviewed_cases.NOT_ATTACK or reviewed_cases.is_aggregate(v) or (canonical_present and reviewed_cases.is_transa(v)):
             del reg[k]
     now_ids = set()
     aliases = {}

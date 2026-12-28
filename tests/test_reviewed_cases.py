@@ -61,10 +61,21 @@ r.reconcile(rows, {"a"}, {})
 assert set(rows) == {"a", "c"} and rows["a"]["aliases"] == ["b"]
 rows = {key: {"first": "2026-12-27"} for group in r.REPLAYS.values() for key in group.split()}
 r.reconcile(rows, set(), {})
-assert len(rows) == 4
+assert len(rows) == len(r.REPLAYS)
 print("historical aliases ok")
 
 rows = {"a": {"first": "2026-12-20", "aliases": ["b"]},
         "b": {"first": "2026-12-22"}}
 r.reconcile(rows, {"a", "b"}, {})
 assert len(rows) == 2
+
+keys = [k for g in r.REPLAYS.values() for k in g.split()]
+assert len(keys) == len(set(keys)) and not set(keys) & r.NOT_ATTACK
+orig, r.link_id = r.link_id, lambda link: link
+base = {"topic": "attack", "sources": ["A"], "cc": []}
+out = r.merge_replays([dict(base, link="88730ec671a2", date="2026-12-26", cc=["KR"]), dict(base, link="other", date="2026-12-26"),
+                       dict(base, link="22fc81d517f4", date="2026-12-25"), dict(base, link="780246697a9c", date="2026-12-25")])
+r.link_id = orig
+assert [(s["link"], s["date"], s["topic"]) for s in out] == [
+    ("88730ec671a2", "2026-12-25", "attack"), ("other", "2026-12-26", "attack"), ("780246697a9c", "2026-12-25", "research")]
+print("reviewed replays ok")
