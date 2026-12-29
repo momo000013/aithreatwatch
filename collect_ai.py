@@ -56,6 +56,8 @@ EXTRA_FEEDS = [
     ("Presse germanophone · KI-Bedrohungen", "https://news.google.com/rss/search?q=%28Deepfake+OR+%22k%C3%BCnstliche+Intelligenz%22+OR+KI%29+%28Betrug+OR+Cyberangriff+OR+Hackerangriff+OR+Datenleck%29+when%3A3d&hl=de&gl=CH&ceid=CH:de"),
     ("Stampa italiana · minacce IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligenza+artificiale%22%29+%28truffa+OR+attacco+hacker+OR+cyberattacco+OR+%22violazione+dei+dati%22%29+when%3A3d&hl=it&gl=CH&ceid=CH:it"),
     ("Prensa en español · amenazas IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22inteligencia+artificial%22%29+%28estafa+OR+ciberataque+OR+hackeo+OR+%22filtraci%C3%B3n+de+datos%22%29+when%3A3d&hl=es-419&gl=MX&ceid=MX:es-419"),
+    ("Anthropic", "https://news.google.com/rss/search?q=site:anthropic.com+when:60d&hl=en-US&gl=US&ceid=US:en", "sec"),
+    ("HiddenLayer", "https://news.google.com/rss/search?q=site:hiddenlayer.com+when:60d&hl=en-US&gl=US&ceid=US:en", "sec"),
     ("AI labs · threat reports", "https://news.google.com/rss/search?q=%28OpenAI+OR+Anthropic%29+%28%22threat+report%22+OR+%22threat+intelligence+report%22+OR+%22malicious+uses%22%29+when%3A14d&hl=en-US&gl=US&ceid=US:en"),
 ]
 SEC_TITLE_RE = re.compile(r"\b(secur\w*|cyber\w*|threats?|attacks?|attackers?|vulnerabilit\w*|exploit\w*|malicious|misuse|abuse|phishing|malware|fraud|scams?|jailbreak\w*|prompt injection|red.?team\w*|disrupt\w*)\b", re.I)
