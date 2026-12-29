@@ -389,7 +389,7 @@ def main() -> None:
         try:
             f = feedparser.parse(HTTP.get(url, timeout=40).content)
             n = 0
-            for e in f.entries[:60 if "news.google.com" in url else 30]:
+            for e in f.entries[:100 if "q=site:" in url else 60 if "news.google.com" in url else 30]:
                 tp = e.get("published_parsed") or e.get("updated_parsed")
                 when = dt.datetime(*tp[:6], tzinfo=dt.timezone.utc) if tp else NOW
                 if NOW - when > dt.timedelta(days=365):
@@ -404,7 +404,8 @@ def main() -> None:
                 gnews = "news.google.com" in url
                 if gnews:   # « Titre - Journal » ; le résumé ne contient que le titre et le nom du journal
                     title = re.sub(r"\s+[-–|]\s+[^-–|]{2,60}$", "", title)
-                    if not AI_RE.search(title) or NOISE_RE.search(title):
+                    # site d'un spécialiste de l'IA (« q=site: ») : le sujet est l'IA même sans le mot dans le titre
+                    if ("q=site:" not in url and not AI_RE.search(title)) or NOISE_RE.search(title) or re.match(r"About this\b|Gartner", title):
                         continue
                 out["stories"].append({"title": title, "link": e.get("link", ""), "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
                                        "summary": "" if gnews else clean(e.get("summary", ""))[:260], "sources": [name], "topic": topic(title),
