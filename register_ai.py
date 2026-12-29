@@ -51,7 +51,13 @@ def build(data_path: Path, out: Path, root: Path) -> None:
             del reg[k]
         seen.add(key)
     f.write_text(json.dumps(reg, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    rows = sorted(reg.values(), key=lambda v: v["first"], reverse=True)
+    # années avant la collecte (2018-2025) : cas relus un par un, fichier à part que le passage automatique ne modifie jamais
+    try:
+        arch = json.loads((root / "data" / "register_ai_archive.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        arch = {}
+    links = {v["link"] for v in reg.values()}
+    rows = sorted([*reg.values(), *(v for k, v in arch.items() if k not in reg and v["link"] not in links)], key=lambda v: v["first"], reverse=True)
     ccs = sorted({x for v in rows for x in v["cc"]}, key=lambda x: COUNTRIES[x][0])
     regs = sorted({COUNTRIES[x][1] for x in ccs if x != "RU"})
     months = sorted({v["first"][:7] for v in rows if v["first"]}, reverse=True)
@@ -74,7 +80,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     opt_m = "".join(f'<option value="{m}">{esc(mname(m))}</option>' for m in months)
     now = dt.datetime.now(dt.timezone.utc)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Register of AI-driven attacks · AI Threat Watch</title><meta name="description" content="Every AI-driven cyberattack reported by the press since collection started, worldwide, searchable by region, country and month, kept for good.">
+<title>Register of AI-driven attacks · AI Threat Watch</title><meta name="description" content="AI-driven cyberattacks reported by the press since 2018, worldwide, searchable by region, country and month, kept for good.">
 <link rel="canonical" href="https://aithreatwatch.net/register.html"><meta name="theme-color" content="#0a0d12"><style>
 body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:980px;margin:40px auto;padding:0 20px}}a{{color:#a78bfa}}
 h1{{font-size:30px;margin:6px 0;line-height:1.2}}.sub,.m{{color:#8d99a8}}.m{{font-size:13px}}.kick{{font:600 12px ui-monospace,monospace;letter-spacing:.12em;color:#a78bfa;margin:0}}
@@ -86,7 +92,7 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 @media(max-width:640px){{#reg,#reg tbody,#reg tr,#reg td{{display:block}}#reg th{{display:none}}#reg td{{border:0;padding:1px 0;overflow-wrap:anywhere}}#reg tr{{padding:8px 0;border-bottom:1px solid #18202b}}#reg tr.mh td{{padding:8px 6px}}}}</style></head><body>
 <p class="nav"><a class="b" href="brief/">🗂 Past briefs</a></p>
 <p class="kick">AI THREAT WATCH</p><h1>Register of AI-driven attacks</h1>
-<p class="sub">Every cyberattack carried out with AI and reported by the press since collection started, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the source article. Reported cases may include suspected AI assistance, identified in the headline where available.</p>
+<p class="sub">Cyberattacks and scams carried out with AI and reported by the press since 2018, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the source article. Reported cases may include suspected AI assistance, identified in the headline where available.</p>
 <p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select title="As on the dashboard, Russia is included in World only" id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><span id="cnt" class="m"></span></p>
 <table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
 <p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
