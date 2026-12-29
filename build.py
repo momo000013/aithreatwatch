@@ -143,6 +143,11 @@ def build() -> None:
         owasp_ai.build(ROOT / "data" / "ai.json", OUT)
     except Exception as e:  # noqa: BLE001
         print(f"page risques : {e}")
+    try:
+        import cloud_ai
+        cloud_ai.build(ROOT / "data" / "ai.json", OUT)
+    except Exception as e:  # noqa: BLE001
+        print(f"page services IA : {e}")
     try:   # registre des attaques IA (jamais effacé)
         import register_ai
         register_ai.build(ROOT / "data" / "ai.json", OUT, ROOT)
