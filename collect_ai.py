@@ -189,9 +189,9 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"première cyberattaque industrielle par ia", "2026-09-24", "2026-10-02"),
     (r"spain.s (data agency|regulator).{0,30}first report|spanish data watchdog", "2026-09-15", "2026-10-06"),
     (r"9,?[01]00 (malicious|fake) ai|thousands of fake ai agent skills", "2026-12-21", "2026-12-24"),
-    (r"five (gaming and software )?download sites|fünf download-portale|cinco portales de descarga", "2026-12-22", "2026-12-27"),
+    (r"five (gaming and software )?download sites|fünf download-portale|cinco portales de descarga|\bvimm.s lair\b", "2026-12-21", "2026-12-31"),   # Vimm's Lair est un des cinq sites (Censys)
     (r"(european defen[cs]e industries|defense and aerospace organizations)", "2026-12-21", "2026-12-24"),
-    (r"3,000% (jump|in)|jumped 3,000%|bondi de 3\s000\s?%", "2026-12-23", "2026-12-26"),
+    (r"3,000% (jump|in)|jumped 3,000%|bondi de 3\s000\s?%|cloudflare.{0,40}hausse de 3\s?000\s?%", "2026-12-23", "2026-12-31"),
     (r"russia war recruitment|russian army recruitment|recrutement militaire russe|ne mentionnez pas la russie|lure foreigners to ukraine war|russia-linked operation recruiting", "2026-12-15", "2026-12-23"),
     (r"\bmercor\b", "2026-12-16", "2026-12-31"),
     (r"(korea|corée|corea|südkorea).{0,90}(860[ ,.]?000|8\.6 lakh|customs|douan|zoll|aduana|travel authorization)|(customs|douan|zoll|aduana).{0,90}(korea|corée|corea)|860[ ,.]?000.{0,40}(travel|voyageurs|personas|menschen)|(douan|customs|zoll).{0,60}860[ ,.]?000", "2026-12-24", "2026-12-31"),
@@ -217,6 +217,9 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     (r"into playing video games|des jeux vidéo pour ralentir|spieleklassiker lenken", "2026-12-13", "2026-12-15"),
     (r"cyberangriff benötigt, auf wenige minuten|cyberattaque à quelques minutes seulement", "2026-12-17", "2026-12-19"),
     (r"states sue(d)? ai (giants|companies)", "2026-12-15", "2026-12-18"),
+    # contrôle des doublons du 29.12.2026
+    (r"orlando health|\bbaptist health\b", "2026-12-19", "2027-01-05"),   # même propriétaire, même attaque (Artex)
+    (r"exposed servers reveal how ai agents|(air force )?colonel.{0,40}(pentagon|dod)|oberst.{0,20}pentagon", "2026-12-23", "2026-12-31"),   # rapport SOCRadar
 )]
 
 
