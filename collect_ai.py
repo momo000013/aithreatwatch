@@ -416,6 +416,21 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001
             out["sources"].append({"name": name, "ok": False, "error": str(e)[:120]})
             print(f"source KO : {name} · {str(e)[:80]}")
+    # 2 bis) blogs sans flux : adresses nouvelles du plan du site
+    try:
+        import new_pages
+
+        def page_text(u):
+            r = HTTP.get(u, timeout=40)
+            r.raise_for_status()
+            return r.text
+        fresh, st = new_pages.collect(page_text, robots_allowed, NOW)
+        out["sources"] += st
+        out["stories"] += [{"title": x["title"], "link": x["link"], "date": x["date"], "summary": "", "sources": [x["name"]], "topic": topic(x["title"]),
+                            "swiss": False, "specialist": True} for x in fresh if SEC_TITLE_RE.search(x["title"])]
+        print(f"nouvelles pages : {st}")
+    except Exception as e:  # noqa: BLE001
+        print(f"nouvelles pages ignorées : {str(e)[:120]}")
     # tri par l'IA (Claude Haiku) : retire les articles hors sujet, corrige la catégorie ; sans clé, rien ne change
     try:
         import ai_relevance
