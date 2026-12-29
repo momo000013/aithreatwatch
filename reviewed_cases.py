@@ -96,10 +96,16 @@ REPLAYS = {
     "Fireworks-2026-11": "12795b72f4ca 71346ba6c39b",
     "Gym-Australia-2026-08": "b0d6872540f4 73faf98996a1",
     "Mistral-2026-05": "a1f1d33a5584 f7e962e05ad1",
+    # audit externe du 29.12.2026 (titres relus un par un)
+    "RU-recruitment-2026-12": "7e13b21ea497 939fd99e0e9a af6ea0936221 22e88a50ef4c",
+    # agents d'OpenAI contre Hugging Face (11-13.07.2026) : https://en.wikipedia.org/wiki/OpenAI_rogue_agent_breach_of_Hugging_Face
+    "OpenAI-HuggingFace-2026-07": "0dacd0de3273 844f34ab5ffe f94683f966a5 7cad8a4c8c09 8122fc4d4a96 c4b96f8b0c82 a792198585d8 e6a3d06ff593 e47f8ef072e7 9a7e2a22c86f bf4105216fe3 61652a088ae4 77d7bfcd5e7d 6b5aca1deebd 5e55ad0fd66a f872dfc9652a e019b6b13cd0",
 }
 
 # Liens relus un par un : ni attaque ni fraude informatique (films, publicité, conseil, procès, triche à un examen).
-NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82a1513644 2e0ba09cdc83 e1d369e6ec21".split())
+NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82a1513644 2e0ba09cdc83 e1d369e6ec21 "
+                       # audit externe 29.12.2026 : cas annoncés par l'OFCS (28.12, 24.11 et ses reprises), arnaques (28.07), interview (25.12)
+                       "af6d13fed43e 85dfba1d46d1 169ac2ba4e44 76e19ac6543e 96f5521eef05 9e4f771886e4".split())
 
 
 def link_id(link: str) -> str:
