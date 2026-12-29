@@ -2,7 +2,7 @@
 import pathlib
 import sys
 
-LINKS = (("X", "https://x.com/TheThreatWatch"), ("LinkedIn", "https://www.linkedin.com/company/thethreatwatch/"),
+LINKS = (("X", "https://x.com/TheThreatWatch"), ("LinkedIn", "https://www.linkedin.com/company/147140078/"),
          ("Mastodon", "https://mastodon.social/@thethreatwatch"), ("Bluesky", "https://bsky.app/profile/thethreatwatch.bsky.social"))
 A = 'style="color:inherit;text-decoration:underline;white-space:nowrap" target="_blank" rel="noopener me"'
 LINE = ('<div data-social="ttw" style="text-align:center;padding:22px 16px 26px;font-size:14px;line-height:1.9;opacity:.85">The Threat Watch: '
