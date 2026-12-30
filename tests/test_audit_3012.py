@@ -18,4 +18,9 @@ src = (Path(__file__).resolve().parents[1] / "collect_ai.py").read_text(encoding
 assert '"KP" for k in' in src and 'found.discard("KP")' in src
 rx = re.compile(r"\b(" + "|".join(sorted(["North Korean", "Korean", "South Korea"], key=len, reverse=True)) + r")\b")
 assert rx.findall("Chinese, North Korean Hackers target South Korea") == ["North Korean", "South Korea"]
+lead = c.LEAD["Carnegie-Mellon-2026-12"]
+assert c.link_id(lead["link"]) in c.REPLAYS["Carnegie-Mellon-2026-12"].split()
+c.REPLAYS["Carnegie-Mellon-2026-12"] += " " + c.link_id("https://example.com/new")
+s = c.merge_replays([{"title": "Regional talks", "link": "https://example.com/new", "date": "2026-12-29", "topic": "attack", "sources": ["A"]}])
+assert len(s) == 1 and "Carnegie Mellon" in s[0]["title"] and s[0]["_aliases"] == ["https://example.com/new"]
 print("audit 30.12 ok")

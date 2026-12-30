@@ -106,6 +106,14 @@ REPLAYS = {
     "OpenAI-HuggingFace-2026-07": "0dacd0de3273 844f34ab5ffe f94683f966a5 7cad8a4c8c09 8122fc4d4a96 c4b96f8b0c82 a792198585d8 e6a3d06ff593 e47f8ef072e7 9a7e2a22c86f bf4105216fe3 61652a088ae4 77d7bfcd5e7d 6b5aca1deebd 5e55ad0fd66a f872dfc9652a e019b6b13cd0",
 }
 
+# Article qui nomme la victime : son titre et son lien représentent l'affaire, même quand une reprise plus récente arrive (30.12.2026).
+LEAD = {
+    "Carnegie-Mellon-2026-12": {
+        "title": "Carnegie Mellon University dealing with suspected AI-powered cyberattack, email shows",
+        "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQVHE3ZXFJSE84WXN5VzFyWnNZU0pCcllYN0E2V3VXWldJX2JMQkJZbHNJempSUzRHVEZGTlo2RTJpQ1dLVldsWEdyOUY3TDBhZWszODJfVHNuU01BV0t5RlgwTzlCcWxWTFFWN25MekdETGw4U3pxaXd2RGJxMEhyWjI5TjJXNzFJOExnVk9WSllELVZ3SmxrNnZ1eFdfR2NGdVJoU01vUzNsdlo2WUZwVUZ0TXk5ZTMyOG5pT2duZWdqNmo2SnFCR2pzX0YxRWVjMkFZXzRVSTRJWFZl0gHwAUFVX3lxTE02NVh4SDBjOGp0eG1acVNxWkZSUkx2STdZTWU3MXc5Z2VuY0FJck4wdDBONGlWdEY3bWd5SkFHV0IzM3lIcHFiWDBwUVU5c2lSbEtLRHRjOXMwaXdrdV9fdGctMHZ2WDNITWc5Q080TDhEYnRWd0dQVEVfeFlqdzIxX3ZXYUcyLXBQQVZwQ25ZUWQ5dG9vQUVBTE1zMmhKa3RyMTNCbjJXQWIyQVN0RGhEV3psMlp0N09rX29BemtvTFRvQlZMUlZvSWlMY0NWdjBmanJ1XzEtbXVzeWg4M0tib0lNelAzQ3p6YWdjYzVRRA?oc=5",
+    },
+}
+
 # Liens relus un par un : ni attaque ni fraude informatique (films, publicité, conseil, procès, triche à un examen).
 NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82a1513644 2e0ba09cdc83 e1d369e6ec21 "
                        # audit externe 29.12.2026 : cas annoncés par l'OFCS (28.12, 24.11 et ses reprises), arnaques (28.07), interview (25.12)
@@ -133,6 +141,8 @@ def merge_replays(stories: list[dict]) -> list[dict]:
             keep["swiss"] = keep.get("swiss", False) or s.get("swiss", False)
             continue
         if g:
+            if g in LEAD and s["link"] != LEAD[g]["link"]:
+                s = dict(s, **LEAD[g], _aliases=sorted({*s.get("_aliases", []), s["link"]}))
             lead[g] = s
         out.append(s)
     return out
