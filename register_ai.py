@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 
 from countries_ew import COUNTRIES
+import agents_ai
+import fraud_ai
 import reviewed_cases
 
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
@@ -87,12 +89,13 @@ def build(data_path: Path, out: Path, root: Path) -> None:
         rg = " ".join(sorted({COUNTRIES[x][1] for x in v["cc"] if x != "RU"}))
         if v["cc"] and not rg.strip("-"):
             rg = "world-only"  # RU remains selectable by country, never an unknown country.
-        trs.append(f'<tr data-c=" {" ".join(v["cc"])} " data-r=" {rg} " data-m="{m}"><td>{dt.date.fromisoformat(v["first"]).strftime("%d.%m.%Y")}</td>'
+        trs.append(f'<tr data-c=" {" ".join(v["cc"])} " data-r=" {rg} " data-m="{m}" data-f=" {" ".join(fraud_ai.techniques(v["title"]) + (["loss"] if fraud_ai.loss(v["title"]) else []))} "><td>{dt.date.fromisoformat(v["first"]).strftime("%d.%m.%Y")}</td>'
                    f'<td><a href="{esc(v["link"])}" target="_blank" rel="noopener">{esc(v["title"])}</a></td><td>{esc(names)}</td>'
                    f'<td class="m">{esc(", ".join(v["sources"]))}</td></tr>')
     opt_r = "".join(f'<option value="{k}">{esc(REGION.get(k, k))}</option>' for k in regs)
     opt_c = "".join(f'<option value="{k}">{esc(COUNTRIES[k][0])}</option>' for k in ccs)
     opt_m = "".join(f'<option value="{m}">{esc(mname(m))}</option>' for m in months)
+    opt_f = "".join(f'<option value="{k}">{esc(n)}</option>' for k, n in fraud_ai.NAMES.items()) + '<option value="loss">With a reported loss</option>'
     now = dt.datetime.now(dt.timezone.utc)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Register of AI-driven attacks · AI Threat Watch</title><meta name="description" content="AI-driven cyberattacks reported by the press since 2018, worldwide, searchable by region, country and month, kept for good.">
@@ -108,7 +111,7 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 <p class="nav"><a class="b" href="brief/">🗂 Past briefs</a></p>
 <p class="kick">AI THREAT WATCH</p><h1>Register of AI-driven attacks</h1>
 <p class="sub">Cyberattacks and scams carried out with AI and reported by the press since 2018, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the source article. Reported cases may include suspected AI assistance, identified in the headline where available.</p>
-<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select title="As on the dashboard, Russia is included in World only" id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><span id="cnt" class="m"></span></p>
+<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select title="As on the dashboard, Russia is included in World only" id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><select id="fd" aria-label="Fraud technique" title="Read from the words of the headline: a line without a known word is not in any of these groups"><option value="">Any fraud technique</option>{opt_f}</select><span id="cnt" class="m"></span></p>
 <table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
 <p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
 <script src="register.js" defer></script></body></html>"""
@@ -125,11 +128,17 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
         page = page.replace('<select id="fm" aria-label="Month">', '<select id="fo" aria-label="Role of AI" hidden></select><select id="fk" aria-label="Type of attack" hidden></select><select id="fm" aria-label="Month">', 1)
         page = page.replace("</style>", ".nav button.b{cursor:pointer;font:inherit;font-size:14px}.nav button[aria-pressed=true]{border-color:#a78bfa;color:#a78bfa}[hidden]{display:none!important}</style>", 1)
         page = page.replace('<script src="register.js" defer></script>', '<script src="register.js" defer></script><script src="cases.js" defer></script>', 1)
+        try:   # accidents d'agents IA et de MCP : troisième liste, troisième compteur
+            inc = agents_ai.load(root)
+            page = page.replace(f"Documented cases · {doc['n']}</button>", f"Documented cases · {doc['n']}</button><button class=\"b\" id=\"s-acc\" type=\"button\" aria-pressed=\"false\">AI agent accidents · {len(inc)}</button>", 1)
+            page = page.replace('<p class="foot">', agents_ai.section(inc) + '<p class="foot">', 1).replace("</style>", agents_ai.CSS + "</style>", 1)
+        except Exception as e:  # noqa: BLE001
+            print(f"accidents d'agents : {e}")
         (out / "cases.js").write_text((Path(__file__).resolve().parent / "cases_page.js").read_text(encoding="utf-8"), encoding="utf-8")
     (out / "register.html").write_text(page, encoding="utf-8")
-    (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
+    (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),fd=document.getElementById('fd'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
 var N=function(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');};
-function f(){var t=N(q.value),r=fr.value,c=fc.value,m=fm.value,n=0,seen={};rows.forEach(function(x){var ok=(!r||x.dataset.r.indexOf(' '+r+' ')>=0)&&(!c||x.dataset.c.indexOf(' '+c+' ')>=0)&&(!m||x.dataset.m===m)&&(!t||N(x.textContent).indexOf(t)>=0);x.style.display=ok?'':'none';if(ok){n++;seen[x.dataset.m]=1;}});
+function f(){var t=N(q.value),r=fr.value,c=fc.value,m=fm.value,d=fd.value,n=0,seen={};rows.forEach(function(x){var ok=(!r||x.dataset.r.indexOf(' '+r+' ')>=0)&&(!c||x.dataset.c.indexOf(' '+c+' ')>=0)&&(!m||x.dataset.m===m)&&(!d||x.dataset.f.indexOf(' '+d+' ')>=0)&&(!t||N(x.textContent).indexOf(t)>=0);x.style.display=ok?'':'none';if(ok){n++;seen[x.dataset.m]=1;}});
 hs.forEach(function(h){h.style.display=seen[h.dataset.mh]?'':'none';});cnt.textContent=n+' attack'+(n===1?'':'s');}
-q.oninput=fr.onchange=fc.onchange=fm.onchange=f;f();})();""", encoding="utf-8")
+q.oninput=fr.onchange=fc.onchange=fm.onchange=fd.onchange=f;f();})();""", encoding="utf-8")
     print(f"registre IA : {len(rows)} attaques")

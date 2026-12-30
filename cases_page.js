@@ -1,4 +1,5 @@
-/* Registre : passage de « Reported by the press » à « Documented cases » (cases.json), dans le même tableau. Lien direct : register.html#cases */
+/* Registre : « Reported by the press », « Documented cases » (cases.json) et « AI agent accidents », trois listes et trois compteurs.
+   Liens directs : register.html#cases et register.html#agents */
 (() => {
   const $ = i => document.getElementById(i), press = $('reg'), cnt = $('cnt'), F = ['q', 'fr', 'fc', 'fm'].map($), keep = F.map(x => [x.innerHTML, x.oninput, x.onchange, x.value]);
   const RN = {EU: 'Europe', AM: 'Americas', AS: 'Asia', AF: 'Africa', OC: 'Oceania', ME: 'Middle East'}, STEP = 100;
@@ -6,21 +7,25 @@
   const mon = m => new Date(m + '-15T12:00:00Z').toLocaleString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'}), opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
   let D = null, tab = null, more = null, shown = STEP;
   function draw() {
-    const [q, r, c, m] = F.map(x => x.value), o = $('fo').value, k = $('fk').value, t = N(q);
-    const L = D.rows.filter(x => (!r || x[3].some(z => z !== 'RU' && D.countries[z][1] === r)) && (!c || x[3].includes(c)) && (!m || x[0].startsWith(m)) && (!o || (o === 'key' ? x[7] : x[5] === o)) && (!k || x[6] === k) && (!t || N(x[2] + ' ' + x[4] + ' ' + x[8]).includes(t)));
+    const [q, r, c, m] = F.map(x => x.value), o = $('fo').value, d = $('fd').value, k = $('fk').value, t = N(q);
+    const L = D.rows.filter(x => (!r || x[3].some(z => z !== 'RU' && D.countries[z][1] === r)) && (!c || x[3].includes(c)) && (!m || x[0].startsWith(m)) && (!o || (o === 'key' ? x[7] : x[5] === o)) && (!k || x[6] === k) && (!d || (d === 'loss' ? x[11] : x[10].includes(d))) && (!t || N(x[2] + ' ' + x[4] + ' ' + x[8]).includes(t)));
     let cur = '', h = '<tr><th>Date</th><th>Case</th><th>Victims in</th><th>Role of AI</th></tr>';
     for (const x of L.slice(0, shown)) {
       if (x[0].slice(0, 7) !== cur) { cur = x[0].slice(0, 7); h += `<tr class="mh"><td colspan="4"><b>${esc(mon(cur))}</b></td></tr>`; }
-      h += `<tr><td>${x[0].split('-').reverse().join('.')}</td><td><a href="case/${esc(x[1])}.html">${esc(x[2])}</a>${x[7] ? ' <b class="m">KEY CASE</b>' : ''}<br><span class="m">${esc(D.kinds[x[6]])} · ${esc(x[8])}${x[9] > 1 ? ` +${x[9] - 1}` : ''}</span></td><td>${esc(x[4])}</td><td class="m">${esc(D.roles[x[5]])}</td></tr>`;
+      h += `<tr><td>${x[0].split('-').reverse().join('.')}</td><td><a href="case/${esc(x[1])}.html">${esc(x[2])}</a>${x[7] ? ' <b class="m">KEY CASE</b>' : ''}<br><span class="m">${esc(D.kinds[x[6]])} · ${esc(x[8])}${x[9] > 1 ? ` +${x[9] - 1}` : ''}${x[11] ? ` · Loss reported: ${esc(x[11])}` : ''}</span></td><td>${esc(x[4])}</td><td class="m">${esc(D.roles[x[5]])}</td></tr>`;
     }
     tab.innerHTML = h; cnt.textContent = `${L.length} case${L.length === 1 ? '' : 's'}`; more.hidden = L.length <= shown;
   }
   const change = () => { shown = STEP; draw(); };
-  function mode(doc) {
-    $('s-doc').setAttribute('aria-pressed', doc); $('s-press').setAttribute('aria-pressed', !doc);
+  const acc = $('acc'), flt = $('q').closest('p'), pressF = $('fd').onchange;
+  function mode(w) {
+    const doc = w === 'doc';
+    for (const [i, k] of [['s-doc', 'doc'], ['s-press', 'press'], ['s-acc', 'acc']]) if ($(i)) $(i).setAttribute('aria-pressed', w === k);
+    if (acc) acc.hidden = w !== 'acc';
+    flt.hidden = w === 'acc';
     for (const i of ['docnote', 'fo', 'fk']) $(i).hidden = !doc;
-    press.hidden = doc; if (tab) tab.hidden = !doc; if (more && !doc) more.hidden = true;
-    history.replaceState(null, '', doc ? '#cases' : location.pathname);
+    press.hidden = w !== 'press'; if (tab) tab.hidden = !doc; if (more && !doc) more.hidden = true;
+    history.replaceState(null, '', doc ? '#cases' : w === 'acc' ? '#agents' : location.pathname);
   }
   async function docs() {
     if (!D) {
@@ -36,9 +41,11 @@
     F[2].innerHTML = opt('', 'All countries') + Object.entries(D.countries).map(([c, v]) => opt(c, v[0])).join('');
     F[3].innerHTML = opt('', 'All months') + [...new Set(D.rows.map(x => x[0].slice(0, 7)))].map(m => opt(m, mon(m))).join('');
     F[0].value = ''; F[0].oninput = change; F.slice(1).forEach(x => { x.onchange = change; });
-    mode(true); change();
+    $('fd').value = ''; $('fd').onchange = change;
+    mode('doc'); change();
   }
-  function back() { F.forEach((x, i) => { if (i) x.innerHTML = keep[i][0]; x.oninput = keep[i][1]; x.onchange = keep[i][2]; x.value = ''; }); mode(false); (F[0].oninput || (() => {}))(); }
+  function back() { F.forEach((x, i) => { if (i) x.innerHTML = keep[i][0]; x.oninput = keep[i][1]; x.onchange = keep[i][2]; x.value = ''; }); $('fd').value = ''; $('fd').onchange = pressF; mode('press'); (F[0].oninput || (() => {}))(); }
   $('s-doc').onclick = docs; $('s-press').onclick = back;
-  if (location.hash === '#cases') docs();
+  if ($('s-acc')) $('s-acc').onclick = () => mode('acc');
+  if (location.hash === '#cases') docs(); else if (location.hash === '#agents' && acc) mode('acc');
 })();

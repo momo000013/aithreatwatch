@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from countries_ew import COUNTRIES
+import fraud_ai
 
 URL = "https://www.ully.com/en/ai-hacking-incidents/index.json"
 SITE = "https://aithreatwatch.net/"
@@ -51,6 +52,11 @@ def kind(x: dict) -> str:
             if rx.search(text):
                 return k
     return "other"
+
+
+def tech(x: dict) -> list:
+    """Technique de fraude : dans le titre ; dans le résumé seulement si le cas est classé fraude."""
+    return fraud_ai.techniques(x["title"] + (" " + (x.get("summary") or "") if kind(x) == "fraud" else ""))
 
 
 def valid(d: dict, old: int = 0) -> list:
@@ -124,7 +130,7 @@ CSS = """body{background:#0a0d12;color:#e6edf3;font:16px/1.65 Inter,Segoe UI,Ari
 dl{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:7px 14px;margin:0;font-size:15px}dt{color:#8d99a8}dd{margin:0}.m,.foot{color:#8d99a8;font-size:14px}.foot{margin-top:32px;border-top:1px solid #222c39;padding-top:14px}.warn{border-left:3px solid #d29922;padding:2px 0 2px 14px}@media(max-width:480px){dl{grid-template-columns:1fr;gap:0}dd{margin:0 0 9px}}"""
 
 
-def case_page(x: dict, d: dict, near: list, icon: str) -> str:
+def case_page(x: dict, d: dict, near: list, icon: str, lost: str = "") -> str:
     k, role = kind(x), ROLE[x["role"]]
     url = f'{SITE}case/{x["id"]}.html'
     n = outlets(x)
@@ -133,6 +139,7 @@ def case_page(x: dict, d: dict, near: list, icon: str) -> str:
                      "license": d["license_url"], "isBasedOn": x["link"], "publisher": {"@type": "Organization", "name": "AI Threat Watch"}}, ensure_ascii=False).replace("<", "\\u003c")
     rows = [("First reported", x["date"]), ("Date of the attack", x.get("attack_date") or "not known"), ("Type", KNAME[k] + (" · supply chain" if x.get("supply_chain") and k != "supply" else "")), ("Role of AI", f"{role[0]}. {role[1]}"),
             ("Victims in", where(x)), ("Attacker linked to", (act + (" (suspected)" if x.get("attacker_suspected") else "")) if act else "not known"),
+            *([("Fraud technique", ", ".join(fraud_ai.NAMES[t] for t in tech(x)))] if tech(x) else []), *([("Loss reported", lost)] if lost else []),
             ("Sources", f'{len(x["sources"])} from {n} publisher{"s" if n > 1 else ""}' + ("" if n > 1 else ": not confirmed by a second one here"))]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(x['title'])} · AI Threat Watch</title><meta name="description" content="{esc(x['summary'][:155].rsplit(' ', 1)[0])}…"><link rel="canonical" href="{url}">{icon}<meta name="theme-color" content="#0a0d12"><style>{CSS}</style>
@@ -142,7 +149,7 @@ def case_page(x: dict, d: dict, near: list, icon: str) -> str:
 {f'<h2>What is uncertain</h2><p class="warn">{esc(x["caveat"])}</p>' if x.get('caveat') else ''}<h2>Key facts</h2><dl>{''.join(f'<dt>{a}</dt><dd>{esc(b)}</dd>' for a, b in rows)}</dl>
 <h2>Sources</h2><ul>{''.join(f'<li><a href="{esc(s["url"])}" target="_blank" rel="noopener">{esc(s["name"])}</a>{" · " + esc(s["date"]) if s.get("date") else ""}</li>' for s in x['sources'])}</ul>
 {protect(k)}{('<h2>Similar cases</h2><ul>' + ''.join(f'<li><a href="{y["id"]}.html">{esc(y["title"])}</a> <span class="m">· {y["date"]}</span></li>' for y in near) + '</ul>') if near else ''}
-<p class="foot">Title, summary and caveat: <a href="{esc(x['link'])}" target="_blank" rel="noopener">Frank Ully, AI hacking incidents</a>, <a href="{esc(d['license_url'])}" target="_blank" rel="noopener license">CC BY 4.0</a>, unchanged. Type and publisher count are added by AI Threat Watch. <a href="mailto:contact@aithreatwatch.net?subject=Correction%20{esc(x['id'])}">Report an error</a></p>
+<p class="foot">Title, summary and caveat: <a href="{esc(x['link'])}" target="_blank" rel="noopener">Frank Ully, AI hacking incidents</a>, <a href="{esc(d['license_url'])}" target="_blank" rel="noopener license">CC BY 4.0</a>, unchanged. Type, fraud technique and publisher count are added by AI Threat Watch. <a href="mailto:contact@aithreatwatch.net?subject=Correction%20{esc(x['id'])}">Report an error</a></p>
 </body></html>"""
 
 
@@ -154,6 +161,11 @@ def build(root: Path, out: Path, icon: str = "", get=None) -> dict:
         return {}
     (out / "case").mkdir(exist_ok=True)
     ks = {x["id"]: kind(x) for x in L}
+    try:   # pertes relues à la main ; un montant qui n'est plus dans le texte de l'auteur n'est pas affiché
+        lost = json.loads((root / "data" / "case_losses.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        lost = {}
+    lost = {x["id"]: lost[x["id"]] for x in L if x["id"] in lost and lost[x["id"]] in f'{x["title"]} {x["summary"]}'}
     by = {}
     for x in L:
         by.setdefault((ks[x["id"]], x["role"]), []).append(x)
@@ -162,10 +174,10 @@ def build(root: Path, out: Path, icon: str = "", get=None) -> dict:
         vc = set(x["victim_countries"])
         t = dt.date.fromisoformat(x["date"])
         near = sorted((y for y in same if y is not x and vc & set(y["victim_countries"])), key=lambda y: abs((dt.date.fromisoformat(y["date"]) - t).days))[:4]
-        (out / "case" / f'{x["id"]}.html').write_text(case_page(x, d, near, icon), encoding="utf-8")
+        (out / "case" / f'{x["id"]}.html').write_text(case_page(x, d, near, icon, lost.get(x["id"], "")), encoding="utf-8")
     cc = sorted({c for x in L for c in x["victim_countries"]}, key=lambda c: country(c)[0])
-    rows = [[x["date"], x["id"], x["title"], x["victim_countries"], where(x), x["role"], ks[x["id"]], int(bool(x["key_case"])), x["sources"][0]["name"], len(x["sources"])] for x in L]
-    (out / "cases.json").write_text(json.dumps({"as_of": d["as_of"], "roles": {k: v[0] for k, v in ROLE.items()}, "kinds": KNAME, "countries": {c: list(country(c)) for c in cc}, "rows": rows},
+    rows = [[x["date"], x["id"], x["title"], x["victim_countries"], where(x), x["role"], ks[x["id"]], int(bool(x["key_case"])), x["sources"][0]["name"], len(x["sources"]), tech(x), lost.get(x["id"], "")] for x in L]
+    (out / "cases.json").write_text(json.dumps({"as_of": d["as_of"], "roles": {k: v[0] for k, v in ROLE.items()}, "kinds": KNAME, "tech": fraud_ai.NAMES, "countries": {c: list(country(c)) for c in cc}, "rows": rows},
                                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"cas documentés : {len(L)} fiches, au {d['as_of']}")
     return {"n": len(L), "as_of": d["as_of"], "url": d["url"], "license": d["license_url"], "roles": Counter(x["role"] for x in L)}
