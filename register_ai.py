@@ -112,6 +112,20 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 <table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
 <p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
 <script src="register.js" defer></script></body></html>"""
+    # cas documentés (Frank Ully, CC BY 4.0) : mêmes colonnes, autre source, compteur à part
+    try:
+        import cases_ai
+        doc = cases_ai.build(root, out, re.search(r'<link rel="icon" href="[^"]+">', page).group(0))
+    except Exception as e:  # noqa: BLE001
+        doc = {}
+        print(f"cas documentés : {e}")
+    if doc:
+        page = page.replace('<p class="flt">', f"""<p class="nav" role="group" aria-label="Which list"><button class="b" id="s-press" type="button" aria-pressed="true">Reported by the press · {len(rows)}</button><button class="b" id="s-doc" type="button" aria-pressed="false">Documented cases · {doc['n']}</button></p>
+<p class="sub" id="docnote" hidden>Cases reviewed one by one by <a href="{esc(doc['url'])}" target="_blank" rel="noopener">Frank Ully, AI hacking incidents</a> (<a href="{esc(doc['license'])}" target="_blank" rel="noopener license">CC BY 4.0</a>), as of {doc['as_of']}, each with its own page. This is a second list, kept apart: the same attack can be in both, so the two numbers must not be added.</p><p class="flt">""", 1)
+        page = page.replace('<select id="fm" aria-label="Month">', '<select id="fo" aria-label="Role of AI" hidden></select><select id="fk" aria-label="Type of attack" hidden></select><select id="fm" aria-label="Month">', 1)
+        page = page.replace("</style>", ".nav button.b{cursor:pointer;font:inherit;font-size:14px}.nav button[aria-pressed=true]{border-color:#a78bfa;color:#a78bfa}[hidden]{display:none!important}</style>", 1)
+        page = page.replace('<script src="register.js" defer></script>', '<script src="register.js" defer></script><script src="cases.js" defer></script>', 1)
+        (out / "cases.js").write_text((Path(__file__).resolve().parent / "cases_page.js").read_text(encoding="utf-8"), encoding="utf-8")
     (out / "register.html").write_text(page, encoding="utf-8")
     (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
 var N=function(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');};
