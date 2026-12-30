@@ -101,3 +101,11 @@ header.top .tright{display:flex;align-items:center;gap:10px;margin-left:auto;fle
 
 /* cinq chiffres : 3 + 2 centrés sur tablette */
 @media(min-width:561px) and (max-width:1000px){#kpis{display:flex;flex-wrap:wrap;justify-content:center}#kpis .kpi{flex:0 0 200px}}
+
+/* téléphone : les chiffres juste après le titre, les boutons ensuite, comme ExploitWatch et Swiss Threat Watch (30.12.2026) */
+@media(max-width:640px){
+#overview{padding-top:46px}#overview>.hero-top>div{display:contents}
+#overview h1,#overview .lede{order:0;text-align:center}#overview .lede{margin-bottom:0}
+#overview .period{margin:14px 0 12px!important}#overview .period>span{display:none}
+#overview .hero-actions{order:2;margin-top:18px!important}#overview .fam{order:2;margin-top:10px}
+}
