@@ -7,8 +7,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -85,6 +83,9 @@ jobs:
           include-hidden-files: true
   deploy:
     needs: build
+    permissions:   # ce travail publie la page, il ne peut rien écrire dans le dépôt
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

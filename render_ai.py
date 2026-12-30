@@ -128,7 +128,7 @@ ICON = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="8" width="16
         '<circle cx="13" cy="13" r="1.6" fill="currentColor"/><circle cx="19" cy="19" r="1.6" fill="var(--red)"/><path d="M13 13l6 6M19 13l-6 6" stroke="currentColor" stroke-width="1" opacity=".6"/></svg>')
 
 
-# Huit thèmes, reconnus sur le titre ; une histoire peut en porter plusieurs
+# Neuf thèmes, reconnus sur le titre ; une histoire peut en porter plusieurs
 THEMES = [
     ("against", "Attacks against AI", r"prompt injection|jailbreak|model (theft|poisoning|extraction)|data poisoning|LLMjacking|(flaw|vulnerab|CVE-|RCE|exploit)\w*.{0,60}\b(AI|LLM|Copilot|ChatGPT|Ollama|Langflow|LangChain|vLLM|ComfyUI|MCP|model)\b|\b(AI|LLM|Copilot|ChatGPT|Ollama|Langflow|LangChain|vLLM|ComfyUI|MCP)\b.{0,60}(flaw|vulnerab|hijack|exploit)"),
     ("powered", "AI-powered attacks", r"AI[- ](powered|driven|generated|assisted|enabled|written)|(hackers?|attackers?|criminals?|threat actors?|scammers?).{0,60}\b(use|using|used|abus\w+|weaponi\w+)\b.{0,40}\b(AI|ChatGPT|Claude|Gemini|LLMs?)\b|voice clon|WormGPT|FraudGPT"),
@@ -136,6 +136,8 @@ THEMES = [
     ("mcp", "MCP", r"\bMCP\b|model context protocol"),
     ("supply", "Supply chain", r"supply.chain|\b(npm|PyPI)\b|malicious (package|model|skill|extension)|Hugging ?Face|typosquat|backdoor\w* (package|model)"),
     ("fraud", "Deepfakes & fraud", r"deep-?fake|voice clon|\bscams?\b|\bfraud|arnaque|escroqu|Betrug|truffa|impersonat"),
+    # hors des cyberattaques : un filtre de lecture, qui ne change aucun compteur
+    ("political", "Political disinformation", r"(deep-?fakes?|AI[- ](generated|made|fake)|fake (video|audio|image)|voice clon\w*|cloned voice|bots?\b|chatbots?).{0,80}\b(elections?|candidates?|president|prime minister|senator|campaign|voters?|politician|propaganda|parliament|chancellor|référendum|élections?|Wahl\w*|elecciones|elezioni)\b|\b(elections?|candidates?|president|prime minister|senator|politician|voters?|propaganda|élections?|Wahl\w*|elecciones|elezioni)\b.{0,80}(deep-?fakes?|AI[- ](generated|made|fake)|voice clon)|\b(dis|mis)information\b|désinformation|Desinformation|desinformación|disinformazione|influence operations?"),
     ("leak", "Data leakage", r"data (leak|exposure|breach)|\bleak(s|ed)?\b|exposed|fuite|Datenleck|exfiltrat"),
     ("governance", "Governance", r"regulat|\bAI Act\b|\blaw\b|guidance|framework|standard|\bban(s|ned)?\b|govern|NIST|ENISA|NCSC|CISA|policy|réglement|Gesetz"),
 ]

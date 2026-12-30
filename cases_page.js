@@ -23,7 +23,8 @@
     for (const [i, k] of [['s-doc', 'doc'], ['s-press', 'press'], ['s-acc', 'acc']]) if ($(i)) $(i).setAttribute('aria-pressed', w === k);
     if (acc) acc.hidden = w !== 'acc';
     flt.hidden = w === 'acc';
-    for (const i of ['docnote', 'fo', 'fk']) $(i).hidden = !doc;
+    for (const i of ['docnote', 'docstat', 'fo', 'fk']) $(i).hidden = !doc;
+    $('fe').hidden = doc;
     press.hidden = w !== 'press'; if (tab) tab.hidden = !doc; if (more && !doc) more.hidden = true;
     history.replaceState(null, '', doc ? '#cases' : w === 'acc' ? '#agents' : location.pathname);
   }
@@ -44,7 +45,7 @@
     $('fd').value = ''; $('fd').onchange = change;
     mode('doc'); change();
   }
-  function back() { F.forEach((x, i) => { if (i) x.innerHTML = keep[i][0]; x.oninput = keep[i][1]; x.onchange = keep[i][2]; x.value = ''; }); $('fd').value = ''; $('fd').onchange = pressF; mode('press'); (F[0].oninput || (() => {}))(); }
+  function back() { F.forEach((x, i) => { if (i) x.innerHTML = keep[i][0]; x.oninput = keep[i][1]; x.onchange = keep[i][2]; x.value = ''; }); $('fd').value = $('fe').value = ''; $('fd').onchange = pressF; mode('press'); (F[0].oninput || (() => {}))(); }
   $('s-doc').onclick = docs; $('s-press').onclick = back;
   if ($('s-acc')) $('s-acc').onclick = () => mode('acc');
   if (location.hash === '#cases') docs(); else if (location.hash === '#agents' && acc) mode('acc');

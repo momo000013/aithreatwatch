@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from countries_ew import COUNTRIES
 import fraud_ai
+import stats_ai
 
 URL = "https://www.ully.com/en/ai-hacking-incidents/index.json"
 SITE = "https://aithreatwatch.net/"
@@ -180,4 +181,4 @@ def build(root: Path, out: Path, icon: str = "", get=None) -> dict:
     (out / "cases.json").write_text(json.dumps({"as_of": d["as_of"], "roles": {k: v[0] for k, v in ROLE.items()}, "kinds": KNAME, "tech": fraud_ai.NAMES, "countries": {c: list(country(c)) for c in cc}, "rows": rows},
                                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"cas documentés : {len(L)} fiches, au {d['as_of']}")
-    return {"n": len(L), "as_of": d["as_of"], "url": d["url"], "license": d["license_url"], "roles": Counter(x["role"] for x in L)}
+    return {"stat": stats_ai.section(L), "n": len(L), "as_of": d["as_of"], "url": d["url"], "license": d["license_url"], "roles": Counter(x["role"] for x in L)}

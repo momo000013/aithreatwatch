@@ -12,6 +12,7 @@ from pathlib import Path
 from countries_ew import COUNTRIES
 import agents_ai
 import fraud_ai
+import stats_ai
 import reviewed_cases
 
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
@@ -22,6 +23,12 @@ def title_key(title: str) -> str:
     """Titre sans le nom de site ajouté par Google News (« … - www.journal.it »), sans espaces ni ponctuation."""
     t = re.sub(r"\s+[-–|]\s+(?:www\.)?[\w-]+(?:\.[\w-]+)+\s*$", "", title.lower())
     return re.sub(r"\W+", "", t) or title
+
+
+def evidence(s: dict) -> str:
+    """Même règle que l'accueil : confirmed, reported ou suspected."""
+    import render_ai
+    return render_ai.evidence(s).lower()
 
 
 def days_apart(a: str, b: str) -> int:
@@ -54,7 +61,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
         aliases[k] = list(previous.get("aliases", [])) + [
             hashlib.sha1(url.encode()).hexdigest()[:12] for url in s.get("_aliases", [])]
         reg[k] = {"first": min(previous.get("first") or s["date"][:10], s["date"][:10]), "title": s["title"], "link": s["link"],
-                  "cc": [x for x in (s.get("cc") or []) if x in COUNTRIES], "sources": list(s.get("sources") or [])[:2]}
+                  "cc": [x for x in (s.get("cc") or []) if x in COUNTRIES], "sources": list(s.get("sources") or [])[:2], "ev": evidence(s)}
     reviewed_cases.reconcile(reg, now_ids, aliases)
     # même titre, même date, deux liens Google : une seule ligne, celle de la collecte actuelle (audit externe 26.12.2026)
     # et même titre à trois jours près, au nom du site ou aux espaces près (« cyber attack » / « cyberattack », audit 30.12.2026)
@@ -79,6 +86,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     regs = sorted({COUNTRIES[x][1] for x in ccs if x != "RU"})
     months = sorted({v["first"][:7] for v in rows if v["first"]}, reverse=True)
     mname = lambda m: dt.date.fromisoformat(m + "-01").strftime("%B %Y")  # noqa: E731
+    ev = lambda v: v.get("ev") or evidence({"title": v["title"]})  # noqa: E731   lignes d'avant ce champ : lu dans le titre
     trs, cur = [], None
     for v in rows:
         m = v["first"][:7]
@@ -89,8 +97,8 @@ def build(data_path: Path, out: Path, root: Path) -> None:
         rg = " ".join(sorted({COUNTRIES[x][1] for x in v["cc"] if x != "RU"}))
         if v["cc"] and not rg.strip("-"):
             rg = "world-only"  # RU remains selectable by country, never an unknown country.
-        trs.append(f'<tr data-c=" {" ".join(v["cc"])} " data-r=" {rg} " data-m="{m}" data-f=" {" ".join(fraud_ai.techniques(v["title"]) + (["loss"] if fraud_ai.loss(v["title"]) else []))} "><td>{dt.date.fromisoformat(v["first"]).strftime("%d.%m.%Y")}</td>'
-                   f'<td><a href="{esc(v["link"])}" target="_blank" rel="noopener">{esc(v["title"])}</a></td><td>{esc(names)}</td>'
+        trs.append(f'<tr data-c=" {" ".join(v["cc"])} " data-r=" {rg} " data-m="{m}" data-e="{ev(v)}" data-f=" {" ".join(fraud_ai.techniques(v["title"]) + (["loss"] if fraud_ai.loss(v["title"]) else []))} "><td>{dt.date.fromisoformat(v["first"]).strftime("%d.%m.%Y")}</td>'
+                   f'<td><a href="{esc(v["link"])}" target="_blank" rel="noopener">{esc(v["title"])}</a><br><span class="m">{ev(v).capitalize()}</span></td><td>{esc(names)}</td>'
                    f'<td class="m">{esc(", ".join(v["sources"]))}</td></tr>')
     opt_r = "".join(f'<option value="{k}">{esc(REGION.get(k, k))}</option>' for k in regs)
     opt_c = "".join(f'<option value="{k}">{esc(COUNTRIES[k][0])}</option>' for k in ccs)
@@ -111,7 +119,7 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 <p class="nav"><a class="b" href="brief/">🗂 Past briefs</a></p>
 <p class="kick">AI THREAT WATCH</p><h1>Register of AI-driven attacks</h1>
 <p class="sub">Cyberattacks and scams carried out with AI and reported by the press since 2018, in every country, kept for good: {len(rows)} attacks · updated {now.strftime('%d %b %Y %H:%M')} UTC. Each line links to the source article. Reported cases may include suspected AI assistance, identified in the headline where available.</p>
-<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select title="As on the dashboard, Russia is included in World only" id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><select id="fd" aria-label="Fraud technique" title="Read from the words of the headline: a line without a known word is not in any of these groups"><option value="">Any fraud technique</option>{opt_f}</select><span id="cnt" class="m"></span></p>
+<p class="flt"><input id="q" type="search" placeholder="Search: deepfake, agent, phishing…" aria-label="Search"><select title="As on the dashboard, Russia is included in World only" id="fr" aria-label="Region"><option value="">World</option>{opt_r}</select><select id="fc" aria-label="Country"><option value="">All countries</option>{opt_c}</select><select id="fm" aria-label="Month"><option value="">All months</option>{opt_m}</select><select id="fd" aria-label="Fraud technique" title="Read from the words of the headline: a line without a known word is not in any of these groups"><option value="">Any fraud technique</option>{opt_f}</select><select id="fe" aria-label="Level of evidence" title="Confirmed: an authority or the victim confirms it. Reported: the press reports it. Suspected: stated as a possibility"><option value="">Any level of evidence</option><option value="confirmed">Confirmed</option><option value="reported">Reported</option><option value="suspected">Suspected</option></select><span id="cnt" class="m"></span></p>
 <table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
 <p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
 <script src="register.js" defer></script></body></html>"""
@@ -124,9 +132,10 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
         print(f"cas documentés : {e}")
     if doc:
         page = page.replace('<p class="flt">', f"""<p class="nav" role="group" aria-label="Which list"><button class="b" id="s-press" type="button" aria-pressed="true">Reported by the press · {len(rows)}</button><button class="b" id="s-doc" type="button" aria-pressed="false">Documented cases · {doc['n']}</button></p>
-<p class="sub" id="docnote" hidden>Cases reviewed one by one by <a href="{esc(doc['url'])}" target="_blank" rel="noopener">Frank Ully, AI hacking incidents</a> (<a href="{esc(doc['license'])}" target="_blank" rel="noopener license">CC BY 4.0</a>), as of {doc['as_of']}, each with its own page. This is a second list, kept apart: the same attack can be in both, so the two numbers must not be added.</p><p class="flt">""", 1)
+<p class="sub" id="docnote" hidden>Cases reviewed one by one by <a href="{esc(doc['url'])}" target="_blank" rel="noopener">Frank Ully, AI hacking incidents</a> (<a href="{esc(doc['license'])}" target="_blank" rel="noopener license">CC BY 4.0</a>), as of {doc['as_of']}, each with its own page. This is a second list, kept apart: the same attack can be in both, so the two numbers must not be added.</p>
+<div id="docstat" hidden>{doc['stat']}</div><p class="flt">""", 1)
         page = page.replace('<select id="fm" aria-label="Month">', '<select id="fo" aria-label="Role of AI" hidden></select><select id="fk" aria-label="Type of attack" hidden></select><select id="fm" aria-label="Month">', 1)
-        page = page.replace("</style>", ".nav button.b{cursor:pointer;font:inherit;font-size:14px}.nav button[aria-pressed=true]{border-color:#a78bfa;color:#a78bfa}[hidden]{display:none!important}</style>", 1)
+        page = page.replace("</style>", ".nav button.b{cursor:pointer;font:inherit;font-size:14px}.nav button[aria-pressed=true]{border-color:#a78bfa;color:#a78bfa}[hidden]{display:none!important}" + stats_ai.CSS + "</style>", 1)
         page = page.replace('<script src="register.js" defer></script>', '<script src="register.js" defer></script><script src="cases.js" defer></script>', 1)
         try:   # accidents d'agents IA et de MCP : troisième liste, troisième compteur
             inc = agents_ai.load(root)
@@ -136,9 +145,9 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
             print(f"accidents d'agents : {e}")
         (out / "cases.js").write_text((Path(__file__).resolve().parent / "cases_page.js").read_text(encoding="utf-8"), encoding="utf-8")
     (out / "register.html").write_text(page, encoding="utf-8")
-    (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),fd=document.getElementById('fd'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
+    (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),fd=document.getElementById('fd'),fe=document.getElementById('fe'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
 var N=function(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');};
-function f(){var t=N(q.value),r=fr.value,c=fc.value,m=fm.value,d=fd.value,n=0,seen={};rows.forEach(function(x){var ok=(!r||x.dataset.r.indexOf(' '+r+' ')>=0)&&(!c||x.dataset.c.indexOf(' '+c+' ')>=0)&&(!m||x.dataset.m===m)&&(!d||x.dataset.f.indexOf(' '+d+' ')>=0)&&(!t||N(x.textContent).indexOf(t)>=0);x.style.display=ok?'':'none';if(ok){n++;seen[x.dataset.m]=1;}});
+function f(){var t=N(q.value),r=fr.value,c=fc.value,m=fm.value,d=fd.value,e=fe.value,n=0,seen={};rows.forEach(function(x){var ok=(!r||x.dataset.r.indexOf(' '+r+' ')>=0)&&(!c||x.dataset.c.indexOf(' '+c+' ')>=0)&&(!m||x.dataset.m===m)&&(!d||x.dataset.f.indexOf(' '+d+' ')>=0)&&(!e||x.dataset.e===e)&&(!t||N(x.textContent).indexOf(t)>=0);x.style.display=ok?'':'none';if(ok){n++;seen[x.dataset.m]=1;}});
 hs.forEach(function(h){h.style.display=seen[h.dataset.mh]?'':'none';});cnt.textContent=n+' attack'+(n===1?'':'s');}
-q.oninput=fr.onchange=fc.onchange=fm.onchange=fd.onchange=f;f();})();""", encoding="utf-8")
+q.oninput=fr.onchange=fc.onchange=fm.onchange=fd.onchange=fe.onchange=f;f();})();""", encoding="utf-8")
     print(f"registre IA : {len(rows)} attaques")
