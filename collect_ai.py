@@ -651,6 +651,11 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001
         out["papers"] = []
         print(f"arXiv ignoré : {str(e)[:120]}")
+    try:   # rôle de l'IA dans chaque attaque, une fois les doublons réunis
+        import ai_role
+        print(f"rôle de l'IA : {ai_role.apply(HTTP, out['stories'])}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"rôle de l'IA ignoré : {str(e)[:120]}")
     Path("data/ai.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(f"{len(out['stories'])} stories, {len(out['cves'])} AI CVEs (GitHub advisories: {n_gh})")
 

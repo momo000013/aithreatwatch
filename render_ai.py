@@ -8,6 +8,8 @@ import random
 import re
 from pathlib import Path
 
+from ai_role import ROLES
+
 esc = html.escape
 NOW = dt.datetime.now(dt.timezone.utc)
 
@@ -111,6 +113,8 @@ def sub_tags(s: dict) -> str:
     out = []
     if k == "attack":
         out.append(evidence(s))
+        if s.get("ai_role") in ("used", "target", "suspected"):
+            out.append(ROLES[s["ai_role"]])
         if FRAUD_RE.search(t):
             out.append("AI fraud")
     elif k == "research" and PROTECT_RE.search(t):
@@ -224,7 +228,7 @@ def render(data_path: Path, cfg: dict) -> str:
     c7 = [c for c in d.get("cves") or [] if (c.get("published") or "")[:10] > w7.strftime("%Y-%m-%d")]
     k = [len(s7), sum(1 for s in s7 if s.get("topic") == "attack"), len(c7),
          sum(1 for c in c7 if (c.get("cvss") or 0) >= 9), sum(1 for c in c7 if c.get("exploited"))]
-    items = "".join(f'''<div class="it" data-g="{themes(s["title"])}" data-t="{s["topic"]}" data-d="{s["date"][:10]}" data-h="{s["date"]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
+    items = "".join(f'''<div class="it" data-g="{themes(s["title"])}" data-t="{s["topic"]}"{f' data-r="{s.get("ai_role") or "unclear"}"' if s["topic"] == "attack" else ''} data-d="{s["date"][:10]}" data-h="{s["date"]}" data-cc="{",".join(s.get("cc") or [])}"><span class="cat {CAT[s["topic"]][0]}">{CAT[s["topic"]][1]}</span>
 <div><a class="title" href="{esc(s["link"])}" target="_blank" rel="noopener">{esc(s["title"])}</a>{'<span class="tag vs">CH</span>' if s.get("swiss") else ''}{sub_tags(s)}
 <div class="sub">{esc(", ".join(s["sources"]))}</div></div><span class="when">{ago(s["date"])}</span></div>''' for s in st)
     rows = "".join(f'''<tr class="{'hl' if c["exploited"] else ''}" data-d="{c["published"]}" data-x="{1 if c["exploited"] else 0}" data-c="{c["cvss"] or 0}"><td><a href="https://nvd.nist.gov/vuln/detail/{c["cve"]}" target="_blank" rel="noopener">{c["cve"]}</a>{' <span class="tag zd">exploited</span>' if c["exploited"] else ''}</td>
@@ -273,6 +277,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Where AI security stories happen, over the selected period. Click a country on the map or in the list to filter the stories below.</p></div>{mapsec}</section>
 <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
+<div class="seg" id="airole" style="margin-top:8px;flex-wrap:wrap" role="group" aria-label="Part played by AI in the attacks">{"".join(f'<button data-v="{r}" aria-pressed="false">{esc(n)} · <i style="font-style:normal">{sum((s.get("ai_role") or "unclear") == r for s in attacks)}</i></button>' for r, n in ROLES.items())}</div>
 <div class="seg" id="aitheme" style="margin-top:8px;flex-wrap:wrap"><button data-v="all" class="on">All themes</button>{"".join(f'<button data-v="{k}">{esc(n)}</button>' for k, n, _ in THEMES)}</div>
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
 <div id="cchip" class="cchip" hidden></div><div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div><button class="more" id="aimore" hidden onclick="NL+=15;apply()">Show more</button></section>
@@ -305,13 +310,13 @@ def render(data_path: Path, cfg: dict) -> str:
 <button id="totop" aria-label="Back to top">↑</button>
 <dialog id="gdlg"><div id="gdlg-body"></div><form method="dialog"><button class="more">Close</button></form></dialog>
 <script>
-let G='all',T='all',Q='',P=7,CC='',RG='',NL=7,CL=7;
+let G='all',T='all',R='',Q='',P=7,CC='',RG='',NL=7,CL=7;
 const RS={{na:'US CA',me:'TR IL AE SA IR QA',oc:'AU NZ',eu:'AL AD AT BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA XK',as:'CN JP KR IN SG TW HK ID TH VN MY PH PK BD LK NP KZ KH MM',af:'ZA NG EG MA LY KE DZ TN GH CI SN CM ET TZ UG RW AO MU ZM ZW',la:'MX BR AR CL CO PE VE EC UY PY BO GT CR PA DO CU'}};
 const RBOX={{na:[[74,-170],[15,-50]],me:[[43,24],[11,65]],oc:[[-8,110],[-48,180]],eu:[[71.5,-12],[34.5,42]],as:[[56,58],[-12,150]],af:[[38,-20],[-36,55]],la:[[34,-118],[-56,-34]]}};
 const inRG=c=>!RG||(' '+RS[RG]+' ').includes(' '+c+' ');const FL={flows_js};
 const CVK={cv_js};const inP=d=>d&&(Date.now()-new Date(d+'T12:00:00Z'))/864e5<=P;
 /* 24 h : heure exacte de l'article ; au-dela, la date suffit */const GEN=Date.parse('{d.get("generated") or NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}');const inE=e=>e.dataset.h?GEN-Date.parse(e.dataset.h)<=P*864e5:inP(e.dataset.d);const inK=x=>x&&x>new Date(GEN-P*864e5).toISOString().slice(0,10);const PL=()=>P===1?'24 hours':P+' days';let HT=null;const inF=f=>{{if(P!==1)return inP(f.date);if(!HT){{HT={{}};document.querySelectorAll('#ailist .it').forEach(i=>HT[i.querySelector('a.title').textContent]=i)}}return HT[f.title]?inE(HT[f.title]):inP(f.date)}};
-function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inE(i);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(G==='all'||(' '+i.dataset.g+' ').includes(' '+G+' '))&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!RG||(i.dataset.cc||'').split(',').some(inRG))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
+function apply(){{const q=Q.toLowerCase();let n=0,a=0,all=0;document.querySelectorAll('#ailist .it').forEach(i=>{{const p=inE(i);if(p){{all++;if(i.dataset.t==='attack')a++}}const ok=p&&(T==='all'||i.dataset.t===T)&&(!R||i.dataset.r===R)&&(G==='all'||(' '+i.dataset.g+' ').includes(' '+G+' '))&&(!CC||(','+i.dataset.cc+',').includes(','+CC+','))&&(!RG||(i.dataset.cc||'').split(',').some(inRG))&&(!q||i.textContent.toLowerCase().includes(q));i.hidden=!ok||n>=NL;if(ok)n++}});{{const mb=document.getElementById('aimore');if(mb){{mb.hidden=n<=NL;mb.textContent=`Show more · ${{n-NL}} more`}}}}mapUpd();
 let m=0,c=0,cr=0,x=0;CVK.forEach(r=>{{if(inK(r[0])){{c++;if(r[1]>=9)cr++;if(r[2])x++}}}});document.querySelectorAll('#aicves tbody tr').forEach(r=>{{const p=inK(r.dataset.d);const ok=p&&(!q||r.textContent.toLowerCase().includes(q));if(ok)m++;r.hidden=!ok||m>CL}});{{const cb=document.getElementById('cmore');if(cb){{cb.hidden=m<=10;cb.textContent=CL>10?'Show fewer':`Show all ${{m}} vulnerabilities`}}}}
 [['k1',all],['k2',a],['k3',c],['k4',cr],['k5',x]].forEach(([k,v])=>{{const e=document.getElementById(k);if(e)e.textContent=v}});
 document.querySelectorAll('.pp').forEach(e=>e.textContent=e.closest('h2')||e.closest('h3')?PL():P===1?'24h':P+'d');
@@ -362,7 +367,9 @@ const dot=(x,y)=>`<circle cx="${{f(x)}}" cy="${{f(y)}}" r="${{f(5*z)}}" fill="#f
 return `<g><title>${{cname(a)}} → ${{cname(b)}} · ${{n}} attributed report${{n>1?'s':''}}: ${{agg[k].slice(0,3).join(' | ').replace(/</g,'&lt;')}}</title><linearGradient id="ag${{i}}" gradientUnits="userSpaceOnUse" x1="${{f(pts[0][0])}}" y1="${{f(pts[0][1])}}" x2="${{f(tip[0])}}" y2="${{f(tip[1])}}"><stop offset="0" stop-color="#f85149" stop-opacity=".25"/><stop offset="1" stop-color="#ff6a61"/></linearGradient><path d="${{line}}" fill="none" stroke="#f85149" stroke-opacity=".14" stroke-width="${{f(W*2.8)}}" stroke-linecap="round"/><polygon points="${{L.concat(R).join(' ')}}" fill="url(#ag${{i}})"/><path d="M${{f(tip[0])}},${{f(tip[1])}} L${{f(bx-uy*HW)}},${{f(by+ux*HW)}} L${{f(tip[0]-ux*H*.7)}},${{f(tip[1]-uy*H*.7)}} L${{f(bx+uy*HW)}},${{f(by-ux*HW)}} Z" fill="#ff6a61" stroke="#ff6a61" stroke-width="${{f(1.2*z)}}" stroke-linejoin="round"/>${{still?'':`<circle r="${{f(2.4*z)}}" fill="#fff1f0"><animateMotion dur="2.6s" repeatCount="indefinite" path="${{line}}"/></circle>`}}${{inA?dot(x1,y1):''}}${{inB?dot(x2,y2):''}}${{inA?label(x1,y1,cname(a)):label(pts[0][0],pts[0][1],'from '+cname(a))}}${{inB?label(x2,y2,cname(b)):label(tip[0],tip[1],'to '+cname(b))}}</g>`}}).join('');sv.appendChild(g);}}
 apply();
 document.querySelectorAll('#aitheme button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aitheme button').forEach(x=>x.classList.toggle('on',x===b));G=b.dataset.v;NL=7;apply()}});
-document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x===b));T=b.dataset.v;NL=7;apply()}});
+const segs=()=>{{document.querySelectorAll('#aiseg button').forEach(x=>x.classList.toggle('on',x.dataset.v===T));document.querySelectorAll('#airole button').forEach(x=>{{const o=x.dataset.v===R;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)}})}};
+document.querySelectorAll('#aiseg button').forEach(b=>b.onclick=()=>{{T=b.dataset.v;R='';segs();NL=7;apply()}});
+document.querySelectorAll('#airole button').forEach(b=>b.onclick=()=>{{R=R===b.dataset.v?'':b.dataset.v;T='attack';segs();NL=7;apply()}});
 const qi=document.getElementById('aiq');qi.oninput=()=>{{Q=qi.value.trim();NL=7;apply()}};
 const go=()=>{{document.getElementById('news').scrollIntoView({{behavior:'smooth'}});setTimeout(()=>qi.focus(),400)}};document.getElementById('sbtn').onclick=go;if(location.hash==='#search')setTimeout(go,700);
 addEventListener('keydown',e=>{{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){{e.preventDefault();go()}}if(e.key==='Escape')wall(false)}});
@@ -396,4 +403,4 @@ document.getElementById('news').scrollIntoView();dlg.showModal();spotAfter(()=>{
 document.querySelectorAll('.list[data-page]').forEach(l=>{{const its=[...l.querySelectorAll(':scope > .it')],btn=l.nextElementSibling;let n=+l.dataset.page;
 const show=()=>{{its.forEach((x,i)=>x.hidden=i>=n);const r=its.length-n;btn.hidden=r<=0;btn.textContent=`Show more · ${{r}} more`}};btn.onclick=()=>{{n+=10;show()}};show()}});
 const tt=document.getElementById('totop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{{passive:true}});tt.onclick=()=>scrollTo({{top:0,behavior:'smooth'}});
-</script><script src="xmas.js?v=202612300950" defer></script></body></html>'''
+</script><script src="counts.js?v={VER}"></script><script src="xmas.js?v=202612300950" defer></script></body></html>'''

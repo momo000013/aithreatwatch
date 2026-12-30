@@ -36,6 +36,7 @@ jobs:
           git add -f data/briefs 2>/dev/null || true
           git add -f data/cve_affected.json 2>/dev/null || true
           git add -f data/ai_labels.json 2>/dev/null || true
+          git add -f data/ai_roles.json 2>/dev/null || true
           git add -f data/ai_same.json 2>/dev/null || true
           git add -f data/new_pages.json 2>/dev/null || true
           git add -f data/register_ai.json 2>/dev/null || true

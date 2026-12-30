@@ -98,3 +98,6 @@ header.top .tright{display:flex;align-items:center;gap:10px;margin-left:auto;fle
 #overview .now>:first-child{grid-column:1/-1}
 #overview .now>*{border-top:0;border-bottom:0}
 }
+
+/* cinq chiffres : 3 + 2 centrés sur tablette */
+@media(min-width:561px) and (max-width:1000px){#kpis{display:flex;flex-wrap:wrap;justify-content:center}#kpis .kpi{flex:0 0 200px}}

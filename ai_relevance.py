@@ -53,9 +53,9 @@ def _norm(t: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w ]", " ", "".join(ch for ch in t if not unicodedata.combining(ch)))).strip()
 
 
-def _ask(http, key: str, rows: list[dict]) -> list:
+def _ask(http, key: str, rows: list[dict], prompt: str = PROMPT) -> list:
     lines = "\n".join(f'{i}. {r["title"]}' + (f' — {r["summary"][:200]}' if r.get("summary") else "") for i, r in enumerate(rows))
-    body = {"model": MODEL, "max_tokens": 3000, "messages": [{"role": "user", "content": PROMPT + lines}]}
+    body = {"model": MODEL, "max_tokens": 3000, "messages": [{"role": "user", "content": prompt + lines}]}
     r = http.post(API, json=body, timeout=60,
                   headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
     if r.status_code >= 400:
