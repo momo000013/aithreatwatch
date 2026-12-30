@@ -98,6 +98,10 @@ REPLAYS = {
     "Mistral-2026-05": "a1f1d33a5584 f7e962e05ad1",
     # audit externe du 29.12.2026 (titres relus un par un)
     "RU-recruitment-2026-12": "7e13b21ea497 939fd99e0e9a af6ea0936221 22e88a50ef4c",
+    # audit externe du 30.12.2026, sources lues : même paquet 0.18.1, même enquête du WSJ (FaceStealer), même université (Carnegie Mellon)
+    "Zotero-MCP-2026-12": "8efd85fa754c 48e0906f83b3",
+    "FaceStealer-2026-12": "bd3b704304e8 d1811f4eb632 c8abf4ba9387",
+    "Carnegie-Mellon-2026-12": "d4fcbe10478a a1e374bcc9b5 74e17d91ba0e",
     # agents d'OpenAI contre Hugging Face (11-13.07.2026) : https://en.wikipedia.org/wiki/OpenAI_rogue_agent_breach_of_Hugging_Face
     "OpenAI-HuggingFace-2026-07": "0dacd0de3273 844f34ab5ffe f94683f966a5 7cad8a4c8c09 8122fc4d4a96 c4b96f8b0c82 a792198585d8 e6a3d06ff593 e47f8ef072e7 9a7e2a22c86f bf4105216fe3 61652a088ae4 77d7bfcd5e7d 6b5aca1deebd 5e55ad0fd66a f872dfc9652a e019b6b13cd0",
 }

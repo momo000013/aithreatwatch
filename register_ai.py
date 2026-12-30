@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+import re
 from pathlib import Path
 
 from countries_ew import COUNTRIES
@@ -13,6 +14,16 @@ import reviewed_cases
 
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
 REGION = {"EU": "Europe", "AM": "Americas", "NA": "North America", "SA": "Latin America", "AS": "Asia", "AF": "Africa", "OC": "Oceania", "ME": "Middle East"}
+
+
+def title_key(title: str) -> str:
+    """Titre sans le nom de site ajouté par Google News (« … - www.journal.it »), sans espaces ni ponctuation."""
+    t = re.sub(r"\s+[-–|]\s+(?:www\.)?[\w-]+(?:\.[\w-]+)+\s*$", "", title.lower())
+    return re.sub(r"\W+", "", t) or title
+
+
+def days_apart(a: str, b: str) -> int:
+    return abs((dt.date.fromisoformat(a[:10]) - dt.date.fromisoformat(b[:10])).days)
 
 
 def build(data_path: Path, out: Path, root: Path) -> None:
@@ -44,12 +55,16 @@ def build(data_path: Path, out: Path, root: Path) -> None:
                   "cc": [x for x in (s.get("cc") or []) if x in COUNTRIES], "sources": list(s.get("sources") or [])[:2]}
     reviewed_cases.reconcile(reg, now_ids, aliases)
     # même titre, même date, deux liens Google : une seule ligne, celle de la collecte actuelle (audit externe 26.12.2026)
-    seen = set()
-    for k in sorted(reg, key=lambda k: k not in now_ids):
-        key = (" ".join(reg[k]["title"].lower().split()), reg[k]["first"])
-        if key in seen:
-            del reg[k]
-        seen.add(key)
+    # et même titre à trois jours près, au nom du site ou aux espaces près (« cyber attack » / « cyberattack », audit 30.12.2026)
+    seen = {}
+    for k in sorted(reg, key=lambda k: (k not in now_ids, reg[k]["first"], k)):
+        near = next((o for o in seen.get(title_key(reg[k]["title"]), []) if days_apart(reg[o]["first"], reg[k]["first"]) <= 3), None)
+        if near is None:
+            seen.setdefault(title_key(reg[k]["title"]), []).append(k)
+            continue
+        reg[near]["first"] = min(reg[near]["first"], reg[k]["first"])
+        reg[near]["aliases"] = sorted((set(reg[near].get("aliases", [])) | set(reg[k].get("aliases", [])) | {k}) - {near})
+        del reg[k]
     f.write_text(json.dumps(reg, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # années avant la collecte (2018-2025) : cas relus un par un, fichier à part que le passage automatique ne modifie jamais
     try:

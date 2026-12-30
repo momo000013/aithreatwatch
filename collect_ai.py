@@ -465,10 +465,16 @@ def main() -> None:
                                      "Minnesota", "Missouri", "Nebraska", "Nevada", "New Jersey", "New York", "North Carolina", "Ohio", "Oklahoma", "Oregon",
                                      "Pennsylvania", "South Carolina", "Tennessee", "Texas", "Utah", "Virginia", "Wisconsin")})
     names.update({k: v for k, v in alias.items() if v in C})
+    # la Corée du Nord n'est pas dans la liste des pays de la carte : la reconnaître quand même, sinon « North Korean » était lu
+    # « Korean » et l'attaque comptait pour la Corée du Sud (audit 30.12.2026). Elle est retirée juste après : attaquant, pas victime
+    names.update({k: "KP" for k in [*(k for k, v in alias.items() if v == "KP"), *(k for k, v in country_words.COUNTRY_WORDS.items() if v == "KP"),
+                                    "Corea del Nord", "Corea del Norte", "Coreia do Norte", "Noord-Korea", "Noord-Koreaanse"]})
     if names:
         crx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
         for s in out["stories"]:
             found = set(s.get("cc") or []) | {names[m] for m in crx.findall(f"{s['title']} {s.get('summary', '')}".replace('U.S.', 'US '))}
+            if "KP" not in C:
+                found.discard("KP")
             # « NCSC » néerlandais ou britannique : un titre qui parle des Pays-Bas sans citer la Suisse n'est pas suisse
             if "NL" in found and not re.search(r"\b(suisse|schweiz\w*|swiss|switzerland|svizzer\w*)\b", f"{s['title']} {s.get('summary', '')}", re.I):
                 s["swiss"] = False
