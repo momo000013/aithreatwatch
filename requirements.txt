@@ -1,4 +1,5 @@
-Markdown
-PyYAML
-feedparser
-requests
+# versions testées le 30.12.2026 ; à relever après essai
+Markdown==3.11.5
+PyYAML==6.0.5
+feedparser==6.0.14
+requests==2.34.2

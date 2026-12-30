@@ -146,6 +146,15 @@ def themes(title: str) -> str:
     return " ".join(k for k, rx in THEME_RX if rx.search(title))
 
 
+def cases_line() -> str:
+    """Renvoi vers les cas documentés de Frank Ully (compteur à part du registre de presse)."""
+    try:
+        n = len(json.loads((Path(__file__).resolve().parent / "data" / "cases_ully.json").read_text(encoding="utf-8"))["cases"])
+    except (OSError, ValueError, KeyError):
+        return ""
+    return f' <a href="register.html#cases">{n:,} documented cases, each with its own page (Frank Ully, CC BY 4.0) →</a>'
+
+
 def ago(iso: str) -> str:
     try:
         d = NOW - dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
@@ -282,13 +291,13 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="aisearch"><input id="aiq" type="search" placeholder="Search stories and CVEs (e.g. Copilot, Ollama, deepfake, MCP)…" aria-label="Search"><span class="cnt" id="aicnt"></span></div>
 <div id="cchip" class="cchip" hidden></div><div class="list" id="ailist" style="margin-top:14px">{items or '<div class="empty">Collecting…</div>'}</div><button class="more" id="aimore" hidden onclick="NL+=15;apply()">Show more</button></section>
 {('<form class="subscribe" id="subscribe" method="post" target="_blank" action="https://buttondown.com/api/emails/embed-subscribe/' + esc(cfg["newsletter"]["username"]) + '"><div><b>AI Threat Watch weekly, by e-mail</b><span class="desc">Every Friday: AI-driven attacks, critical flaws in AI tools, prompt injection research, regulation. Free.</span></div><input type="email" name="email" placeholder="you@company.com" required aria-label="E-mail"><input type="hidden" name="embed" value="1"><button type="submit">Subscribe</button></form>') if (cfg.get("newsletter") or {}).get("username") else ''}
-<section id="incidents"><div class="sec-head"><h2>Documented AI incidents</h2><p>Real cases, documented by independent databases: security-related entries of the AI Incident Database (deepfake fraud, AI-driven attacks, prompt injection, data leaks) and MITRE ATLAS case studies of attacks against AI systems.</p></div>
+<section id="incidents"><div class="sec-head"><h2>Documented AI incidents</h2><p>Real cases, documented by independent databases: security-related entries of the AI Incident Database (deepfake fraud, AI-driven attacks, prompt injection, data leaks) and MITRE ATLAS case studies of attacks against AI systems.{cases_line()}</p></div>
 <div class="grid-2"><div class="card"><h3>AI Incident Database · latest security-related incidents</h3><div class="list" data-page="7">{aiid_html}</div><button class="more" hidden></button></div>
 <div class="card"><h3>MITRE ATLAS · case studies</h3><div class="list" data-page="7">{atlas_html}</div><button class="more" hidden></button><p class="src">{len(d.get("atlas") or [])} case studies documented by MITRE. <a href="https://atlas.mitre.org/" target="_blank" rel="noopener">All case studies ↗</a></p></div></div></section>
 {papers_sec}
 <section id="cves"><div class="sec-head"><h2>Vulnerabilities in AI tools · <span class="pp">7 days</span></h2><p>LangChain, Langflow, LlamaIndex, Ollama, vLLM, MLflow, ComfyUI, Open WebUI, Flowise, MCP servers, Copilot and more, from NIST NVD. CVSS = severity; EPSS = probability of exploitation within 30 days (FIRST). Exploited ones come first.</p></div>
 <div class="card table-wrap"><table id="aicves"><thead><tr><th>CVE</th><th>Product · description</th><th class="num">CVSS</th><th class="num">EPSS</th><th class="num">Published</th></tr></thead><tbody>{rows or '<tr><td colspan="5"><div class="empty">No CVE yet.</div></td></tr>'}</tbody></table>{cut_note}</div><button class="more" id="cmore" hidden onclick="CL=CL>10?10:1e9;apply()">Show all</button></section>
-<a class="promo" href="https://exploitwatch.net/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M16 16 L27.5 9 A13.5 13.5 0 0 0 16 2.5z" fill="currentColor" opacity=".35"/><circle cx="22.5" cy="11" r="2" fill="var(--red)"/></svg><div><b>ExploitWatch · all cyber threats, Switzerland &amp; worldwide</b><p>Exploited vulnerabilities, zero-days, Patch Tuesday, ransomware, data breaches, phishing and live attack map, updated every hour.</p></div><span class="btn">Open ExploitWatch →</span></a>
+<a class="promo" href="https://exploitwatch.net/" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M16 16 L27.5 9 A13.5 13.5 0 0 0 16 2.5z" fill="currentColor" opacity=".35"/><circle cx="22.5" cy="11" r="2" fill="var(--red)"/></svg><div><b>ExploitWatch · all cyber threats, Switzerland &amp; worldwide</b><p>Exploited vulnerabilities, zero-days, Patch Tuesday, ransomware, data breaches, phishing and live attack map, updated every 30 minutes.</p></div><span class="btn">Open ExploitWatch →</span></a>
 <section id="guides"><div class="sec-head"><h2>Frameworks &amp; guidance</h2><p><a href="risks.html">Recent stories by OWASP and MITRE ATLAS →</a> · <a href="cloud-ai.html">Managed AI services: Bedrock, Azure OpenAI, Gemini →</a> · The references to secure AI systems, assess AI risk and follow regulation (OWASP, MITRE, NIST, ISO, EU, CISA, NCSC).</p></div><div class="tools">{tl(GUIDES)}</div></section>
 <section id="tools"><div class="sec-head"><h2>Test your AI</h2><p>Tools to attack, test and protect LLM apps, agents and models, by team: blue = protection, purple = testing and training, red = offensive testing. Authorised testing only.</p></div>
 <div class="seg" id="teamseg" style="margin-bottom:14px"><button data-v="all" class="on">All teams · {len(TOOLS)}</button><button data-v="blue">Blue · protect · {sum(1 for x in TOOLS if x[3] == "blue")}</button><button data-v="purple">Purple · test &amp; learn · {sum(1 for x in TOOLS if x[3] == "purple")}</button><button data-v="red">Red · attack · {sum(1 for x in TOOLS if x[3] == "red")}</button></div>

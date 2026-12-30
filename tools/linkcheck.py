@@ -1,11 +1,9 @@
 """Vérifie toutes les URL externes du site (toolbox, guides, pages HTML, sources). Affiche uniquement les liens en erreur."""
 import concurrent.futures as cf
 import re
-import sys
 from pathlib import Path
 
 import requests
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 urls = {}

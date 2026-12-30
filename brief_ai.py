@@ -59,7 +59,7 @@ def build(data_path: Path, out: Path, cfg: dict) -> None:
                  + "</table></div></section>")
     body += "".join(f"<section><h2>{t}</h2>{tbl(L)}</section>" for t, L in secs if L)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Threat Watch · Weekly brief {end}</title><link rel="stylesheet" href="/fonts/fonts.css">
+<title>AI Threat Watch · Weekly brief {end}</title><meta name="description" content="Weekly brief on AI security: attacks that use AI, flaws in AI tools, policy and research, up to {end}."><link rel="canonical" href="https://aithreatwatch.net/brief.html"><link rel="stylesheet" href="/fonts/fonts.css">
 <style>:root{{--bg:#0a0d12;--panel:#121821;--line:#222c39;--text:#e6edf3;--muted:#8d99a8;--acc:#a78bfa;--accs:#8b5cf6;color-scheme:dark}}
 @media print{{:root{{--bg:#fff;--panel:#fff;--line:#d0d7de;--text:#0d1117;--muted:#57606a;--acc:#6d28d9;--accs:#6d28d9;color-scheme:light}}}}
 body{{font:15px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:980px;margin:0 auto;padding:40px 24px}}a{{color:var(--acc);text-decoration:none}}

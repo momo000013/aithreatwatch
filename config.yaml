@@ -12,4 +12,4 @@ launched: false                       # false = page « bientôt » ; true = blo
 projects:
   - name: ExploitWatch
     url: https://exploitwatch.net/
-    desc: Live threat intelligence for Switzerland and the world - exploited vulnerabilities, zero-days, ransomware and attacks, updated every hour.
+    desc: Live threat intelligence for Switzerland and the world - exploited vulnerabilities, zero-days, ransomware and attacks, updated every 30 minutes.

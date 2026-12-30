@@ -96,7 +96,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     now = dt.datetime.now(dt.timezone.utc)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Register of AI-driven attacks · AI Threat Watch</title><meta name="description" content="AI-driven cyberattacks reported by the press since 2018, worldwide, searchable by region, country and month, kept for good.">
-<link rel="canonical" href="https://aithreatwatch.net/register.html"><meta name="theme-color" content="#0a0d12"><style>
+<link rel="canonical" href="https://aithreatwatch.net/register.html"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2' fill='%23f85149'/%3E%3C/svg%3E"><meta name="theme-color" content="#0a0d12"><style>
 body{{background:#0a0d12;color:#e6edf3;font:16px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:980px;margin:40px auto;padding:0 20px}}a{{color:#a78bfa}}
 h1{{font-size:30px;margin:6px 0;line-height:1.2}}.sub,.m{{color:#8d99a8}}.m{{font-size:13px}}.kick{{font:600 12px ui-monospace,monospace;letter-spacing:.12em;color:#a78bfa;margin:0}}
 .nav{{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}}.b{{padding:8px 14px;border:1px solid #2a3340;border-radius:10px;background:#121821;color:#e6edf3;font-size:14px;text-decoration:none}}.b:hover{{border-color:#a78bfa;color:#a78bfa}}
@@ -112,6 +112,20 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 <table id="reg"><tr><th>Date</th><th>Attack</th><th>Country</th><th>Sources</th></tr>{''.join(trs)}</table>
 <p class="foot">AI Threat Watch · part of <a href="https://thethreatwatch.com/">The Threat Watch</a> · headlines © their publishers · contact@aithreatwatch.net</p>
 <script src="register.js" defer></script></body></html>"""
+    # cas documentés (Frank Ully, CC BY 4.0) : mêmes colonnes, autre source, compteur à part
+    try:
+        import cases_ai
+        doc = cases_ai.build(root, out, re.search(r'<link rel="icon" href="[^"]+">', page).group(0))
+    except Exception as e:  # noqa: BLE001
+        doc = {}
+        print(f"cas documentés : {e}")
+    if doc:
+        page = page.replace('<p class="flt">', f"""<p class="nav" role="group" aria-label="Which list"><button class="b" id="s-press" type="button" aria-pressed="true">Reported by the press · {len(rows)}</button><button class="b" id="s-doc" type="button" aria-pressed="false">Documented cases · {doc['n']}</button></p>
+<p class="sub" id="docnote" hidden>Cases reviewed one by one by <a href="{esc(doc['url'])}" target="_blank" rel="noopener">Frank Ully, AI hacking incidents</a> (<a href="{esc(doc['license'])}" target="_blank" rel="noopener license">CC BY 4.0</a>), as of {doc['as_of']}, each with its own page. This is a second list, kept apart: the same attack can be in both, so the two numbers must not be added.</p><p class="flt">""", 1)
+        page = page.replace('<select id="fm" aria-label="Month">', '<select id="fo" aria-label="Role of AI" hidden></select><select id="fk" aria-label="Type of attack" hidden></select><select id="fm" aria-label="Month">', 1)
+        page = page.replace("</style>", ".nav button.b{cursor:pointer;font:inherit;font-size:14px}.nav button[aria-pressed=true]{border-color:#a78bfa;color:#a78bfa}[hidden]{display:none!important}</style>", 1)
+        page = page.replace('<script src="register.js" defer></script>', '<script src="register.js" defer></script><script src="cases.js" defer></script>', 1)
+        (out / "cases.js").write_text((Path(__file__).resolve().parent / "cases_page.js").read_text(encoding="utf-8"), encoding="utf-8")
     (out / "register.html").write_text(page, encoding="utf-8")
     (out / "register.js").write_text("""(function(){var q=document.getElementById('q'),fr=document.getElementById('fr'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),cnt=document.getElementById('cnt'),rows=[].slice.call(document.querySelectorAll('#reg tr[data-m]')),hs=[].slice.call(document.querySelectorAll('#reg tr.mh'));
 var N=function(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');};
