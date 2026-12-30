@@ -7,6 +7,8 @@ import re
 from collections import Counter
 from urllib.parse import quote
 
+import reality_ai
+
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
 # clé, nom affiché, fabricant, mots reconnus
 TOOLS = (("claudecode", "Claude Code", "Anthropic", r"\bClaude Code\b"), ("claude", "Claude (other or not stated)", "Anthropic", r"\bClaude\b(?! Code)|\bAnthropic['’]s (?:model|chatbot|AI)"),
@@ -48,12 +50,12 @@ def sectors(x: dict) -> list:
 def tags(x: dict) -> list:
     """Étiquettes d'un cas : t outil, m fabricant, s secteur, a pays de l'attaquant. Le registre filtre dessus, donc un chiffre ouvre exactement sa liste."""
     t, s = tools(x), sectors(x)
-    return ([f"t:{k}" for k in t] or ["t:-"]) + sorted({f"m:{MAKER[k]}" for k in t if MAKER[k]}) + ([f"s:{k}" for k in s] or ["s:-"]) + [f"a:{c}" for c in x.get("attacker_countries") or []]
+    return ([f"t:{k}" for k in t] or ["t:-"]) + sorted({f"m:{MAKER[k]}" for k in t if MAKER[k]}) + ([f"s:{k}" for k in s] or ["s:-"]) + [f"a:{c}" for c in x.get("attacker_countries") or []] + reality_ai.tags(x)
 
 
 def labels(L: list, name=str) -> dict:
     """Nom affiché de chaque étiquette présente."""
-    n = {"t:-": "No tool named", "s:-": "Sector not stated", **{f"t:{k}": v for k, v in TNAME.items()}, **{f"s:{k}": v for k, v in SNAME.items()}}
+    n = {"t:-": "No tool named", "s:-": "Sector not stated", **{f"t:{k}": v for k, v in TNAME.items()}, **{f"s:{k}": v for k, v in SNAME.items()}, **{f"r:{k}": v for k, v in reality_ai.NAMES.items()}}
     return {g: n.get(g) or (f"Attacker linked to {name(g[2:])}" if g[0] == "a" else g[2:]) for g in sorted({g for x in L for g in tags(x)})}
 
 

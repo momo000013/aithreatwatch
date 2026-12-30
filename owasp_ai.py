@@ -67,6 +67,12 @@ def build(data_path: Path, out: Path, now: dt.datetime | None = None) -> None:
              '<a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/">agentic list</a>.</p>'
              f'<p class="toc">{" ".join(toc2)}</p>{"".join(blocks2)}<h2 id="mcp">MCP servers and tools</h2>'
              '<p>Stories about the Model Context Protocol, which connects AI agents to tools and data.</p>' + rows_of(mcp) + AIVSS)
+    try:   # recherche et réalité, glossaire
+        import reality_ai
+        more = reality_ai.add(data_path)
+    except Exception as e:  # noqa: BLE001
+        more = ""
+        print(f"recherche et réalité : {e}")
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>AI risks by OWASP and MITRE ATLAS · AI Threat Watch</title><meta name="description" content="The last 30 days of AI security stories, sorted by OWASP Top 10 for LLM applications.">'
             '<link rel="canonical" href="https://aithreatwatch.net/risks.html"><style>body{background:#0a0d12;color:#e6edf3;font:15px/1.6 Inter,Segoe UI,Arial,sans-serif;max-width:900px;margin:0 auto;padding:32px 20px 60px}'
@@ -74,5 +80,5 @@ def build(data_path: Path, out: Path, now: dt.datetime | None = None) -> None:
             'table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid #222c39;vertical-align:top;overflow-wrap:anywhere}.toc{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}</style></head><body>'
             '<p><a href="./">← AI Threat Watch</a></p><h1>AI risks: OWASP and MITRE ATLAS</h1>'
             f'<p>Stories of the last 30 days under the <a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM applications 2026</a>, then for AI agents. Sorted automatically from headline words: it is a reading aid, not an analysis of each incident. A story can be missed or appear twice. Updated {now:%d %B %Y, %H:%M} UTC.</p>'
-            f'<p class="toc">{" ".join(toc)} <a href="#agentic">AI agents ↓</a></p>{"".join(blocks)}{extra}</body></html>')
+            f'<p class="toc">{" ".join(toc)} <a href="#agentic">AI agents ↓</a>{" <a href='#reality'>Research and reality ↓</a> <a href='#glossary'>Glossary ↓</a>" if more else ""}</p>{"".join(blocks)}{extra}{more}</body></html>')
     (out / "risks.html").write_text(page, encoding="utf-8")
