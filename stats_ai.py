@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import re
 from collections import Counter
+from urllib.parse import quote
 
 esc = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
 # clé, nom affiché, fabricant, mots reconnus
@@ -44,23 +45,36 @@ def sectors(x: dict) -> list:
     return [k for k, rx in SRX if rx.search(x["title"] if k in ("media", "public") else f'{x["title"]} {first}')]
 
 
-def section(L: list) -> str:
-    """Trois tableaux repliés au-dessus de la liste des cas documentés."""
-    T, F, Z, none_t, none_s = Counter(), Counter(), Counter(), 0, 0
-    for x in L:
-        t, s = tools(x), sectors(x)
-        T.update(t)
-        F.update({MAKER[k] for k in t if MAKER[k]})
-        Z.update(s)
-        none_t += not t
-        none_s += not s
-    n = max(1, len(L))
-    tab = lambda head, rows: (f'<table class="st"><tr><th>{head}</th><th>Cases</th><th>Share</th></tr>'  # noqa: E731
-                              + "".join(f"<tr><td>{esc(a)}</td><td>{b}</td><td>{100 * b / n:.1f} %</td></tr>" for a, b in rows) + "</table>")
-    return (f'<details class="stat"><summary><b>Figures: AI tools, makers and sectors</b></summary><p class="m">Counted in the {len(L):,} documented cases, from the names and words written in each case. '
-            "One case can name several tools or sectors, so the lines do not add up to 100 %. A tool that is used more, or whose maker publishes more reports, is also named more: this is not a ranking of safety.</p>"
-            f'<h2>AI tools named</h2>{tab("Tool", [(TNAME[k], c) for k, c in T.most_common()] + [("No tool named", none_t)])}'
-            f'<h2>Makers</h2>{tab("Maker", F.most_common())}<h2>Sectors named</h2>{tab("Sector", [(SNAME[k], c) for k, c in Z.most_common()] + [("Not stated", none_s)])}</details>')
+def tags(x: dict) -> list:
+    """Étiquettes d'un cas : t outil, m fabricant, s secteur, a pays de l'attaquant. Le registre filtre dessus, donc un chiffre ouvre exactement sa liste."""
+    t, s = tools(x), sectors(x)
+    return ([f"t:{k}" for k in t] or ["t:-"]) + sorted({f"m:{MAKER[k]}" for k in t if MAKER[k]}) + ([f"s:{k}" for k in s] or ["s:-"]) + [f"a:{c}" for c in x.get("attacker_countries") or []]
+
+
+def labels(L: list, name=str) -> dict:
+    """Nom affiché de chaque étiquette présente."""
+    n = {"t:-": "No tool named", "s:-": "Sector not stated", **{f"t:{k}": v for k, v in TNAME.items()}, **{f"s:{k}": v for k, v in SNAME.items()}}
+    return {g: n.get(g) or (f"Attacker linked to {name(g[2:])}" if g[0] == "a" else g[2:]) for g in sorted({g for x in L for g in tags(x)})}
+
+
+def section(L: list, name=str) -> str:
+    """Tableaux repliés au-dessus de la liste des cas documentés. Chaque nombre est un lien vers les cas comptés."""
+    G = Counter(g for x in L for g in tags(x))
+    Y, M = Counter(x["date"][:4] for x in L), Counter(x["date"][:7] for x in L)
+    V = Counter(c for x in L for c in set(x.get("victim_countries") or []))
+    lab, n = labels(L, name), max(1, len(L))
+    last = max(Y, default="")
+    mname = lambda m: ("January February March April May June July August September October November December".split()[int(m[5:]) - 1] + " " + m[:4])  # noqa: E731
+    line = lambda text, key, c: f'<tr><td>{esc(text)}</td><td><a href="#cases&amp;{esc(key)}">{c:,}</a></td><td>{100 * c / n:.1f} %</td></tr>'  # noqa: E731
+    tab = lambda head, rows: f'<table class="st"><tr><th>{head}</th><th>Cases</th><th>Share</th></tr>' + "".join(line(*r) for r in rows) + "</table>"  # noqa: E731
+    kind = lambda p: [(lab[g], f"g={quote(g)}", c) for g, c in G.most_common() if g[:2] == p and g[2:] != "-"] + ([(lab[p + "-"], f"g={p}-", G[p + "-"])] if G[p + "-"] else [])  # noqa: E731
+    return (f'<details class="stat"><summary><b>Figures: months, countries, AI tools, makers and sectors</b></summary><p class="m">Counted in the {len(L):,} documented cases, from the names and words written in each case. Select a number to open exactly these cases. '
+            "One case can name several countries, tools or sectors, so the lines do not add up to 100 %. A tool that is used more, or whose maker publishes more reports, is also named more: this is not a ranking of safety.</p>"
+            f'<h2>By year</h2><p class="m">Date of the first report. The author follows recent months more closely: a rise is not only a rise in attacks.</p>{tab("Year", [(y, "g=d:" + y, Y[y]) for y in sorted(Y, reverse=True)])}'
+            f'<h2>By month, {esc(last)}</h2>{tab("Month", [(mname(m), "fm=" + m, M[m]) for m in sorted(M, reverse=True) if m[:4] == last])}'
+            f'<h2>Victims in</h2>{tab("Country", [(name(c), "fc=" + c, k) for c, k in V.most_common(20)])}<p class="m">The 20 countries named most often. The others are in the country list below.</p>'
+            f'<h2>Attackers linked to</h2><p class="m">As stated or suspected in the sources of each case. Most cases name no country.</p>{tab("Country", [(name(g[2:]), "g=" + g, c) for g, c in G.most_common() if g[0] == "a"])}'
+            f'<h2>AI tools named</h2>{tab("Tool", kind("t:"))}<h2>Makers</h2>{tab("Maker", kind("m:"))}<h2>Sectors named</h2>{tab("Sector", kind("s:"))}</details>')
 
 
 CSS = ".stat{margin:0 0 16px;border:1px solid #2a3340;border-radius:10px;padding:10px 14px}.stat summary{cursor:pointer}.stat h2{font-size:17px;margin:18px 0 6px}.st td:nth-child(n+2),.st th:nth-child(n+2){text-align:right;white-space:nowrap}.st td:first-child{white-space:normal}"

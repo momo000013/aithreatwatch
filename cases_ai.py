@@ -177,8 +177,8 @@ def build(root: Path, out: Path, icon: str = "", get=None) -> dict:
         near = sorted((y for y in same if y is not x and vc & set(y["victim_countries"])), key=lambda y: abs((dt.date.fromisoformat(y["date"]) - t).days))[:4]
         (out / "case" / f'{x["id"]}.html').write_text(case_page(x, d, near, icon, lost.get(x["id"], "")), encoding="utf-8")
     cc = sorted({c for x in L for c in x["victim_countries"]}, key=lambda c: country(c)[0])
-    rows = [[x["date"], x["id"], x["title"], x["victim_countries"], where(x), x["role"], ks[x["id"]], int(bool(x["key_case"])), x["sources"][0]["name"], len(x["sources"]), tech(x), lost.get(x["id"], "")] for x in L]
-    (out / "cases.json").write_text(json.dumps({"as_of": d["as_of"], "roles": {k: v[0] for k, v in ROLE.items()}, "kinds": KNAME, "tech": fraud_ai.NAMES, "countries": {c: list(country(c)) for c in cc}, "rows": rows},
+    rows = [[x["date"], x["id"], x["title"], x["victim_countries"], where(x), x["role"], ks[x["id"]], int(bool(x["key_case"])), x["sources"][0]["name"], len(x["sources"]), tech(x), lost.get(x["id"], ""), stats_ai.tags(x)] for x in L]
+    (out / "cases.json").write_text(json.dumps({"as_of": d["as_of"], "roles": {k: v[0] for k, v in ROLE.items()}, "kinds": KNAME, "tech": fraud_ai.NAMES, "tags": stats_ai.labels(L, lambda c: country(c)[0]), "countries": {c: list(country(c)) for c in cc}, "rows": rows},
                                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"cas documentés : {len(L)} fiches, au {d['as_of']}")
-    return {"stat": stats_ai.section(L), "n": len(L), "as_of": d["as_of"], "url": d["url"], "license": d["license_url"], "roles": Counter(x["role"] for x in L)}
+    return {"stat": stats_ai.section(L, lambda c: country(c)[0]), "n": len(L), "as_of": d["as_of"], "url": d["url"], "license": d["license_url"], "roles": Counter(x["role"] for x in L)}
