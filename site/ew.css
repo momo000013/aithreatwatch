@@ -553,5 +553,5 @@ header.top .tright{display:flex;align-items:center;gap:10px;margin-left:auto;fle
 /* Version claire : liens et étiquettes cliquables plus foncés, pour être lisibles (contraste 4,5). La version sombre garde ses couleurs. */
 a .k.incident,a .k.threat,a.k.incident{color:light-dark(color-mix(in srgb,var(--red) 72%,#000),var(--red))}
 a .k.kev,a .k.law,a.navbtn.dash{color:light-dark(color-mix(in srgb,var(--violet) 72%,#000),var(--violet))}
-a .k.advisory,a .k.rw,a .warn,body a[href*="country.html?c="],a.cfull,body .cb a{color:light-dark(color-mix(in srgb,var(--amber) 62%,#000),var(--amber))}
+a .k.advisory,a .k.rw,a .warn,a.hbar.hl .n,body a[href*="country.html?c="],a.cfull,body .cb a{color:light-dark(color-mix(in srgb,var(--amber) 62%,#000),var(--amber))}
 a .off{color:light-dark(var(--muted),var(--faint))}
