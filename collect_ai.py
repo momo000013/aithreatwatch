@@ -222,6 +222,9 @@ SAME_AFFAIR = [(re.compile(rx, re.I), a, b) for rx, a, b in (
     # contrôle des doublons du 29.12.2026
     (r"orlando health|\bbaptist health\b", "2026-12-19", "2027-01-05"),   # même propriétaire, même attaque (Artex)
     (r"exposed servers reveal how ai agents|(air force )?colonel.{0,40}(pentagon|dod)|oberst.{0,20}pentagon", "2026-12-23", "2026-12-31"),   # rapport SOCRadar
+    # contrôle des doublons du 31.12.2026
+    (r"chinese payment (firms|providers|companies)|empresas de pagos en china", "2026-12-25", "2026-12-31"),
+    (r"caravancrawler|uzbekistan hacking campaign", "2026-12-28", "2027-01-05"),   # même rapport Group-IB
 )]
 
 
