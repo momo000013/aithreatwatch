@@ -6,6 +6,7 @@ import html
 import json
 import re
 import shutil
+import time
 from email.utils import format_datetime
 from pathlib import Path
 
@@ -121,7 +122,7 @@ def build() -> None:
     try:   # gabarit commun : dernière version de la feuille de style d'ExploitWatch
         import urllib.request
         # sans nom de programme, Cloudflare répond 403 et la copie de secours restait en ligne sans que rien ne le dise (31.12.2026)
-        css = urllib.request.urlopen(urllib.request.Request("https://exploitwatch.net/style.css", headers={"User-Agent": "Mozilla/5.0 (ThreatWatch build)"}), timeout=20).read()
+        css = urllib.request.urlopen(urllib.request.Request(f"https://exploitwatch.net/style.css?v={int(time.time())}", headers={"User-Agent": "Mozilla/5.0 (ThreatWatch build)"}), timeout=20).read()
         if len(css) < 5000 or b"--panel" not in css or b".sec-head" not in css:
             raise ValueError(f"unexpected style sheet, {len(css)} bytes")
         (OUT / "ew.css").write_bytes(css)
