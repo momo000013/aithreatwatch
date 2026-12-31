@@ -113,6 +113,8 @@ REPLAYS = {
     "Dataiku-2026-12": "aa498070825e 7865d578951a",
     "Allstate-2026-12": "2a9bc1f95206 2d6c82d11ca8",
     "Interac-2026-12": "b68d65703cf1 c9c26b8016ba",
+    # 224 plages d'adresses ouzbèkes, 16 heures, 37 systèmes : https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan
+    "CaravanCrawler-2026-12": "39f9b9584a4b 6a0dbd9b0691 4a0701dc7ba4 74686739578c ea7d1b650576",
     "Ivanti-2026-12": "790ff479f889 d2d7c74dd0a0",
     # agents d'OpenAI contre Hugging Face (11-13.07.2026) : https://en.wikipedia.org/wiki/OpenAI_rogue_agent_breach_of_Hugging_Face
     "OpenAI-HuggingFace-2026-07": "0dacd0de3273 844f34ab5ffe f94683f966a5 7cad8a4c8c09 8122fc4d4a96 c4b96f8b0c82 a792198585d8 e6a3d06ff593 e47f8ef072e7 9a7e2a22c86f bf4105216fe3 61652a088ae4 77d7bfcd5e7d 6b5aca1deebd 5e55ad0fd66a f872dfc9652a e019b6b13cd0",

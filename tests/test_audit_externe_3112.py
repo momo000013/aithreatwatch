@@ -44,3 +44,11 @@ def test_possible_doubles_only_signals():
     before = dict(reg)
     out = r.possible_doubles(reg, DAY)
     assert [{x["id"] for x in p["rows"]} for p in out] == [{"a", "b"}] and reg == before   # d : plus de sept jours d'écart
+
+
+def test_caravancrawler_is_one_case():
+    reg = {k: row(k, "2026-12-29") for k in ("39f9b9584a4b", "6a0dbd9b0691", "autre")}
+    c.reconcile(reg, {"39f9b9584a4b"}, {})
+    assert set(reg) == {"39f9b9584a4b", "autre"}
+    same = [a.same_affair(t, "2026-12-29") for t in ("CaravanCrawler: AI agents refused banks, then hacked Exchange", "AI hack saw dozens of Uzbek computer systems breached in 16 hours")]
+    assert same[0] is not None and same[0] == same[1]
