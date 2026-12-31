@@ -120,11 +120,14 @@ def build() -> None:
     import render_ai
     try:   # gabarit commun : dernière version de la feuille de style d'ExploitWatch
         import urllib.request
-        css = urllib.request.urlopen("https://exploitwatch.net/style.css", timeout=20).read()
-        if len(css) > 5000:
-            (OUT / "ew.css").write_bytes(css)
-    except Exception:  # noqa: BLE001
-        pass
+        # sans nom de programme, Cloudflare répond 403 et la copie de secours restait en ligne sans que rien ne le dise (31.12.2026)
+        css = urllib.request.urlopen(urllib.request.Request("https://exploitwatch.net/style.css", headers={"User-Agent": "Mozilla/5.0 (ThreatWatch build)"}), timeout=20).read()
+        if len(css) < 5000 or b"--panel" not in css or b".sec-head" not in css:
+            raise ValueError(f"unexpected style sheet, {len(css)} bytes")
+        (OUT / "ew.css").write_bytes(css)
+        print(f"ew.css: live copy, {len(css)} bytes")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning title=ew.css::live style sheet not read ({e}), backup copy used")
     (OUT / "index.html").write_text(render_ai.render(ROOT / "data" / "ai.json", CFG), encoding="utf-8")
     try:   # prépublications arXiv : relues au passage suivant, car le flux d'arXiv est vide certains jours
         _p = json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8")).get("papers") or []
