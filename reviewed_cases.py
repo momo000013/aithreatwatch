@@ -92,6 +92,8 @@ REPLAYS = {
     "Fortra-2026-12": "ab56685a011a a4df3bd024a8",
     "Shadow-2026-12": "b53c3aa22164 33c8cc4b96fd",
     "PyMilvus-2026-12": "13db095dc61a 7633dadf49bd",
+    # audit Codex 31.12.2026 : même article Transa, redaté du 31.12 par son éditeur
+    "Transa-2026-12": "957079de27c4 6d993fa65b0d",
     "Microsoft-30-dollars-2026-12": "1e1f76f48981 47bdeb089b2c",
     "Fireworks-2026-11": "12795b72f4ca 71346ba6c39b",
     "Gym-Australia-2026-08": "b0d6872540f4 73faf98996a1",
@@ -108,6 +110,7 @@ REPLAYS = {
 
 # Article qui nomme la victime : son titre et son lien représentent l'affaire, même quand une reprise plus récente arrive (30.12.2026).
 LEAD = {
+    "Transa-2026-12": {k: TRANSA[k] for k in ("title", "link", "summary", "status")},
     "Carnegie-Mellon-2026-12": {
         "title": "Carnegie Mellon University dealing with suspected AI-powered cyberattack, email shows",
         "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQVHE3ZXFJSE84WXN5VzFyWnNZU0pCcllYN0E2V3VXWldJX2JMQkJZbHNJempSUzRHVEZGTlo2RTJpQ1dLVldsWEdyOUY3TDBhZWszODJfVHNuU01BV0t5RlgwTzlCcWxWTFFWN25MekdETGw4U3pxaXd2RGJxMEhyWjI5TjJXNzFJOExnVk9WSllELVZ3SmxrNnZ1eFdfR2NGdVJoU01vUzNsdlo2WUZwVUZ0TXk5ZTMyOG5pT2duZWdqNmo2SnFCR2pzX0YxRWVjMkFZXzRVSTRJWFZl0gHwAUFVX3lxTE02NVh4SDBjOGp0eG1acVNxWkZSUkx2STdZTWU3MXc5Z2VuY0FJck4wdDBONGlWdEY3bWd5SkFHV0IzM3lIcHFiWDBwUVU5c2lSbEtLRHRjOXMwaXdrdV9fdGctMHZ2WDNITWc5Q080TDhEYnRWd0dQVEVfeFlqdzIxX3ZXYUcyLXBQQVZwQ25ZUWQ5dG9vQUVBTE1zMmhKa3RyMTNCbjJXQWIyQVN0RGhEV3psMlp0N09rX29BemtvTFRvQlZMUlZvSWlMY0NWdjBmanJ1XzEtbXVzeWg4M0tib0lNelAzQ3p6YWdjYzVRRA?oc=5",
@@ -117,7 +120,9 @@ LEAD = {
 # Liens relus un par un : ni attaque ni fraude informatique (films, publicité, conseil, procès, triche à un examen).
 NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82a1513644 2e0ba09cdc83 e1d369e6ec21 "
                        # audit externe 29.12.2026 : cas annoncés par l'OFCS (28.12, 24.11 et ses reprises), arnaques (28.07), interview (25.12)
-                       "af6d13fed43e 85dfba1d46d1 169ac2ba4e44 76e19ac6543e 96f5521eef05 9e4f771886e4".split())
+                       "af6d13fed43e 85dfba1d46d1 169ac2ba4e44 76e19ac6543e 96f5521eef05 9e4f771886e4 "
+                       # audit Codex 31.12.2026 : statistique Cloudflare (+3 000 %), pas un incident
+                       "85e98ed53539".split())
 
 
 def link_id(link: str) -> str:
