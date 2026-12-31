@@ -544,3 +544,6 @@ COUNTRY_WORDS = {'Abidjan': 'CI',
  'Österreich': 'AT',
  'österreichische': 'AT',
  'österreichischen': 'AT'}
+
+# pays ajoutés le 31.12.2026 ; « Georgia » et « Lebanon » seuls n'y sont pas (lieux américains)
+COUNTRY_WORDS.update({'Syrie': 'SY', 'syrien': 'SY', 'syrienne': 'SY', 'syriens': 'SY', 'Syrien': 'SY', 'syrische': 'SY', 'syrischen': 'SY', 'Syrian': 'SY', 'Liban': 'LB', 'libanais': 'LB', 'libanaise': 'LB', 'Libanon': 'LB', 'libanesische': 'LB', 'libanesischen': 'LB', 'Lebanese': 'LB', 'Beyrouth': 'LB', 'Beirut': 'LB', 'Tbilisi': 'GE', 'Tbilissi': 'GE', 'Tiflis': 'GE', 'Ouzbékistan': 'UZ', 'ouzbek': 'UZ', 'ouzbèke': 'UZ', 'Usbekistan': 'UZ', 'usbekische': 'UZ', 'usbekischen': 'UZ', 'Uzbek': 'UZ', 'Tachkent': 'UZ', 'Tashkent': 'UZ', 'malgache': 'MG', 'malgaches': 'MG', 'Madagaskar': 'MG', 'madagassische': 'MG', 'Malagasy': 'MG', 'Antananarivo': 'MG', 'Nouvelle-Calédonie': 'NC', 'calédonien': 'NC', 'calédonienne': 'NC', 'calédoniens': 'NC', 'calédoniennes': 'NC', 'Neukaledonien': 'NC', 'Nouméa': 'NC', 'Trinité-et-Tobago': 'TT', 'Tobago': 'TT', 'Saint-Kitts-et-Niévès': 'KN', 'Kitts': 'KN'})

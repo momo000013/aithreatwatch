@@ -456,7 +456,7 @@ def main() -> None:
              "Salt Typhoon": "CN", "Volt Typhoon": "CN", "Silk Typhoon": "CN", "Flax Typhoon": "CN", "Linen Typhoon": "CN",
              "APT41": "CN", "APT40": "CN", "APT31": "CN", "Mustang Panda": "CN",
              "Charming Kitten": "IR", "APT33": "IR", "APT34": "IR", "APT35": "IR", "APT42": "IR", "MuddyWater": "IR", "OilRig": "IR"}
-    names = {v["name"]: cc for cc, v in C.items()}
+    names = {v["name"]: cc for cc, v in C.items() if v["name"] not in ("Georgia", "Lebanon")}   # aussi des lieux américains : jamais lus seuls
     # les titres arrivent en 7 langues (« Perú », « Deutschland », « Brasil ») : sans ces noms, l'attaque manquait sur la carte (23.12.2026)
     names.update({k: v for k, v in country_words.COUNTRY_WORDS.items() if v in C})
     # États américains (« l'assurance chômage du Kansas ») ; Georgia, aussi un pays, reste à part

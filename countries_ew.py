@@ -60,7 +60,17 @@ COUNTRIES = {
     "KZ": ("Kazakhstan", "AS", 48.0, 66.9),
     "KH": ("Cambodia", "AS", 12.6, 105.0),
     "MM": ("Myanmar", "AS", 21.9, 95.9),
+    "UZ": ("Uzbekistan", "AS", 41.4, 64.6),
+    "GE": ("Georgia", "AS", 42.3, 43.4),
+    "SY": ("Syria", "ME", 34.8, 39.0),
+    "LB": ("Lebanon", "ME", 33.9, 35.9),
+    "MG": ("Madagascar", "AF", -18.8, 46.9),
+    "NC": ("New Caledonia", "OC", -21.3, 165.5),
+    "TT": ("Trinidad and Tobago", "AM", 10.4, -61.3),
+    "KN": ("Saint Kitts and Nevis", "AM", 17.3, -62.7),
 }
+# noms anglais portés aussi par des lieux américains (l'État de Géorgie, Lebanon dans le Missouri) : jamais lus seuls dans un titre
+HOMONYMS = {"Georgia", "Lebanon"}
 
 
 def in_region(cc: str, key: str) -> bool:
