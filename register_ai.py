@@ -35,6 +35,53 @@ def days_apart(a: str, b: str) -> int:
     return abs((dt.date.fromisoformat(a[:10]) - dt.date.fromisoformat(b[:10])).days)
 
 
+_LOW = re.compile(r"(?<![\w.])[a-zà-ÿ][\w&-]{3,}")
+_NAME = re.compile(r"(?<![\w.])[A-ZÀ-Ý][\w&]{3,}(?:-[\w&]+)*")
+_NUM = re.compile(r"(?<![\w.,-])(\d{1,3}(?:[ .,\u00a0\u202f']\d{3})+|\d+(?:[.,]\d+)?)\s?(mill\w*|mio|mrd|billion\w*|miliard\w*|crore|lakh)?", re.I)
+_UNIT = {"mrd": 1e9, "bil": 1e9, "cro": 1e7, "lak": 1e5}   # le reste de la liste : million
+
+
+def numbers(title: str) -> set:
+    """Grands nombres d'un titre, écrits pareil dans toutes les langues (« 1,1 million », « 860 000 »). Sous 10 000, trop de hasards."""
+    out = set()
+    for n, unit in _NUM.findall(title):
+        if unit:
+            x = float(n.replace(",", ".")) if re.fullmatch(r"\d+[.,]\d+", n) else float(re.sub(r"\D", "", n))
+            x *= 1e9 if unit.lower().startswith("miliar") else _UNIT.get(unit.lower()[:3], 1e6)
+        else:
+            x = float(re.sub(r"\D", "", n)) if not re.fullmatch(r"\d+[.,]\d{1,2}", n) else 0
+        if x >= 10000:
+            out.add(int(x))
+    return out
+
+
+def possible_doubles(reg: dict, today: dt.date, days: int = 30, gap: int = 7) -> list:
+    """Deux lignes récentes, à sept jours d'écart au plus, avec le même nom propre rare ou le même grand nombre : peut-être la même
+    affaire écrite dans deux langues (audit externe du 31.12.2026). Signale seulement, ne réunit rien."""
+    import country_words
+    skip = {w.lower() for k in [*country_words.COUNTRY_WORDS, *(v[0] for v in COUNTRIES.values())] for w in re.split(r"[\s-]", k)}
+    skip |= {"artex", "openai", "anthropic", "claude", "google", "gemini", "microsoft", "chatgpt", "hugging", "face", "windows", "github", "united", "states",
+             "codex", "cyberangriff", "betrüger", "warnung", "requests", "inside", "asia", "flaw", "stealer", "state", "china-linked"}   # mots généraux écrits avec une majuscule
+    low = {w.lower() for v in reg.values() for w in _LOW.findall(v["title"])}   # vu en minuscule ailleurs : mot courant
+    lim = (today - dt.timedelta(days=days)).isoformat()
+    by: dict = {}
+    for k, v in reg.items():
+        if v["first"] >= lim:
+            for w in {w.lower() for w in _NAME.findall(v["title"])} - low - skip:
+                by.setdefault(w, []).append(k)
+            for n in numbers(v["title"]):
+                by.setdefault(f"{n:,}", []).append(k)
+    pairs: dict = {}
+    for w, ks in by.items():
+        if len(ks) > 4:   # nom cité partout : un éditeur ou un outil, pas une victime
+            continue
+        for i, a in enumerate(ks):
+            for b in ks[i + 1:]:
+                if days_apart(reg[a]["first"], reg[b]["first"]) <= gap:
+                    pairs.setdefault((a, b), []).append(w)
+    return [{"why": "same " + ", ".join(sorted(w)), "rows": [{"id": k, "first": reg[k]["first"], "title": reg[k]["title"], "link": reg[k]["link"]} for k in p]} for p, w in pairs.items()]
+
+
 def build(data_path: Path, out: Path, root: Path) -> None:
     f = root / "data" / "register_ai.json"
     try:
@@ -75,6 +122,9 @@ def build(data_path: Path, out: Path, root: Path) -> None:
         reg[near]["aliases"] = sorted((set(reg[near].get("aliases", [])) | set(reg[k].get("aliases", [])) | {k}) - {near})
         del reg[k]
     f.write_text(json.dumps(reg, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    doubles = possible_doubles(reg, dt.datetime.now(dt.timezone.utc).date())   # file de relecture, comme review.json d'ExploitWatch
+    (out / "review.json").write_text(json.dumps({"about": "Rows waiting for a human check. Nothing here is corrected automatically.", "possible_doubles": doubles}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"registre IA : {len(doubles)} doublons possibles à relire")
     # années avant la collecte (2018-2025) : cas relus un par un, fichier à part que le passage automatique ne modifie jamais
     try:
         arch = json.loads((root / "data" / "register_ai_archive.json").read_text(encoding="utf-8"))

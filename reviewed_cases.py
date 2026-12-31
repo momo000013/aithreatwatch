@@ -78,14 +78,14 @@ def restore(stories: list[dict], aggregates: list[dict], now: dt.datetime) -> li
 # Identifiants de liens déjà publiés, bornés aux reprises relues. Une nouvelle
 # attaque contre la même société ne doit jamais rejoindre ce groupe par son nom.
 REPLAYS = {
-    "CN-payments-2026-12-24": "c159957b8c1a 8bdc3371e774 480bf9de7401 6b0afebc3824 c66b6049b847 361718bc06e2 4a47b73d6f93 ab67b7d88547 d68fd5a9ebcd b2a71958c951 35d9245e9bab bb8b60420875 a2279866bd24 10455019c619 b8b9c80fb9ed ad83abfd6e4c",
+    "CN-payments-2026-12-24": "c159957b8c1a 8bdc3371e774 480bf9de7401 6b0afebc3824 c66b6049b847 361718bc06e2 4a47b73d6f93 333bc70b0325 ab67b7d88547 d68fd5a9ebcd b2a71958c951 35d9245e9bab bb8b60420875 a2279866bd24 10455019c619 b8b9c80fb9ed ad83abfd6e4c",
     "Mistral-Vibe-2026-12": "94ed44e4251f de16727eaa0c 526ffc9a6e30 1949301cdc34 2c5f45bc9ccb 2e5774cab0b7 4fff9688fe47",
     "HelloFresh-2026-12": "986a238c85d8 91bb6b46275d 5c1e523bf33a b3c2868b3ae7 39e6b13e831d c86dace109d9",
     "DoorDash-2026-12": "851f2a51365a 1b16cbe67d9c",
     # relecture complète du registre, 28.12.2026 (titres lus un par un)
     "KR-customs-2026-12": "2ffd733e718d 88730ec671a2 936a57463aaa 22fc81d517f4 c5c170f118fb",
     "Orlando-Health-2026-12": "761015ced627 78e9b1b17bbf 418916524b82",
-    "NHG-Health-2026-12": "f30157b65aa1 07dabb282db7",
+    "NHG-Health-2026-12": "f30157b65aa1 07dabb282db7 525b4e3d7ac1",
     "Interbank-Peru-2026-12": "4d33b6250edc f0ffc8a5101e fdd0289b5480 4486c9f54211 f92ad24ab348",
     "Munilla-2026-12": "da646a43363d a18fed390728",
     "Robert-Plant-2026-12": "2ca5d5018f4c e99b51ab1061",
@@ -104,6 +104,16 @@ REPLAYS = {
     "Zotero-MCP-2026-12": "8efd85fa754c 48e0906f83b3",
     "FaceStealer-2026-12": "bd3b704304e8 d1811f4eb632 c8abf4ba9387",
     "Carnegie-Mellon-2026-12": "d4fcbe10478a a1e374bcc9b5 74e17d91ba0e",
+    # audit externe du 31.12.2026, sources lues : descente du 22.12 à Angeles City (22 personnes libérées, six Taïwanais arrêtés), https://globalnation.inquirer.net/353598/nbi-busts-ai-deepfake-scam-hub-in-pampanga-6-taiwanese-nabbed
+    "Pampanga-scam-hub-2026-12": "cdaf7d285f56 b28f7609ab26 3218d7916b67 1a1147ad88d5",
+    # SIM swapping, 600 millions de pesos, la PME de Quilmes est l'une des victimes : https://datajudicial.com.ar/2026/12/23/megaestafa-millonaria-con-ia-una-pyme-de-quilmes-entre-las-victimas-de-un-golpe-de-mas-de-600-millones-de-pesos/
+    "Argentina-SIM-swapping-2026-12": "df10dc0e946d d54bf9ea4a08 2403d061d9e4 c002359fe010",
+    # Vimm's Lair est l'un des cinq sites : https://thehackernews.com/2026/12/attacker-uses-ai-to-hijack-five-gaming.html
+    "Five-download-sites-2026-12": "f53af1ab990d 68bf267fb777",
+    "Dataiku-2026-12": "aa498070825e 7865d578951a",
+    "Allstate-2026-12": "2a9bc1f95206 2d6c82d11ca8",
+    "Interac-2026-12": "b68d65703cf1 c9c26b8016ba",
+    "Ivanti-2026-12": "790ff479f889 d2d7c74dd0a0",
     # agents d'OpenAI contre Hugging Face (11-13.07.2026) : https://en.wikipedia.org/wiki/OpenAI_rogue_agent_breach_of_Hugging_Face
     "OpenAI-HuggingFace-2026-07": "0dacd0de3273 844f34ab5ffe f94683f966a5 7cad8a4c8c09 8122fc4d4a96 c4b96f8b0c82 a792198585d8 e6a3d06ff593 e47f8ef072e7 9a7e2a22c86f bf4105216fe3 61652a088ae4 77d7bfcd5e7d 6b5aca1deebd 5e55ad0fd66a f872dfc9652a e019b6b13cd0",
 }
@@ -122,7 +132,9 @@ NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82
                        # audit externe 29.12.2026 : cas annoncés par l'OFCS (28.12, 24.11 et ses reprises), arnaques (28.07), interview (25.12)
                        "af6d13fed43e 85dfba1d46d1 169ac2ba4e44 76e19ac6543e 96f5521eef05 9e4f771886e4 "
                        # audit Codex 31.12.2026 : statistique Cloudflare (+3 000 %), pas un incident
-                       "85e98ed53539".split())
+                       "85e98ed53539 "
+                       # audit externe 31.12.2026 : triche à un examen (trois), vente de serveurs (Megaspeed), fraude scientifique, sondage de la RBI, interview sur la DGT
+                       "188499777df7 b3a0bb1782f8 cd3468e86690 27db85ff09d5 1d5a7c26b866 760e8a5b4aa8 dd70c6617c32".split())
 
 
 def link_id(link: str) -> str:

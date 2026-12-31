@@ -101,7 +101,7 @@ TREND_RE = re.compile(r"\bstates sued? ai (giants|companies)|comment (rep[ée]re
                       r"\bsays AI is increasingly|watchdog sees|sees (a )?big increase|"
                       # 25.12 : chiffres de tendance, fiches « avis et retraits » d'un faux site, grand ménage d'une plateforme : pas une attaque
                       r"\b(jump\w*|surge\w*|hausse|bondi\w*)\b.{0,60}\d ?(%|prozent)|\d ?(%|prozent).{0,60}\b(jump\w*|surge\w*|hausse|mehr hilferufe)|"
-                      r"erfahrungen, auszahlung|(täuschung|schummel\w*).{0,60}prüfung|\bexam cheating\b|triche.{0,40}\bexamen|\b(kills|removes|takes down|purges)\b.{0,30}\b[\d,.]+ (pages|accounts|sites|domains)\b", re.I)
+                      r"erfahrungen, auszahlung|(täuschung|schummel\w*).{0,60}prüfung|\bexam cheating\b|triche.{0,40}\bexamen|(fraude|tricherie) (à|a) l.examen|pr[üu]fungs(bogen|teilnehmer|betrug)|\b(kills|removes|takes down|purges)\b.{0,30}\b[\d,.]+ (pages|accounts|sites|domains)\b", re.I)
 
 
 def topic(title: str) -> str:
