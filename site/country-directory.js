@@ -1,0 +1,43 @@
+/* Country list for the pickers (codes), countries that our collection follows (supported) and official local contacts.
+   supported = collector/countries.py of ExploitWatch: a country outside it is "not covered", never zero. */
+window.TTWDirectory={
+  codes: 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' '),
+  supported: new Set('CH FR DE IT AT LI GB IE ES PT BE NL LU DK SE NO FI IS PL CZ SK HU SI HR RS BA RO BG GR CY MT EE LV LT UA MD MC AL MK ME RU BY AD SM XK TR US CA MX BR AR CL CO PE CN JP KR IN SG TW HK ID TH VN MY PH PK AU NZ IL AE SA IR QA ZA NG EG MA LY KE DZ TN VE EC UY PY BO GT CR PA DO CU GH CI SN CM ET TZ UG RW AO MU ZM ZW NA BD LK NP KZ KH MM UZ GE SY LB MG NC TT KN'.split(' ')),
+  resources:{
+    BG:[['CERT Bulgaria','https://www.govcert.bg/en/'],['Bulgarian Posts · scam advice','https://www.bgpost.bg/en/izmami']],
+    BE:[['Safeonweb','https://safeonweb.be/']],
+    FR:[['CERT-FR','https://cert.cyber.gouv.fr/'],['Cybermalveillance.gouv.fr','https://www.cybermalveillance.gouv.fr/']],
+    CH:[['Swiss Threat Watch · cantons','https://swissthreatwatch.ch/'],['NCSC Switzerland','https://www.bacs.admin.ch/']],
+    LU:[['CIRCL Luxembourg','https://www.circl.lu/']],
+    GB:[['NCSC United Kingdom','https://www.ncsc.gov.uk/']],
+    AU:[['Australian Cyber Security Centre','https://www.cyber.gov.au/']],
+    CA:[['Canadian Centre for Cyber Security','https://www.cyber.gc.ca/en']],
+    US:[['CISA','https://www.cisa.gov/']],
+    DE:[['BSI','https://www.bsi.bund.de/EN/']],
+    AT:[['CERT.at','https://www.cert.at/en/']],
+    IT:[['National Cybersecurity Agency (ACN)','https://www.acn.gov.it/portale/en/home']],
+    ES:[['INCIBE-CERT','https://www.incibe.es/en/incibe-cert']],
+    NL:[['NCSC Netherlands','https://www.ncsc.nl/en']],
+    IE:[['NCSC Ireland','https://www.ncsc.gov.ie/']],
+    DK:[['Danish Agency for Civil Protection (SAMSIK)','https://samsik.dk/']],
+    SE:[['CERT-SE','https://www.cert.se/']],
+    NO:[['National Security Authority (NSM)','https://nsm.no/']],
+    FI:[['NCSC Finland','https://www.kyberturvallisuuskeskus.fi/en/']],
+    PL:[['CERT Polska','https://cert.pl/en/']],
+    CZ:[['NÚKIB','https://nukib.gov.cz/en/']],
+    SK:[['SK-CERT','https://www.sk-cert.sk/en/']],
+    SI:[['SI-CERT','https://www.cert.si/en/']],
+    HR:[['CERT.hr','https://cert.hr/en/']],
+    HU:[['NCSC Hungary','https://en.nki.gov.hu/']],
+    EE:[['Information System Authority (RIA)','https://www.ria.ee/en']],
+    LV:[['CERT.LV','https://cert.lv/en/']],
+    UA:[['CERT-UA','https://cert.gov.ua/']],
+    JP:[['JPCERT/CC','https://www.jpcert.or.jp/english/']],
+    KR:[['KrCERT/CC','https://www.krcert.or.kr/']],
+    SG:[['Cyber Security Agency of Singapore','https://www.csa.gov.sg/']],
+    HK:[['HKCERT','https://www.hkcert.org/']],
+    MY:[['MyCERT','https://www.mycert.org.my/']],
+    NZ:[['NCSC New Zealand','https://www.ncsc.govt.nz/']],
+    BR:[['CERT.br','https://cert.br/en/']]
+  }
+};

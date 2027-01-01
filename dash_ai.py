@@ -1,7 +1,10 @@
 """Données de dashboard.html : dash.json (une ligne courte par histoire et par faille) et dash_list.json (30 derniers jours, avec liens).
 Jours comptés depuis t0 ; décimales = heure."""
 import datetime as dt
+import hashlib
 import json
+
+from ai_role import ROLES
 
 DAYS, LIST_DAYS = 90, 30
 START = "2026-12-15"   # début de la collecte d'ExploitWatch : avant, il manque des histoires
@@ -36,13 +39,39 @@ def build(ai: dict, themes) -> tuple[dict, dict]:
         used.update(cc)
         rows.append([d, " ".join(cc), s.get("topic") or "research", themes(s["title"])])
         if d >= nowd - LIST_DAYS and str(s.get("link", "")).startswith("http"):
-            lst.append([d, " ".join(cc), "", s["title"][:220], s["link"]])
+            lst.append([d, " ".join(cc), "", s["title"][:220], s["link"], s.get("topic") or "research"])
     cve = [[int(day(c["published"])), c.get("product") or "Other", int(bool(c.get("exploited")))] for c in ai.get("cves") or [] if len(c.get("published") or "") >= 10]
     full = len(ai.get("cves") or []) < 2000   # liste coupée à 2000 : la comparaison ne serait pas juste
     cve = [c for c in cve if c[0] >= -DAYS - 2]
     return ({"t0": str(t0), "now": ai["generated"], "nowd": nowd, "start": int(day(START)), "ai": rows, "cve": cve,
              "cve0": min((c[0] for c in cve), default=0) if full else 1e9,
              "cc": {c: [countries[c]["name"], region(c, countries)] for c in sorted(used)}}, {"t0": str(t0), "items": lst})
+
+
+def cases(ai: dict) -> dict:
+    """{pays: contenu de cases/XX.json} : les attaques de dash.json, une fois chacune, lues par country.html. Même format que ExploitWatch.
+    Une histoire IA garde ses sources, pas ses articles un par un : « a » reste vide. Un fichier par pays suivi, même sans attaque."""
+    data, _ = build(ai, lambda t: "")
+    zero = dt.datetime.fromisoformat(data["t0"] + "T00:00:00+00:00")
+    countries = {"KP": {"name": "North Korea", "region": "AS"}, **(ai.get("countries") or {})}
+    by: dict = {c: [] for c in countries}
+    for s in sorted(ai.get("stories") or [], key=lambda s: s.get("date", ""), reverse=True):
+        cc = [c for c in s.get("cc") or [] if c in countries]
+        if s.get("topic") != "attack" or not cc or not s.get("date"):
+            continue
+        t = dt.datetime.fromisoformat((s["date"] if len(s["date"]) > 10 else s["date"] + "T00:00:00+00:00").replace("Z", "+00:00"))
+        d = round(((t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)) - zero).total_seconds() / 86400, 3)   # même arrondi que dash.json
+        if not 0 <= d <= data["nowd"] + 1:
+            continue
+        link = s.get("link", "") if str(s.get("link", "")).startswith(("http://", "https://")) else ""
+        row = {"id": hashlib.sha1(s.get("link", s["title"]).encode()).hexdigest()[:12], "d": d, "first": s["date"], "last": s["date"], "title": s["title"][:220], "link": link,
+               "lang": s.get("lang") or "", "cc": cc, "n": 1 + len(s.get("_aliases") or []), "src": len(set(s.get("sources") or [])),
+               "note": [ROLES[s["ai_role"]]] if s.get("ai_role") in ROLES else [], "a": []}
+        row["note"] += [(s.get("sources") or [""])[0]] if row["src"] == 1 else []
+        for c in cc:
+            by[c].append(row)
+    return {c: {"now": ai["generated"], "nowd": data["nowd"], "cc": c, "names": {k: countries[k]["name"] for k in sorted({k for r in rows for k in r["cc"]})}, "items": rows}
+            for c, rows in by.items()}
 
 
 def spark(ai: dict, n: int = 30) -> dict:
@@ -60,3 +89,6 @@ def spark(ai: dict, n: int = 30) -> dict:
 def write(ai: dict, out, themes) -> None:
     for name, d in zip(("dash.json", "dash_list.json"), build(ai, themes)):
         (out / name).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "cases").mkdir(exist_ok=True)
+    for c, doc in cases(ai).items():
+        (out / "cases" / f"{c}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
