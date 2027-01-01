@@ -198,6 +198,9 @@ def build() -> None:
         summary["cves"] = {"exploited": [cv(c) for c in sorted((c for c in cves if c.get("exploited")), key=lambda c: c.get("published", ""), reverse=True)[:5]],
                            "dangerous": [cv(c) for c in sorted(cves, key=lambda c: (c.get("epss") or 0, c.get("cvss") or 0), reverse=True)[:5]],
                            "new_critical": [cv(c) for c in sorted((c for c in cves if (c.get("cvss") or 0) >= 9), key=lambda c: c.get("published", ""), reverse=True)[:5]]}
+        import alerts_ai   # alertes seules, reprises par The Threat Watch
+        (OUT / "alerts.json").write_text(json.dumps({"generated": ai.get("generated"), "items": alerts_ai.build(ai, dt.datetime.fromisoformat(ai["generated"].replace("Z", "+00:00")))},
+                                                    ensure_ascii=False), encoding="utf-8")
         (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
         top_ai(cves, now)
         last = now.year - 1

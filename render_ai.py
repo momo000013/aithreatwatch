@@ -8,6 +8,7 @@ import random
 import re
 from pathlib import Path
 
+import alerts_ai
 import collect_ai
 from ai_role import ROLES
 
@@ -206,6 +207,7 @@ def render(data_path: Path, cfg: dict) -> str:
     NOW_Y = _d.datetime.now(_d.timezone.utc).year
     d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": [], "sources": [], "generated": NOW.isoformat()}
     st, cv = d["stories"], d["cves"]
+    alerts_js = json.dumps(alerts_ai.build(d, dt.datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))), ensure_ascii=False).replace("</", "<\\/")
     flows_js = json.dumps({"f": [{k: x[k] for k in ("from", "to", "date", "title")} for x in d.get("flows", [])], "p": d.get("flow_pts", {})}, ensure_ascii=False).replace("</", "<\\/")
     age = lambda s: (NOW - dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))).total_seconds() / 86400
     week, day = [s for s in st if age(s) < 7], [s for s in st if age(s) < 1]
@@ -270,7 +272,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23a78bfa' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2' fill='%23f85149'/%3E%3C/svg%3E">
 </head><body class="ai">
 <header class="top"><a class="brand" href="./" title="Back to top" style="text-decoration:none">{ICON}<div><strong>AI Threat Watch</strong><span>AI × cybersecurity</span></div></a>
-<nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#news">Latest</a><a href="#incidents">Incidents</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><div class="dd"><button type="button">Archive <span class="car">▾</span></button><div class="ddm"><a href="register.html">Register of attacks</a><a href="brief/">Past weekly briefs</a><a href="retro/">Monthly retrospectives</a><a href="top/{NOW_Y}.html">Top 15 · {NOW_Y}</a></div></div><a href="dashboard.html" class="navbtn dash">Dashboard</a><a href="brief.html" class="navbtn">Weekly brief</a><a href="#subscribe">Subscribe</a></nav>
+<nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#alerts">Alerts <b class="badge" id="alert-count"></b></a><a href="#news">Latest</a><a href="#incidents">Incidents</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><div class="dd"><button type="button">Archive <span class="car">▾</span></button><div class="ddm"><a href="register.html">Register of attacks</a><a href="brief/">Past weekly briefs</a><a href="retro/">Monthly retrospectives</a><a href="top/{NOW_Y}.html">Top 15 · {NOW_Y}</a></div></div><a href="dashboard.html" class="navbtn dash">Dashboard</a><a href="brief.html" class="navbtn">Weekly brief</a><a href="#subscribe">Subscribe</a></nav>
 <div class="tright"><button class="sbtn" id="sbtn" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
 <button class="sbtn" id="wallbtn" title="Wall mode: full screen, views rotate every 20 s (Esc to exit)"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Wall</span></button>
 <div class="pulse ok"><i></i><span>{count} · {ago(d.get("generated", NOW.isoformat()))}</span></div></div></header>
@@ -288,7 +290,14 @@ def render(data_path: Path, cfg: dict) -> str:
 <div class="kpis" id="kpis">{kpi('AI security stories · <span class="pp">7d</span>', '<span id="k1">' + str(k[0]) + '</span>', "worldwide, de-duplicated", "var(--violet)")}{kpi('AI-driven attacks · <span class="pp">7d</span>', '<span id="k2">' + str(k[1]) + '</span>', "reported by the press", "var(--red)")}{kpi('CVEs in AI tools · <span class="pp">7d</span>', '<span id="k3">' + str(k[2]) + '</span>', "LangChain, Ollama, MCP, Copilot…", "var(--amber)")}{kpi('Critical · CVSS ≥ 9 · <span class="pp">7d</span>', '<span id="k4">' + str(k[3]) + '</span>', "in AI tools", "var(--red)")}{kpi('Exploited in the wild · <span class="pp">7d</span>', '<span id="k5">' + str(k[4]) + '</span>', "AI-tool CVEs in CISA KEV", "var(--teal)")}</div>
 </section>
 <section id="map"><div class="sec-head"><h2><span class="livedot"></span> Where AI threats hit</h2><p>Where AI security stories happen, over the selected period. Click a country on the map or in the list to filter the stories below.</p></div>{mapsec}</section>
-<section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
+<section id="alerts">
+    <div class="sec-head"><h2><span class="livedot"></span> Active alerts</h2><p>Raised automatically over the last 7 days: flaws in AI tools that are exploited in the wild, critical flaws in AI tools with a high exploitation probability, and attacks that use or target AI, confirmed or reported by several sources.</p></div>
+    <div class="chips" id="alert-chips"></div>
+    <div class="alerts" id="alert-list"></div>
+    <button class="more" id="alert-more" type="button" hidden>Show all</button>
+  </section>
+
+  <section id="news"><div class="sec-head"><h2>Latest</h2><p>AI security stories from the professional press, vendors, CERTs and specialist AI researchers.</p></div>
 <div class="seg" id="aiseg"><button data-v="all" class="on">All</button><button data-v="attack">Attacks</button><button data-v="vuln">Vulnerabilities</button><button data-v="policy">Policy</button><button data-v="research">Research</button></div>
 <div class="seg" id="airole" style="margin-top:8px;flex-wrap:wrap" role="group" aria-label="Part played by AI in the attacks">{"".join(f'<button data-v="{r}" aria-pressed="false">{esc(n)} · <i style="font-style:normal">{sum((s.get("ai_role") or "unclear") == r for s in attacks)}</i></button>' for r, n in ROLES.items())}</div>
 <div class="seg" id="aitheme" style="margin-top:8px;flex-wrap:wrap"><button data-v="all" class="on">All themes</button>{"".join(f'<button data-v="{k}">{esc(n)}</button>' for k, n, _ in THEMES)}</div>
@@ -432,4 +441,4 @@ document.getElementById('news').scrollIntoView();dlg.showModal();spotAfter(()=>{
 document.querySelectorAll('.list[data-page]').forEach(l=>{{const its=[...l.querySelectorAll(':scope > .it')],btn=l.nextElementSibling;let n=+l.dataset.page;
 const show=()=>{{its.forEach((x,i)=>x.hidden=i>=n);const r=its.length-n;btn.hidden=r<=0;btn.textContent=`Show more · ${{r}} more`}};btn.onclick=()=>{{n+=10;show()}};show()}});
 const tt=document.getElementById('totop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{{passive:true}});tt.onclick=()=>scrollTo({{top:0,behavior:'smooth'}});
-</script><script src="counts.js?v={VER}"></script><script src="xmas.js?v=202612302030" defer></script></body></html>'''
+</script><script src="alerts.js?v={VER}"></script><script>showAlerts({alerts_js},{json.dumps(d.get("generated"))})</script><script src="counts.js?v={VER}"></script><script src="xmas.js?v=202612302030" defer></script></body></html>'''
