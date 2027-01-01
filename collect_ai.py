@@ -52,10 +52,10 @@ EXTRA_FEEDS = [
     ("Google DeepMind · security", "https://deepmind.google/blog/rss.xml", "sec"),
     # grande presse (Google News) : attaques par ou contre l'IA, deepfakes, fraudes IA
     ("International press · AI threats", "https://news.google.com/rss/search?q=%28%22prompt+injection%22+OR+deepfake+OR+%22AI-powered%22+OR+%22AI+agent%22+OR+jailbreak+OR+%22voice+cloning%22%29+%28attack+OR+fraud+OR+scam+OR+hack+OR+breach+OR+vulnerability%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"),
-    ("Presse francophone · menaces IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligence+artificielle%22+OR+%22IA%22%29+%28arnaque+OR+fraude+OR+cyberattaque+OR+piratage+OR+escroquerie%29+when%3A3d&hl=fr&gl=CH&ceid=CH:fr"),
-    ("Presse germanophone · KI-Bedrohungen", "https://news.google.com/rss/search?q=%28Deepfake+OR+%22k%C3%BCnstliche+Intelligenz%22+OR+KI%29+%28Betrug+OR+Cyberangriff+OR+Hackerangriff+OR+Datenleck%29+when%3A3d&hl=de&gl=CH&ceid=CH:de"),
-    ("Stampa italiana · minacce IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligenza+artificiale%22%29+%28truffa+OR+attacco+hacker+OR+cyberattacco+OR+%22violazione+dei+dati%22%29+when%3A3d&hl=it&gl=CH&ceid=CH:it"),
-    ("Prensa en español · amenazas IA", "https://news.google.com/rss/search?q=%28deepfake+OR+%22inteligencia+artificial%22%29+%28estafa+OR+ciberataque+OR+hackeo+OR+%22filtraci%C3%B3n+de+datos%22%29+when%3A3d&hl=es-419&gl=MX&ceid=MX:es-419"),
+    ("French-language press · AI threats", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligence+artificielle%22+OR+%22IA%22%29+%28arnaque+OR+fraude+OR+cyberattaque+OR+piratage+OR+escroquerie%29+when%3A3d&hl=fr&gl=CH&ceid=CH:fr"),
+    ("German-language press · AI threats", "https://news.google.com/rss/search?q=%28Deepfake+OR+%22k%C3%BCnstliche+Intelligenz%22+OR+KI%29+%28Betrug+OR+Cyberangriff+OR+Hackerangriff+OR+Datenleck%29+when%3A3d&hl=de&gl=CH&ceid=CH:de"),
+    ("Italian press · AI threats", "https://news.google.com/rss/search?q=%28deepfake+OR+%22intelligenza+artificiale%22%29+%28truffa+OR+attacco+hacker+OR+cyberattacco+OR+%22violazione+dei+dati%22%29+when%3A3d&hl=it&gl=CH&ceid=CH:it"),
+    ("Spanish-language press · AI threats", "https://news.google.com/rss/search?q=%28deepfake+OR+%22inteligencia+artificial%22%29+%28estafa+OR+ciberataque+OR+hackeo+OR+%22filtraci%C3%B3n+de+datos%22%29+when%3A3d&hl=es-419&gl=MX&ceid=MX:es-419"),
     ("Anthropic", "https://news.google.com/rss/search?q=site:anthropic.com+when:60d&hl=en-US&gl=US&ceid=US:en", "sec"),
     ("HiddenLayer", "https://news.google.com/rss/search?q=site:hiddenlayer.com+when:60d&hl=en-US&gl=US&ceid=US:en", "sec"),
     ("AI labs · threat reports", "https://news.google.com/rss/search?q=%28OpenAI+OR+Anthropic%29+%28%22threat+report%22+OR+%22threat+intelligence+report%22+OR+%22malicious+uses%22%29+when%3A14d&hl=en-US&gl=US&ceid=US:en"),
@@ -388,6 +388,8 @@ def main() -> None:
     try:
         d = HTTP.get("https://exploitwatch.net/data.json", timeout=60).json()
         names = d.get("source_names", {})
+        for c in d.get("stories", []):   # les règles lisent le titre d'origine ; la page publiée montre l'anglais (tools/english_out.py)
+            c["title"] = c.get("orig") or c["title"]
         for c in d.get("stories", []):
             if AI_RE.search(c["title"]) and not NOISE_RE.search(c["title"]):
                 out["stories"].append({"title": c["title"], "link": c["link"], "date": c["last"], "summary": c.get("summary", "")[:260],

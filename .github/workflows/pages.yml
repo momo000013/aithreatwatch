@@ -75,6 +75,8 @@ jobs:
       - run: python tools/stats.py _site
       - run: python tools/totop.py _site
       - run: python tools/center.py _site
+      - run: python tools/english_out.py _site https://exploitwatch.net/titles_en.json   # titres en anglais ; l'original dessous
+        continue-on-error: true
       - name: Boutons de période (contrôle avant publication)
         # un compteur faux arrête le passage ici : l'ancienne version reste en ligne
         timeout-minutes: 5
