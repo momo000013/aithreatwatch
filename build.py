@@ -157,6 +157,11 @@ def build() -> None:
         register_ai.build(ROOT / "data" / "ai.json", OUT, ROOT)
     except Exception as e:  # noqa: BLE001
         print(f"registre IA : {e}")
+    try:   # fiche ARTEX : derniers cas du registre
+        import artex_page
+        artex_page.build(ROOT, OUT)
+    except Exception as e:  # noqa: BLE001
+        print(f"fiche ARTEX : {e}")
     try:   # résumé léger pour la page d'entrée commune (thethreatwatch.com)
         import datetime as _dt
         ai = json.loads((ROOT / "data" / "ai.json").read_text(encoding="utf-8"))

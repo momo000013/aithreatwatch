@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTEX: the AI attack framework explained, detection and defence · AI Threat Watch</title>
+<meta name="description" content="What ARTEX is, who uses it, how to detect it and what to do: a defender's page built on the FBI, CISA, CERT-EU, Swiss NCSC, Microsoft, Google and CrowdStrike reports.">
+<link rel="canonical" href="https://aithreatwatch.net/artex.html">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>.legal{max-width:860px;margin:40px auto;padding:0 20px 60px;line-height:1.65}.legal h1{font-size:32px;margin:0 0 6px}.legal h2{font-size:22px;margin:40px 0 8px}.legal h3{font-size:17px;margin:24px 0 6px;color:var(--text,#e6edf3)}.legal p,.legal li{color:var(--muted,#8b949e)}.legal li{margin:4px 0}.legal b{color:var(--text,#e6edf3)}.legal a{color:var(--blue,#58a6ff)}.legal .back{font:12px var(--mono,monospace);text-transform:uppercase;letter-spacing:.08em}.legal .tw{overflow-x:auto}.legal table{width:100%;border-collapse:collapse;margin:10px 0}.legal td,.legal th{border-bottom:1px solid var(--line,#2a3340);padding:8px 6px;text-align:left;vertical-align:top;color:var(--muted,#8b949e);overflow-wrap:anywhere}.legal th{color:var(--text,#e6edf3)}.legal td:first-child{color:var(--text,#e6edf3);min-width:120px}.legal code{font:13px var(--mono,monospace);color:var(--text,#e6edf3);overflow-wrap:anywhere}.legal .toc{display:flex;flex-wrap:wrap;gap:8px 16px;margin:18px 0}.legal .key{border:1px solid var(--line,#2a3340);border-radius:10px;padding:4px 20px 10px;margin:20px 0}</style>
+</head><body><main class="legal">
+<p><a class="back" href="./">← AI Threat Watch</a></p>
+<h1>ARTEX: the AI attack framework</h1>
+<p>What it is, who uses it, how to detect it and what to do. For defenders.</p>
+<p class="toc"><a href="#what">What it is</a><a href="#who">Who uses it</a><a href="#detect">How to detect it</a><a href="#do">What to do</a><a href="#timeline">Timeline</a><a href="#follow">Latest cases</a><a href="#sources">Sources</a></p>
+<div class="key"><h3>In short</h3>
+<ul>
+<li>ARTEX is an open-source penetration testing tool in which AI agents carry out an attack almost alone. State-linked groups and criminals have used it since August 2026.</li>
+<li>It brings <b>no new attack technique</b>. It brings speed: privileged access in under three hours in some intrusions, according to the FBI.</li>
+<li>It is <b>noisy</b>. Bursts of activity and repeated failures give it away better than any address list.</li>
+<li>There is no patch for ARTEX itself. The defence is fewer exposed systems, fast updates, strong sign-in, short-lived secrets and automatic containment.</li>
+</ul></div>
+
+<h2 id="what">1. What it is</h2>
+<p>ARTEX was published on GitHub in July 2026 by a developer using the name Autumn-27, for authorised security tests. An operator types a target and a goal in plain language. A planning agent splits the goal into steps, worker agents carry them out with real tools (port scanners, web clients, a browser, a shell), and every result goes into a shared graph that decides the next step.</p>
+<ul>
+<li><b>No AI model of its own.</b> The operator connects one: commercial, open or self-hosted. The FBI says DeepSeek models dominate on the attacker consoles that were analysed. Blocking one AI provider does not stop it.</li>
+<li><b>Mainly web applications and sign-in pages:</b> injection flaws, file uploads, weak access control, password guessing, exposed secrets. After entry, agents move on to cloud accounts and internal networks.</li>
+<li><b>A person still steers.</b> CrowdStrike recovered about 200 short operator prompts in one campaign. The agents did nearly everything else.</li>
+</ul>
+<p><b>Current status.</b> The developer closed the project on 8 October 2026 after reports of abuse; the last open version was 0.3.15. The original GitHub repository has been taken down. Others continue the open code, and modified copies, renamed versions and a commercial edition remain in circulation. In early November, researchers cited by the FBI counted more than 1,600 consoles exposed on the internet. An exposed console is not proof of an attack: some belong to legitimate testers.</p>
+<p><b>A trap for those who download it.</b> Two copies published on Docker Hub, <code>tomicdd/artex</code> and <code>congdonglinux/artex</code>, contained a backdoor that gives a stranger control of the machine. Docker removed them on 5 November, after 7,946 downloads by 3 November (BadByte). A copy already downloaded is still dangerous.</p>
+<p>This page does not link to the tool or to any copy of it.</p>
+
+<h2 id="who">2. Who uses it</h2>
+<p>ARTEX is shared by many groups, so finding it does not tell you who is behind an attack. The names below are those given by the companies that follow these groups.</p>
+<div class="tw"><table>
+<tr><th>Group</th><th>Described as</th><th>What was reported</th></tr>
+<tr><td>VAPOR PANDA</td><td>China-linked (CrowdStrike)</td><td>About 290 organisations <b>targeted</b> in almost 60 countries and territories, including foreign ministries, telecoms and mining companies. Targeted does not mean breached.</td></tr>
+<tr><td>Storm-0940</td><td>China state-aligned (Microsoft)</td><td>Compromise of ConnectWise Cloud Backup, then sign-in attempts at more than 2,250 customer organisations. More than 151,000 failed sign-ins in one campaign.</td></tr>
+<tr><td>Storm-3358</td><td>Criminal, based in Cambodia (Microsoft)</td><td>Financial organisations, mainly in Southeast Asia. Remote access tools installed after a file upload or server request flaw.</td></tr>
+<tr><td>Onyx Sleet, Pearl Sleet</td><td>North Korean groups (Microsoft)</td><td>ARTEX added to their tools. No victim or campaign published.</td></tr>
+<tr><td>Crystal Typhoon, Salt Typhoon</td><td>Chinese groups (Microsoft)</td><td>ARTEX added to their tools. No victim or campaign published.</td></tr>
+<tr><td>Not identified</td><td>Probably criminal, Chinese-speaking (CrowdStrike, moderate confidence)</td><td>South Korean financial institutions; personal data of about 67,000 people taken.</td></tr>
+</table></div>
+<h3>What the authorities say</h3>
+<ul>
+<li><b>FBI</b> (13 November and 5 December 2026): malicious use since at least August, in finance, government, technology, defence, energy, healthcare and other sectors.</li>
+<li><b>CISA</b> (30 November): numerous incidents involving ARTEX and similar tools at US federal agencies, local governments and critical infrastructure.</li>
+<li><b>CERT-EU</b> (5 November): AI-driven activity against EU institutions that "highly likely" involved ARTEX.</li>
+</ul>
+<h3 id="switzerland">In Switzerland</h3>
+<ul>
+<li>On 24 November 2026 the National Cyber Security Centre (NCSC, known as BACS in German and OFCS in French) confirmed the first attacks carried out with AI agents against Swiss companies and critical infrastructure. It names ARTEX and CyberStrikeAI as examples of such tools. It does not say which tool was used in each case.</li>
+<li>On 16 December it reported confirmed cases in public administration, education, IT services, logistics, energy, finance and insurance, telecommunications and transport. It had found traces of more than 1,000 incidents involving AI agents and warned 17 affected companies in Switzerland.</li>
+<li>Critical infrastructure operators sent 82 reports in November, against about 40 in a usual month, and 101 in the first two weeks of December. AI agents were confirmed in only some of them. Data leaks occurred; no outage was caused directly by the attacks known to the NCSC.</li>
+<li>Security Joes found an exposed ARTEX server whose Russian-speaking operator had listed Swiss telecoms and cloud providers as targets. The researchers have no confirmation that either of the two assessed providers was breached.</li>
+</ul>
+
+<h2 id="detect">3. How to detect it</h2>
+<p>Look for behaviour first. Microsoft calls it the most reliable and durable signal: addresses change within minutes and names can be changed at will. A match needs checking; <b>no match proves nothing</b>.</p>
+<h3>Behaviour</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>What to look for</th></tr>
+<tr><td>Web server, WAF</td><td>One address asking for 100 or more different paths in a minute, with 50 or more errors (Microsoft's threshold). A request for a page that cannot exist, such as <code>/zzz-nonexistent-xyz123</code>, just before a series of guesses.</td></tr>
+<tr><td>Sign-in logs</td><td>Attempts about one second apart for 20 to 60 minutes. One address trying several applications, with failures and then a success.</td></tr>
+<tr><td>Servers</td><td>A web or database service that starts a shell, <code>curl</code> or PowerShell: ten different commands in five minutes is Microsoft's threshold. New script files with numbered names in a web folder.</td></tr>
+<tr><td>Secrets</td><td>One account reading three or more kinds of secret file in ten minutes: <code>.env</code>, private keys, <code>/etc/shadow</code>, cloud credentials.</td></tr>
+<tr><td>Cloud</td><td>Bursts of trial calls (<code>DryRun</code> in AWS, deployment validation in Azure). A test file written and deleted within a second. An application that adds credentials to itself or gives itself an administrator role.</td></tr>
+<tr><td>Windows domain</td><td>Kerberoasting, DCSync, mass listing of directory objects. Commands that only print test text such as <code>OKQUOTED</code> or <code>OKENC</code> (Huntress).</td></tr>
+<tr><td>Outgoing traffic</td><td>A server that suddenly contacts an AI provider or <code>webhook.site</code>. Both are legitimate services: suspicious only together with other signs.</td></tr>
+</table></div>
+<h3>Traces that carry its name</h3>
+<ul>
+<li><b>User agents:</b> <code>artex-enrich/*</code> and <code>norma/*</code> (Microsoft), <code>artex-auth-pentest</code> (FBI). Other tools built on the same library can also send <code>norma</code>.</li>
+<li><b>Files and accounts:</b> <code>artex-probe-</code> followed by a number, accounts containing <code>ArtexProbe</code> (Google); names starting with <code>artx</code>, folder <code>C:\ProgramData\artx5v\</code> (CrowdStrike).</li>
+<li><b>Antivirus:</b> Microsoft Defender reports it as <code>Behavior:Win64/ArtexAI</code>.</li>
+<li><b>Consoles:</b> page titles starting with "ARTEX", port 8787 by default. Artex is also the name of ordinary companies.</li>
+</ul>
+<h3>Addresses published by the FBI and Microsoft</h3>
+<p>These are hunting leads for August to November 2026, not a blocklist. The FBI warns that cloud addresses are reassigned: check them against your own logs before blocking.</p>
+<div class="tw"><table>
+<tr><th>Campaign</th><th>Addresses (written with [.] so that they cannot be clicked)</th></tr>
+<tr><td>ConnectWise, Storm-0940</td><td><code>144.172.64[.]60</code>, <code>144.172.64[.]99</code>, <code>144.172.64[.]128</code></td></tr>
+<tr><td>Storm-3358</td><td><code>91.92.240[.]238</code>, <code>85.11.168[.]45</code>, <code>31.77.229[.]35</code>; control servers <code>85.11.167[.]52</code>, <code>199.19.95[.]66</code> to <code>199.19.95[.]68</code></td></tr>
+<tr><td>South Korean finance</td><td><code>38.244.50[.]120</code></td></tr>
+</table></div>
+<p>The FBI's notice of 5 December lists 102 more addresses. You can paste an address into <a href="https://exploitwatch.net/check.html">Check indicators</a> on ExploitWatch.</p>
+<h3>Ready-made rules</h3>
+<ul>
+<li><b><a href="https://cyberlabx.ch/harden/artex-detection.html" target="_blank" rel="noopener">CyberLabX</a></b>: our hands-on guide, with commands to run on your own logs.</li>
+<li><a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/" target="_blank" rel="noopener">Microsoft</a>: hunting queries for Defender XDR and Sentinel, with thresholds.</li>
+<li><a href="https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting" target="_blank" rel="noopener">ThreatDefence</a>: indicators and explanations, with <a href="https://github.com/ThreatDefence/agentic-attack-detections" target="_blank" rel="noopener">free detection rules on GitHub</a> (KQL, Sigma, Splunk, Suricata, YARA; MIT licence).</li>
+<li><a href="https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks" target="_blank" rel="noopener">CISA</a>: a Sigma rule for suspicious activity.</li>
+<li><a href="https://www.huntress.com/blog/detecting-artex-intrusions" target="_blank" rel="noopener">Huntress</a>: traces seen on Windows machines during real intrusions.</li>
+<li><a href="https://www.reversinglabs.com/blog/threat-researchers-notebook-detection-strategies-for-artex-and-related-forks" target="_blank" rel="noopener">ReversingLabs</a> and <a href="https://badbyte.io/artex-backdoor-docker-image/" target="_blank" rel="noopener">BadByte</a>: analysis of modified copies and of the backdoored Docker images.</li>
+<li><a href="https://www.upwind.io/blog/mdr/artex-reaches-the-financial-sector-what-storm-3358s-agentic-attacks-look-like-in-the-cloud" target="_blank" rel="noopener">Upwind</a>: what an attack looks like on cloud servers.</li>
+</ul>
+
+<h2 id="do">4. What to do</h2>
+<h3>This week</h3>
+<ol>
+<li><b>List what is visible from the internet</b>, including forgotten systems: partner portals, mobile back ends, old services, test sites. Remove or restrict what does not need to be public.</li>
+<li><b>Install critical updates within 24 hours</b> on internet-facing systems, as the Swiss NCSC asks. If you cannot, restrict access or take the system offline.</li>
+<li><b>Turn on multi-factor sign-in everywhere</b>, passkeys first for administrators. Block old sign-in methods.</li>
+<li><b>Find and replace exposed secrets</b>: code repositories, <code>.env</code> files, build pipelines, container images. In one case Microsoft saw an agent go from a secret found on GitHub to a company's key vault in five minutes.</li>
+</ol>
+<h3>This month</h3>
+<ul>
+<li><b>Contain automatically.</b> The FBI advises that revoking accounts and isolating machines should not wait for a person. Decide in advance who may shut down what.</li>
+<li><b>Use short-lived credentials</b> and the fewest rights possible for applications and service accounts, not only for people.</li>
+<li><b>Slow down bursts:</b> rate limits, web application firewall in blocking mode, limits on password reset and sign-up pages.</li>
+<li><b>Restrict outgoing traffic</b> from servers to the destinations they need.</li>
+<li><b>Send logs to a separate, protected place</b> and keep them long enough to search back to August 2026.</li>
+<li><b>Set decoys:</b> fake accounts and fake keys that nobody should ever use. Several studies show that these agents take the bait.</li>
+<li><b>Fix small weaknesses too.</b> CERT-EU advises keeping minor findings on the list, because these tools chain them together.</li>
+</ul>
+<h3>If you find traces</h3>
+<ol>
+<li>Isolate the machine and revoke the accounts, keys and sessions involved. Keep the logs, but do not wait for a full export before you contain.</li>
+<li>Assume that the attacker has already moved on. Look at the first contact and at the minutes that follow, then at cloud accounts, applications with new credentials, new administrators, tunnels and scheduled tasks.</li>
+<li>Expect a return by another route: in one case handled by Eye Security, the agents came back within an hour. Close the entry point, not only the address.</li>
+<li>Replace every secret that the machine could read.</li>
+<li>If you ran one of the two backdoored Docker images, treat that machine as compromised.</li>
+<li><b>Report it.</b> In Switzerland: <a href="https://report.ncsc.admin.ch/" target="_blank" rel="noopener">report.ncsc.admin.ch</a>, even if the attack failed; critical infrastructure has a legal duty to report. In the United States: <a href="https://www.ic3.gov/" target="_blank" rel="noopener">ic3.gov</a>. Elsewhere: your national cyber security centre.</li>
+</ol>
+
+<h2 id="timeline">Timeline</h2>
+<div class="tw"><table>
+<tr><td>July 2026</td><td>ARTEX published on GitHub.</td></tr>
+<tr><td>August</td><td>First malicious use known to the FBI.</td></tr>
+<tr><td>7 October</td><td>CrowdStrike describes attacks on South Korean finance.</td></tr>
+<tr><td>8 October</td><td>The developer closes the project. Copies continue.</td></tr>
+<tr><td>21 October</td><td>Microsoft links ARTEX to the ConnectWise compromise by Storm-0940.</td></tr>
+<tr><td>29 October</td><td>CrowdStrike publishes the VAPOR PANDA campaign.</td></tr>
+<tr><td>5 November</td><td>CERT-EU warning. Docker removes the backdoored images.</td></tr>
+<tr><td>13 November</td><td>First FBI alert.</td></tr>
+<tr><td>24 November</td><td>Switzerland confirms its first attacks with AI agents.</td></tr>
+<tr><td>25 November</td><td>Microsoft names six groups that use ARTEX.</td></tr>
+<tr><td>30 November</td><td>CISA alert.</td></tr>
+<tr><td>5 December</td><td>Second FBI notice, with 102 addresses.</td></tr>
+<tr><td>10 December</td><td>CrowdStrike raises the VAPOR PANDA count to about 290 organisations targeted.</td></tr>
+<tr><td>16 December</td><td>Swiss NCSC report on cyber defence in the age of AI.</td></tr>
+<tr><td>December</td><td>Orlando Health, a US hospital group, attributes its outage to an ARTEX attack.</td></tr>
+</table></div>
+
+<h2 id="follow">Latest cases</h2>
+<!--artex-live--><p>See the <a href="register.html">register of AI-driven attacks</a>.</p><!--/artex-live-->
+
+<h2 id="sources">Sources</h2>
+<p>Every figure above comes from one of these pages. Reports disagree on some numbers, because each company sees only part of the activity.</p>
+<ul>
+<li>FBI: <a href="https://www.ic3.gov/CSA/2026/261113.pdf" target="_blank" rel="noopener">alert of 13 November (PDF)</a>, <a href="https://www.ic3.gov/PSA/2026/PSA261205" target="_blank" rel="noopener">notice of 5 December</a></li>
+<li>CISA: <a href="https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks" target="_blank" rel="noopener">alert of 30 November</a></li>
+<li>CERT-EU: <a href="https://cert.europa.eu/blog/from-penetration-testing-to-cyber-threat-beware-of-artex" target="_blank" rel="noopener">Beware of ARTEX</a></li>
+<li>Swiss NCSC: <a href="https://www.bacs.admin.ch/en/26-ki-agenten-1-en" target="_blank" rel="noopener">24 November</a>, <a href="https://www.bacs.admin.ch/en/26-ki-agenten-2-en" target="_blank" rel="noopener">16 December, with the report</a></li>
+<li>Microsoft: <a href="https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/" target="_blank" rel="noopener">Storm-0940</a>, <a href="https://www.microsoft.com/en-us/security/blog/2026/11/06/artex-abuse-expands-as-cybercriminals-target-financial-sector/" target="_blank" rel="noopener">Storm-3358</a>, <a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/" target="_blank" rel="noopener">what defenders need to know</a></li>
+<li>CrowdStrike: <a href="https://www.crowdstrike.com/en-us/blog/unknown-threat-actor-uses-artex-to-target-south-korean-finance/" target="_blank" rel="noopener">South Korean finance</a>, <a href="https://www.crowdstrike.com/en-us/blog/new-details-vapor-panda-global-artex-campaign/" target="_blank" rel="noopener">VAPOR PANDA, 10 December</a></li>
+<li>Google Threat Intelligence and Mandiant: <a href="https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks" target="_blank" rel="noopener">ARTEX and friends</a></li>
+<li>Security Joes: <a href="https://securityjoes.com/blog/linking-a-russian-speaking-artex-operator-to-targeted-swiss-critical-infrastructure-attacks" target="_blank" rel="noopener">the exposed server and the Swiss targets</a></li>
+<li>BleepingComputer: <a href="https://www.bleepingcomputer.com/news/security/orlando-health-confirms-ai-powered-artex-cyberattack/" target="_blank" rel="noopener">Orlando Health</a></li>
+<li>Rules and analysis: Huntress, ThreatDefence, ReversingLabs, BadByte and Upwind, linked in section 3.</li>
+</ul>
+<p>General information, not professional advice. An error? Write to <a href="mailto:contact@aithreatwatch.net?subject=AI%20Threat%20Watch%20%E2%80%94%20error%20report">contact@aithreatwatch.net</a>.</p>
+</main></body></html>
