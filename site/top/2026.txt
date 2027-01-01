@@ -1,0 +1,24 @@
+The 15 most dangerous flaws in AI tools · 2026⁠​‌‌‌​‌​​​‌‌‌​‌​​​‌‌‌​‌‌‌​​‌​‌‌​‌​‌‌​​​​‌​‌‌​‌​​‌​​‌​‌‌​‌​‌‌‌​‌​​​‌‌​‌‌‌‌​‌‌‌​​​​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠
+
+1780 vulnerabilities were published in 2026 in AI tools (LangChain, Ollama, MCP servers, vLLM…). The 15 to patch first:
+
+1. CVE-2026-33017 · Langflow · CVSS 9.3 · exploited
+2. CVE-2026-40217 · LiteLLM · CVSS 8.8 · exploited
+3. CVE-2026-42271 · LiteLLM · CVSS 8.7 · exploited
+4. CVE-2026-42208 · LiteLLM · CVSS 9.3 · exploited
+5. CVE-2026-9198 · Langflow · CVSS 9.8 · exploited
+6. CVE-2026-55255 · Langflow · CVSS 8.4 · exploited
+7. CVE-2026-0770 · Langflow · CVSS 9.8 · exploited
+8. CVE-2026-64849 · MLflow · CVSS 8.6 · exploited
+9. CVE-2026-102895 · GPUStack · CVSS 9.8 · exploited
+10. CVE-2026-0769 · Langflow · CVSS 9.8
+11. CVE-2026-59822 · LiteLLM · CVSS 8.8 · exploited
+12. CVE-2026-23744 · inspector · CVSS 9.8
+13. CVE-2026-144435 · AI Guardrails · CVSS 8.5 · exploited
+14. CVE-2025-71334 · Flowise · CVSS 9.3
+15. CVE-2026-107328 · Langflow · CVSS 9.9
+
+From NIST NVD, CISA KEV and FIRST EPSS. Method and live list:
+https://aithreatwatch.net/top/2026.html
+
+#AIsecurity #LLM #cybersecurity #CVE #promptinjection
