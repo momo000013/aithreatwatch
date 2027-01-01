@@ -82,6 +82,16 @@ def possible_doubles(reg: dict, today: dt.date, days: int = 30, gap: int = 7) ->
     return [{"why": "same " + ", ".join(sorted(w)), "rows": [{"id": k, "first": reg[k]["first"], "title": reg[k]["title"], "link": reg[k]["link"]} for k in p]} for p, w in pairs.items()]
 
 
+def merged(reg: dict, root: Path) -> list:
+    """Registre en cours + années d'avant (2018-2025, cas relus un par un), du plus récent au plus ancien."""
+    try:
+        arch = json.loads((root / "data" / "register_ai_archive.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        arch = {}
+    links = {v["link"] for v in reg.values()}
+    return sorted([*reg.values(), *(v for k, v in arch.items() if k not in reg and v["link"] not in links)], key=lambda v: v["first"], reverse=True)
+
+
 def build(data_path: Path, out: Path, root: Path) -> None:
     f = root / "data" / "register_ai.json"
     try:
@@ -126,12 +136,7 @@ def build(data_path: Path, out: Path, root: Path) -> None:
     (out / "review.json").write_text(json.dumps({"about": "Rows waiting for a human check. Nothing here is corrected automatically.", "possible_doubles": doubles}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"registre IA : {len(doubles)} doublons possibles à relire")
     # années avant la collecte (2018-2025) : cas relus un par un, fichier à part que le passage automatique ne modifie jamais
-    try:
-        arch = json.loads((root / "data" / "register_ai_archive.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        arch = {}
-    links = {v["link"] for v in reg.values()}
-    rows = sorted([*reg.values(), *(v for k, v in arch.items() if k not in reg and v["link"] not in links)], key=lambda v: v["first"], reverse=True)
+    rows = merged(reg, root)
     ccs = sorted({x for v in rows for x in v["cc"]}, key=lambda x: COUNTRIES[x][0])
     regs = sorted({COUNTRIES[x][1] for x in ccs if x != "RU"})
     months = sorted({v["first"][:7] for v in rows if v["first"]}, reverse=True)
@@ -199,5 +204,6 @@ td{{padding:9px 6px;border-bottom:1px solid #18202b;vertical-align:top}}td:first
 var N=function(s){return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');};
 function f(){var t=N(q.value),r=fr.value,c=fc.value,m=fm.value,d=fd.value,e=fe.value,n=0,seen={};rows.forEach(function(x){var ok=(!r||x.dataset.r.indexOf(' '+r+' ')>=0)&&(!c||x.dataset.c.indexOf(' '+c+' ')>=0)&&(!m||x.dataset.m===m)&&(!d||x.dataset.f.indexOf(' '+d+' ')>=0)&&(!e||x.dataset.e===e)&&(!t||N(x.textContent).indexOf(t)>=0);x.style.display=ok?'':'none';if(ok){n++;seen[x.dataset.m]=1;}});
 hs.forEach(function(h){h.style.display=seen[h.dataset.mh]?'':'none';});cnt.textContent=n+' attack'+(n===1?'':'s');}
+var pm=(location.search.match(/[?&]m=(\\d{4}-\\d{2})/)||[])[1];if(pm)fm.value=pm;if(fm.selectedIndex<0)fm.value='';
 q.oninput=fr.onchange=fc.onchange=fm.onchange=fd.onchange=fe.onchange=f;f();})();""", encoding="utf-8")
     print(f"registre IA : {len(rows)} attaques")

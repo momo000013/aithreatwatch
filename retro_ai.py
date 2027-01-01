@@ -1,5 +1,6 @@
 """Rétrospectives mensuelles AI Threat Watch (janvier 2023 -> dernier mois terminé).
 
+La partie « attaques » vient du registre (register_ai.py) et est refaite à chaque passage, même pour un mois ancien.
 Sources à historique complet : NIST NVD (failles des outils IA) et CISA KEV (celles exploitées).
 Écrit site/retro/AAAA-MM.html + site/retro/index.html. Les mois déjà générés ne sont pas refaits,
 sauf le dernier mois terminé, ou avec --force.
@@ -8,7 +9,9 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import json
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -16,7 +19,9 @@ from pathlib import Path
 
 import requests
 
+import register_ai
 from collect_ai import AI_PRODUCTS
+from countries_ew import COUNTRIES
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "site" / "retro"
@@ -99,11 +104,41 @@ th{color:#8b949e;font:600 12px JetBrains Mono,Consolas,monospace;text-transform:
 @media(max-width:1024px){td,th{overflow-wrap:anywhere}.nav{flex-wrap:wrap;gap:8px}}@media(max-width:700px){td:nth-child(4),th:nth-child(4){display:none}}"""
 
 
+def load_register():
+    """Attaques du registre par mois. Registre illisible : on arrête, les pages en ligne restent comme elles sont."""
+    reg = json.loads((ROOT / "data" / "register_ai.json").read_text(encoding="utf-8"))
+    by = {}
+    for v in register_ai.merged(reg, ROOT):
+        by.setdefault(v["first"][:7], []).append(v)
+    return by
+
+
+def attacks_kpi(rows):
+    return f"<!--atkk--><div><b>{len(rows)}</b><span>AI-driven attacks reported</span></div><!--/atkk-->"
+
+
+def attacks_html(key, rows):
+    """Attaques du mois menées avec l'IA : toutes celles du registre."""
+    if not rows:
+        return '<!--atk--><h2>AI-driven attacks reported by the press</h2><p class="mut">No attack in the register for this month.</p><!--/atk-->'
+    trs = "".join(f'<tr><td class="mut" style="white-space:nowrap">{esc(v["first"])}</td><td><a href="{esc(v["link"])}" target="_blank" rel="noopener">{esc(v["title"])}</a></td>'
+                  f'<td>{esc(", ".join(COUNTRIES[c][0] for c in v["cc"] if c in COUNTRIES) or "–")}</td><td class="mut">{esc(", ".join(v["sources"]))}</td></tr>'
+                  for v in sorted(rows, key=lambda v: (v["first"], v["title"])))
+    return (f'<!--atk--><h2>AI-driven attacks reported by the press</h2><p class="mut">Cyberattacks and scams carried out with AI. <a href="../register.html?m={key}">This month in the register →</a></p>'
+            f'<table><tr><th>Date</th><th>Attack</th><th style="white-space:nowrap">Country</th><th>Sources</th></tr>{trs}</table><!--/atk-->')
+
+
+def refresh(doc, key, rows):
+    """Remplace la partie « attaques » d'une page déjà écrite."""
+    doc = re.sub(r"<!--atkk-->.*?<!--/atkk-->", lambda _: attacks_kpi(rows), doc, flags=re.S)
+    return re.sub(r"<!--atk-->.*?<!--/atk-->", lambda _: attacks_html(key, rows), doc, flags=re.S)
+
+
 def sev(s):
     return "c" if (s or 0) >= 9 else "h" if (s or 0) >= 7 else "m"
 
 
-def page(key, rows, prev, nxt):
+def page(key, rows, prev, nxt, atk):
     y, m = int(key[:4]), int(key[5:])
     label = f"{MONTHS[m - 1]} {y}"
     crit = [r for r in rows if (r["cvss"] or 0) >= 9]
@@ -114,20 +149,22 @@ def page(key, rows, prev, nxt):
                   f'<td><b>{esc(r["product"])}</b></td><td><span class="sev {sev(r["cvss"])}">{r["cvss"] if r["cvss"] is not None else "–"}</span></td><td class="mut">{esc(r["desc"])}</td></tr>' for r in rows[:80])
     kpis = [("CVEs in AI tools", len(rows)), ("Critical · CVSS ≥ 9", len(crit)), ("Exploited in the wild (KEV)", len(expl)), ("Products affected", len(set(r["product"] for r in rows)))]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{label} · AI security retrospective · AI Threat Watch</title><meta name="description" content="Vulnerabilities in AI tools published in {label} (LangChain, Ollama, MCP, Copilot…), with severity and exploitation status.">
+<title>{label} · AI security retrospective · AI Threat Watch</title><meta name="description" content="AI-driven attacks reported in {label}, and vulnerabilities in AI tools published that month (LangChain, Ollama, MCP, Copilot…), with severity and exploitation status.">
 <link rel="canonical" href="https://aithreatwatch.net/retro/{key}.html"><style>{CSS}</style></head><body>
 <header><a class="back" href="../">Dashboard</a><a class="back" href="./">All retrospectives</a><b>AI THREAT WATCH · MONTHLY RETROSPECTIVE</b><h1>{label}</h1>
-<div class="mut">Vulnerabilities in AI tools and frameworks{f" · <b>month in progress, updated daily (to {UPDATED})</b>" if key == NOW.strftime("%Y-%m") else ""}</div></header>
-<div class="k">{"".join(f"<div><b>{v}</b><span>{esc(k)}</span></div>" for k, v in kpis)}</div>
+<div class="mut">AI-driven attacks, vulnerabilities in AI tools and frameworks{f" · <b>month in progress, updated daily (to {UPDATED})</b>" if key == NOW.strftime("%Y-%m") else ""}</div></header>
+<div class="k">{attacks_kpi(atk)}{"".join(f"<div><b>{v}</b><span>{esc(k)}</span></div>" for k, v in kpis)}</div>
+{attacks_html(key, atk)}
 <h2>Vulnerabilities published this month</h2>
 {f"<p class=mut>Most affected: {esc(', '.join(f'{p} ({n})' for p, n in prods))}. Exploited ones first, then by severity.</p><table><tr><th>CVE</th><th>Product</th><th>CVSS</th><th>Description</th></tr>{trs}</table>" if rows else "<p class=mut>No vulnerability published for the tracked AI tools this month.</p>"}
 <div class="nav"><span>{f'<a href="{prev}.html">← {prev}</a>' if prev else ""}</span><span>{f'<a href="{nxt}.html">{nxt} →</a>' if nxt else '<a href="../brief/">Weekly briefs →</a>'}</span></div>
-<footer>Compiled from public sources (NIST NVD, CISA KEV) · last updated {UPDATED}.<br>AI Threat Watch · Tracked tools: {esc(", ".join(AI_PRODUCTS))}. This product uses the NVD API but is not endorsed or certified by the NVD.</footer></body></html>"""
+<footer>Compiled from our <a href="../register.html">register of attacks</a> and public sources (NIST NVD, CISA KEV) · last updated {UPDATED}. Headlines © their publishers.<br>AI Threat Watch · Tracked tools: {esc(", ".join(AI_PRODUCTS))}. This product uses the NVD API but is not endorsed or certified by the NVD.</footer></body></html>"""
 
 
 def main():
     force = "--force" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
+    reg = load_register()
     allc = collect()
     keys, y, m = [], 2023, 1
     last = (NOW.year, NOW.month)   # le mois en cours est inclus, marqué « in progress »
@@ -137,22 +174,27 @@ def main():
     summary = []
     for i, k in enumerate(keys):
         rows = [c for c in allc if c["published"].startswith(k)]
-        summary.append((k, len(rows), sum((r["cvss"] or 0) >= 9 for r in rows), sum(r["kev"] for r in rows)))
+        summary.append((k, len(rows), sum((r["cvss"] or 0) >= 9 for r in rows), sum(r["kev"] for r in rows), len(reg.get(k, []))))
         f = OUT / f"{k}.html"
         if f.exists() and not force and i < len(keys) - 2:   # mois en cours + mois précédent toujours refaits
-            continue
-        f.write_text(page(k, rows, keys[i - 1] if i else None, keys[i + 1] if i + 1 < len(keys) else None), encoding="utf-8")
+            old = f.read_text(encoding="utf-8")
+            if "<!--atk-->" in old:
+                new = refresh(old, k, reg.get(k, []))
+                if new != old:
+                    f.write_text(new, encoding="utf-8")
+                continue
+        f.write_text(page(k, rows, keys[i - 1] if i else None, keys[i + 1] if i + 1 < len(keys) else None, reg.get(k, [])), encoding="utf-8")
     blocks = []
     for yr in sorted({k[:4] for k in keys}, reverse=True):
         rs = [s for s in summary if s[0].startswith(yr)]
-        cells = "".join(f'<tr><td><a href="{k}.html">{MONTHS[int(k[5:]) - 1]}</a>{" <span class=mut>· in progress</span>" if k == NOW.strftime("%Y-%m") else ""}</td><td>{n}</td><td>{c}</td><td>{x}</td></tr>' for k, n, c, x in rs)
-        blocks.append(f'<h2>{yr}</h2><table><tr><th>Month</th><th>CVEs in AI tools</th><th>Critical</th><th>Exploited</th></tr>{cells}'
-                      f'<tr><td><b>Total {yr}{" (to date)" if yr == str(NOW.year) else ""}</b></td><td><b>{sum(s[1] for s in rs)}</b></td><td><b>{sum(s[2] for s in rs)}</b></td><td><b>{sum(s[3] for s in rs)}</b></td></tr></table>')
+        cells = "".join(f'<tr><td><a href="{k}.html">{MONTHS[int(k[5:]) - 1]}</a>{" <span class=mut>· in progress</span>" if k == NOW.strftime("%Y-%m") else ""}</td><td>{a}</td><td>{n}</td><td>{c}</td><td>{x}</td></tr>' for k, n, c, x, a in rs)
+        blocks.append(f'<h2>{yr}</h2><table><tr><th>Month</th><th>Attacks</th><th>CVEs in AI tools</th><th>Critical</th><th>Exploited</th></tr>{cells}'
+                      f'<tr><td><b>Total {yr}{" (to date)" if yr == str(NOW.year) else ""}</b></td><td><b>{sum(s[4] for s in rs)}</b></td><td><b>{sum(s[1] for s in rs)}</b></td><td><b>{sum(s[2] for s in rs)}</b></td><td><b>{sum(s[3] for s in rs)}</b></td></tr></table>')
     (OUT / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Monthly AI security retrospectives · AI Threat Watch</title><meta name="description" content="Month by month since 2023: vulnerabilities in AI tools and frameworks, critical flaws, exploitation.">
+<title>Monthly AI security retrospectives · AI Threat Watch</title><meta name="description" content="Month by month since 2023: AI-driven attacks, vulnerabilities in AI tools and frameworks, critical flaws, exploitation.">
 <style>{CSS}</style><style>table{{table-layout:fixed}}td:first-child,th:first-child{{width:34%}}</style></head><body><header><a class="back" href="../">Dashboard</a><a class="back" href="../brief/">Weekly briefs</a><b>AI THREAT WATCH</b><h1>Monthly retrospectives</h1>
-<div class="mut">Every month since January 2023: how many flaws were found in AI tools, how severe, and which were exploited.</div></header>
-{"".join(blocks)}<footer>Compiled from public sources (NIST NVD, CISA KEV) · last updated {UPDATED}. For the latest weeks, see the <a href="../brief/">weekly briefs</a>.<br>AI Threat Watch · AI Threat Watch</footer></body></html>""", encoding="utf-8")
+<div class="mut">Every month since January 2023: which attacks used AI, how many flaws were found in AI tools, how severe, and which were exploited. The few cases reported before 2023 are in the <a href="../register.html">register</a>.</div></header>
+{"".join(blocks)}<footer>Compiled from our register of attacks and public sources (NIST NVD, CISA KEV) · last updated {UPDATED}. For the latest weeks, see the <a href="../brief/">weekly briefs</a>.<br>AI Threat Watch · AI Threat Watch</footer></body></html>""", encoding="utf-8")
     print("retro done", len(allc), "CVEs", flush=True)
 
 
