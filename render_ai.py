@@ -207,6 +207,8 @@ def render(data_path: Path, cfg: dict) -> str:
     NOW_Y = _d.datetime.now(_d.timezone.utc).year
     d = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {"stories": [], "cves": [], "sources": [], "generated": NOW.isoformat()}
     st, cv = d["stories"], d["cves"]
+    if sum(str(c.get("published") or "").startswith(str(NOW_Y)) for c in cv) < 15:   # début d'année : moins de 15 failles, la liste finale de l'an passé
+        NOW_Y -= 1
     alerts_js = json.dumps(alerts_ai.build(d, dt.datetime.fromisoformat(d["generated"].replace("Z", "+00:00"))), ensure_ascii=False).replace("</", "<\\/")
     flows_js = json.dumps({"f": [{k: x[k] for k in ("from", "to", "date", "title")} for x in d.get("flows", [])], "p": d.get("flow_pts", {})}, ensure_ascii=False).replace("</", "<\\/")
     age = lambda s: (NOW - dt.datetime.fromisoformat(s["date"].replace("Z", "+00:00"))).total_seconds() / 86400
