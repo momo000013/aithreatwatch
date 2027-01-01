@@ -458,6 +458,7 @@ def main() -> None:
         print(f"nouvelles pages : {st}")
     except Exception as e:  # noqa: BLE001
         print(f"nouvelles pages ignorées : {str(e)[:120]}")
+    out["stories"], notices = reviewed_cases.take_notices(out["stories"])   # avis officiels relus : ni triés ni réunis par l'IA
     # tri par l'IA (Claude Haiku) : retire les articles hors sujet, corrige la catégorie ; sans clé, rien ne change
     try:
         import ai_relevance
@@ -536,6 +537,7 @@ def main() -> None:
                     flows.append({"from": src[0], "to": dst, "date": s["date"][:10], "title": s["title"], "link": s["link"]})
         out["flows"] = flows
         out["flow_pts"] = {cc: [C[cc]["lat"], C[cc]["lon"]] for cc in {f["from"] for f in flows} | {f["to"] for f in flows} if C.get(cc, {}).get("lat") is not None}
+    out["stories"], _ = reviewed_cases.take_notices(out["stories"])   # le tri de l'IA a pu remettre « attaque » sur un lien relu
     ordinary, reviewed_aggregates = reviewed_cases.partition(out["stories"])
     seen, uniq = set(), []
     for s in sorted(ordinary, key=lambda s: s["date"], reverse=True):
@@ -545,6 +547,7 @@ def main() -> None:
             uniq.append(s)
     out["stories"] = merge_same_story(uniq, frozenset(victims), frozenset(common))[:2500]
     out["stories"] = reviewed_cases.restore(reviewed_cases.merge_replays(join_same(out["stories"])), reviewed_aggregates, NOW)
+    out["stories"] = sorted(out["stories"] + notices, key=lambda s: s["date"], reverse=True)
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}

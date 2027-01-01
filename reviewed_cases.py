@@ -136,11 +136,28 @@ NOT_ATTACK = frozenset("780246697a9c 85db6c435e90 736f707eb9cd fa3e3b91dc2e 3d82
                        # audit Codex 31.12.2026 : statistique Cloudflare (+3 000 %), pas un incident
                        "85e98ed53539 "
                        # audit externe 31.12.2026 : triche à un examen (trois), vente de serveurs (Megaspeed), fraude scientifique, sondage de la RBI, interview sur la DGT
-                       "188499777df7 b3a0bb1782f8 cd3468e86690 27db85ff09d5 1d5a7c26b866 760e8a5b4aa8 dd70c6617c32".split())
+                       "188499777df7 b3a0bb1782f8 cd3468e86690 27db85ff09d5 1d5a7c26b866 760e8a5b4aa8 dd70c6617c32 "
+                       # 01.01.2027 : données envoyées par erreur par Anthropic à son prestataire Sift (Golem « Malware », page officielle) : ni piratage ni maliciel
+                       "3b0d5e7e484c 339c32c64d93".split())
 
 
 def link_id(link: str) -> str:
     return hashlib.sha1(link.encode()).hexdigest()[:12]
+
+
+# Avis officiels relus à la main (page de l'entreprise concernée) : leur propre ligne dans les actualités, jamais réunis à une attaque.
+NOTICES = frozenset({"339c32c64d93"})
+
+
+def take_notices(stories: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Sépare les avis officiels (à remettre après les réunions) et sort des attaques les liens de NOT_ATTACK avant toute réunion."""
+    rest, notices = [], []
+    for s in stories:
+        k = link_id(s["link"])
+        if k in NOT_ATTACK and s.get("topic") == "attack":
+            s = dict(s, topic="research")
+        (notices if k in NOTICES else rest).append(s)
+    return rest, notices
 
 
 def merge_replays(stories: list[dict]) -> list[dict]:
