@@ -8,6 +8,7 @@ import random
 import re
 from pathlib import Path
 
+import collect_ai
 from ai_role import ROLES
 
 esc = html.escape
@@ -210,7 +211,8 @@ def render(data_path: Path, cfg: dict) -> str:
     week, day = [s for s in st if age(s) < 7], [s for s in st if age(s) < 1]
     expl, crit = [c for c in cv if c["exploited"]], [c for c in cv if (c["cvss"] or 0) >= 9]
     attacks = [s for s in st if s["topic"] == "attack"]
-    ok = [x for x in d["sources"] if x.get("ok")]
+    n_read = collect_ai.sources_read(d["sources"])
+    count = f"{n_read} sources OK" if n_read else "Number of sources not available"
     mapsec = world_map(st, d.get("countries", {}))
 
     def kpi(label, value, sub, color):
@@ -271,7 +273,7 @@ def render(data_path: Path, cfg: dict) -> str:
 <nav id="nav"><a href="#overview">Overview</a><a href="#map">Map</a><a href="#news">Latest</a><a href="#incidents">Incidents</a><a href="#cves">AI CVEs</a><a href="#guides">Guidance</a><a href="#tools">Test your AI</a><div class="dd"><button type="button">Archive <span class="car">▾</span></button><div class="ddm"><a href="register.html">Register of attacks</a><a href="brief/">Past weekly briefs</a><a href="retro/">Monthly retrospectives</a><a href="top/{NOW_Y}.html">Top 15 · {NOW_Y}</a></div></div><a href="dashboard.html" class="navbtn dash">Dashboard</a><a href="brief.html" class="navbtn">Weekly brief</a><a href="#subscribe">Subscribe</a></nav>
 <div class="tright"><button class="sbtn" id="sbtn" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
 <button class="sbtn" id="wallbtn" title="Wall mode: full screen, views rotate every 20 s (Esc to exit)"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Wall</span></button>
-<div class="pulse ok"><i></i><span>{sum(1 for x in ok if not str(x.get("name", "")).startswith("ExploitWatch")) + sum(int(x.get("count") or 0) for x in ok if str(x.get("name", "")).startswith("ExploitWatch"))} sources OK · {ago(d.get("generated", NOW.isoformat()))}</span></div></div></header>
+<div class="pulse ok"><i></i><span>{count} · {ago(d.get("generated", NOW.isoformat()))}</span></div></div></header>
 <div class="ticker"><span class="tk-label">LIVE</span><div class="tk-track"><div class="tk-move" style="--tk-dur:{max(40, len(tk) * 7)}s">{tkh}{tkh}</div></div></div>
 <main>
 <section class="hero ai-hero" id="overview">{neural()}

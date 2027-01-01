@@ -46,6 +46,18 @@ jobs:
           git diff --cached --quiet || git commit -m "brief archive $(date -u +%Y-W%V)"
           git pull --rebase -X theirs --autostash || git rebase --abort || true
           git push || echo "push impossible, retried next run"
+      - name: Keep last year's Top 15
+        run: |
+          P=$(( $(date -u +%Y) - 1 ))
+          if [ ! -f site/top/$P.html ] && grep -q '"complete": true' _site/top/$P.json 2>/dev/null; then
+            mkdir -p site/top && cp _site/top/$P.html _site/top/$P.json _site/top/$P.txt site/top/
+            pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+            python tools/top_image.py _site/top/$P.json site/top/$P.png --accent "#a78bfa" --accent2 "#7c3aed" --brand "AI THREAT WATCH" --domain aithreatwatch.net --title "The 15 most dangerous flaws|in AI tools · $P" --sub "Published in $P in tracked AI tools · ranked by exploitation, EPSS and severity"
+            cp site/top/$P.png _site/top/$P.png
+            git add -f site/top/$P.html site/top/$P.json site/top/$P.txt site/top/$P.png && git commit -qm "Top 15 $P, final list"
+            git pull --rebase -X theirs -q --autostash || git rebase --abort || true
+            git push -q || true
+          fi
       - name: Top 15 image (daily)
         run: |
           Y=$(date -u +%Y)

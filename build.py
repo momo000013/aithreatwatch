@@ -200,6 +200,9 @@ def build() -> None:
                            "new_critical": [cv(c) for c in sorted((c for c in cves if (c.get("cvss") or 0) >= 9), key=lambda c: c.get("published", ""), reverse=True)[:5]]}
         (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
         top_ai(cves, now)
+        last = now.year - 1
+        if not (ROOT / "site" / "top" / f"{last}.html").exists():   # année finie : liste figée une fois, puis gardée par le workflow
+            top_ai(cves, now, last, ai.get("nvd_errors") == 0)
     except Exception as e:  # noqa: BLE001
         print(f"summary.json : {e}")
     (OUT / "notes").mkdir(exist_ok=True)
@@ -237,9 +240,10 @@ def zwmark(tag: str) -> str:
     """Marqueur invisible (caractères de largeur nulle) pour reconnaître nos textes copiés."""
     return "\u2060" + "".join("\u200b" if b == "0" else "\u200c" for ch in tag.encode() for b in format(ch, "08b")) + "\u2060"
 
-def top_ai(cves, now):
+def top_ai(cves, now, year=None, complete=True):
     """Top 15 des failles des outils d'IA de l'année : exploitées (CISA KEV) d'abord, puis EPSS et CVSS."""
-    y = now.strftime("%Y")
+    y = str(year or now.year)
+    fresh = f"Updated daily · {now.strftime('%d %b %Y')}" if y == now.strftime("%Y") else f"Final list for {y}"
     pool = [c for c in cves if str(c.get("published", "")).startswith(y)]
     for c in pool:
         e = c.get("epss") if isinstance(c.get("epss"), (int, float)) else 0
@@ -250,7 +254,7 @@ def top_ai(cves, now):
              "epss": round(c["epss"] * 100, 1) if isinstance(c.get("epss"), (int, float)) else None, "exploited": bool(c.get("exploited"))}
             for i, c in enumerate(pool)]
     data = {"year": int(y), "site": "AI Threat Watch", "url": f"https://aithreatwatch.net/top/{y}.html", "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "pool": len(pool), "exploited": sum(1 for x in allx if x["exploited"]), "items": allx[:15], "all": allx}
+            "complete": complete, "pool": len(pool), "exploited": sum(1 for x in allx if x["exploited"]), "items": allx[:15], "all": allx}
     d = OUT / "top"
     d.mkdir(exist_ok=True)
     (d / f"{y}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -270,12 +274,12 @@ def top_ai(cves, now):
     rest = "".join(tr(x) for x in allx[15:])
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Top 15 most dangerous flaws in AI tools · {y} · AI Threat Watch</title>
-<meta name="description" content="The 15 most dangerous vulnerabilities found in AI tools in {y} (LangChain, Ollama, MCP servers, vLLM…), from NIST NVD, CISA KEV and FIRST EPSS. Updated daily.">
+<meta name="description" content="The 15 most dangerous vulnerabilities found in AI tools in {y} (LangChain, Ollama, MCP servers, vLLM…), from NIST NVD, CISA KEV and FIRST EPSS. {'Updated daily' if fresh.startswith('Updated') else fresh}.">
 <link rel="canonical" href="https://aithreatwatch.net/top/{y}.html"><meta property="og:title" content="Top 15 most dangerous flaws in AI tools · {y}">
 <meta property="og:image" content="https://aithreatwatch.net/top/{y}.png"><meta name="twitter:card" content="summary_large_image"><style>{TOP_CSS}</style></head><body>
 <div class="nav"><a href="../">← Dashboard</a><a href="../retro/">📅 Monthly retrospectives</a><a href="https://thethreatwatch.com/">The Threat Watch</a><a href="https://exploitwatch.net/top/{y}.html">All software · top {y}</a></div>
 <header><b>AI THREAT WATCH</b><h1>Top 15 most dangerous flaws in AI tools · {y}</h1>
-<p class="mut">Out of {data['pool']} vulnerabilities published in {y} in tracked AI tools, {data['exploited']} confirmed as exploited in the wild. Updated daily · {now.strftime('%d %b %Y')}.</p></header>
+<p class="mut">Out of {data['pool']} vulnerabilities published in {y} in tracked AI tools, {data['exploited']} confirmed as exploited in the wild. {fresh}.</p></header>
 <img class="img" src="{y}.png" alt="Top 15 AI tool vulnerabilities {y}"><p><a href="{y}.png" download>Download the image</a> · <a href="{y}.txt">Text version</a></p>
 <table>{head}{top}</table>
 <details class="box" id="all"><summary style="cursor:pointer;font-weight:600">Show all {data['pool']} AI-tool vulnerabilities of {y} · search by product (LangChain, Ollama…)</summary>
@@ -289,7 +293,7 @@ q.addEventListener('input',f);</script>
 <footer><span style="display:none" data-ref="ttw-ai-top{y}">ttw-ai-top{y}</span>AI Threat Watch · <a href="https://aithreatwatch.net/">aithreatwatch.net</a> · <a href="https://thethreatwatch.com/">The Threat Watch</a> · <a href="../privacy.html">Privacy</a></footer></body></html>"""
     (d / f"{y}.html").write_text(page, encoding="utf-8")
     lines = [f"The 15 most dangerous flaws in AI tools · {y}" + zwmark(f"ttw-ai-top{y}"), "",
-             f"{data['pool']} vulnerabilities were published this year in AI tools (LangChain, Ollama, MCP servers, vLLM…). The 15 to patch first:", ""]
+             f"{data['pool']} vulnerabilities were published {'this year' if fresh.startswith('Updated') else 'in ' + y} in AI tools (LangChain, Ollama, MCP servers, vLLM…). The 15 to patch first:", ""]
     for x in allx[:15]:
         lines.append(f"{x['rank']}. {x['cve']} · {x['product']}" + (f" · CVSS {x['cvss']:.1f}" if x["cvss"] else "") + (" · exploited" if x["exploited"] else ""))
     lines += ["", "From NIST NVD, CISA KEV and FIRST EPSS. Method and live list:", data["url"], "", "#AIsecurity #LLM #cybersecurity #CVE #promptinjection"]

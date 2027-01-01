@@ -62,7 +62,8 @@ EXTRA_FEEDS = [
 ]
 SEC_TITLE_RE = re.compile(r"\b(secur\w*|cyber\w*|threats?|attacks?|attackers?|vulnerabilit\w*|exploit\w*|malicious|misuse|abuse|phishing|malware|fraud|scams?|jailbreak\w*|prompt injection|red.?team\w*|disrupt\w*)\b", re.I)
 AI_PRODUCTS = ["LangChain", "Langflow", "LlamaIndex", "Ollama", "vLLM", "MLflow", "ComfyUI", "Open WebUI", "Flowise",
-               "AnythingLLM", "Hugging Face", "Model Context Protocol", "MCP server", "Copilot", "ChatGPT", "Gradio", "Triton Inference"]
+               "AnythingLLM", "Hugging Face", "Model Context Protocol", "MCP server", "Copilot", "ChatGPT", "Gradio", "Triton Inference",
+               "LiteLLM", "GPUStack", "AI Guardrails"]   # outils IA au catalogue CISA KEV, absents de la liste jusque-là
 
 
 def clean(t: str) -> str:
@@ -338,11 +339,32 @@ def join_same(stories: list) -> list:
     return [s for s in stories if not s.pop("_dup", False)]
 
 
+def feed_key(url: str) -> str:
+    """Même flux écrit de deux façons (http/https, www, barre finale) ; les paramètres sont gardés : deux recherches sont deux flux."""
+    return re.sub(r"^https?://(www\.)?", "", url.strip()).rstrip("/")
+
+
+def sources_read(sources: list):
+    """Nombre de flux lus avec succès, chacun une fois ; None si le décompte d'ExploitWatch manque."""
+    ew = next((x for x in sources if str(x.get("name", "")).startswith("ExploitWatch")), None)
+    if not ew or not ew.get("ok") or not ew.get("count"):
+        return None
+    return int(ew["count"]) + sum(1 for x in sources if x is not ew and x.get("ok") and not (x.get("robots_blocked") or x.get("shared") or x.get("internal")))
+
+
+def nvd_windows(now) -> list:
+    """NVD limite une recherche à 120 jours : 3 fenêtres ; en janvier, une petite fenêtre en plus pour que l'année finie soit entière."""
+    w = [(now - dt.timedelta(days=120 * (k + 1)), now - dt.timedelta(days=120 * k)) for k in range(3)]
+    jan = dt.datetime(now.year - 1, 1, 1, tzinfo=now.tzinfo)
+    return w + [(jan, w[-1][0])] if now.month == 1 and jan < w[-1][0] else w
+
+
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
     victims: set = set()   # noms de victimes des attaques récentes d'ExploitWatch (rares, jamais en minuscules)
     common: set = set()    # mots vus en minuscules dans les titres d'ExploitWatch : jamais des noms
     swiss_names: set = set()   # noms de victimes suisses vus dans ExploitWatch (check 22.12.2026 : Vaudoise, Transa)
+    read_urls: set = set()   # flux déjà lus par ExploitWatch : comptés une seule fois
     # 1) ExploitWatch : 47 sources pro déjà dédoublonnées
     try:
         d = HTTP.get("https://exploitwatch.net/data.json", timeout=60).json()
@@ -369,8 +391,9 @@ def main() -> None:
         victims |= attack_victims(_rec, common)
         kev = (d.get("vulns", {}).get("kev") or {}).get("latest") or []
         exploited = {r["cve"] for r in kev}
-        n_ew = len(d.get("sources") or []) or len(d.get("source_names") or {}) or 100  # same count as ExploitWatch (feeds list)
-        out["sources"].append({"name": f"ExploitWatch ({n_ew} professional sources)", "ok": True, "count": n_ew})
+        n_ew = (d.get("status") or {}).get("sources_ok")   # flux lus avec succès : ni refus (robots.txt) ni panne
+        read_urls = {feed_key(x["url"]) for x in d.get("sources") or [] if x.get("url") and x.get("ok") and not x.get("robots_blocked")}
+        out["sources"].append({"name": f"ExploitWatch ({n_ew or 'several hundred'} professional sources)", "ok": True, "count": n_ew})
     except Exception as e:  # noqa: BLE001
         exploited = set()
         out["sources"].append({"name": "ExploitWatch", "ok": False, "error": str(e)[:120]})
@@ -415,7 +438,7 @@ def main() -> None:
                                        "swiss": bool(gnews and re.search(r"\b(suisse|schweiz\w*|swiss|switzerland|svizzer\w*)\b", title, re.I)),
                                        "specialist": not gnews})
                 n += 1
-            out["sources"].append({"name": name, "ok": len(f.entries) > 0, "items": n})
+            out["sources"].append({"name": name, "ok": len(f.entries) > 0, "items": n, **({"shared": True} if feed_key(url) in read_urls else {})})
             print(f"source {'OK' if f.entries else 'VIDE'} : {name} · {len(f.entries)} entrées, {n} gardées")
         except Exception as e:  # noqa: BLE001
             out["sources"].append({"name": name, "ok": False, "error": str(e)[:120]})
@@ -441,7 +464,7 @@ def main() -> None:
         out["stories"], st = ai_relevance.apply(HTTP, out["stories"])
         print(f"tri IA : {st}", flush=True)
         if st["enabled"]:
-            out["sources"].append({"name": f"AI relevance check ({st['model']})", "ok": not st["error"], "count": st["removed"]})
+            out["sources"].append({"name": f"AI relevance check ({st['model']})", "ok": not st["error"], "count": st["removed"], "internal": True})
     except Exception as e:  # noqa: BLE001
         print(f"tri IA ignoré : {str(e)[:120]}")
     # pays cités (titre + résumé) pour tous les sujets, y compris les sources spécialisées
@@ -525,10 +548,10 @@ def main() -> None:
     # 3) CVE des produits IA (NVD, 30 jours)
     key = os.environ.get("NVD_API_KEY")
     cves = {}
-    # NVD limite une recherche à 120 jours : 3 fenêtres pour couvrir l'année
-    windows = [(NOW - dt.timedelta(days=120 * (k + 1)), NOW - dt.timedelta(days=120 * k)) for k in range(3)]
-    for kw in AI_PRODUCTS:
-        for a, b in windows:
+    nvd_done: set = set()
+    out["nvd_errors"] = 0   # recherches sans réponse : une liste annuelle n'est figée que s'il n'y en a aucune
+    for kw, (a, b), last_try in [(kw, w, n) for kw in AI_PRODUCTS for w in nvd_windows(NOW) for n in (False, True)]:
+        if (kw, a) not in nvd_done:
             try:
                 r = HTTP.get("https://services.nvd.nist.gov/rest/json/cves/2.0", timeout=60, headers={"apiKey": key} if key else {},
                              params={"keywordSearch": kw, "pubStartDate": a.strftime("%Y-%m-%dT%H:%M:%S.000"),
@@ -541,8 +564,9 @@ def main() -> None:
                     desc = next((x["value"] for x in c.get("descriptions", []) if x["lang"] == "en"), "")
                     cves[c["id"]] = {"cve": c["id"], "product": kw, "published": c.get("published", "")[:10], "cvss": score,
                                      "desc": desc[:240], "exploited": c["id"] in exploited, "_full": desc}
+                nvd_done.add((kw, a))
             except Exception:  # noqa: BLE001
-                pass
+                out["nvd_errors"] += last_try   # deux essais, puis compté comme manquant
             time.sleep(0.8 if key else 6.5)
     # la recherche NVD par mot-clé ramène aussi des produits qui citent seulement le mot (« LibreChat, a ChatGPT clone »,
     # « Open5GS WebUI ») : étiquette vérifiée sur la fiche officielle CVE, hors IA écarté
@@ -562,7 +586,7 @@ def main() -> None:
     # GitHub Advisory Database : failles des librairies IA, souvent publiées avant la NVD
     GHSA_PKGS = [("pip", "langchain", "LangChain"), ("pip", "langchain-core", "LangChain"), ("pip", "langchain-community", "LangChain"),
                  ("pip", "langflow", "Langflow"), ("pip", "llama-index", "LlamaIndex"), ("pip", "llama-index-core", "LlamaIndex"),
-                 ("pip", "vllm", "vLLM"), ("pip", "mlflow", "MLflow"), ("pip", "gradio", "Gradio"), ("pip", "open-webui", "Open WebUI"),
+                 ("pip", "vllm", "vLLM"), ("pip", "litellm", "LiteLLM"), ("pip", "ray", "Ray"), ("pip", "mlflow", "MLflow"), ("pip", "gradio", "Gradio"), ("pip", "open-webui", "Open WebUI"),
                  ("pip", "transformers", "Hugging Face"), ("pip", "mcp", "Model Context Protocol"), ("npm", "flowise", "Flowise"),
                  ("npm", "@modelcontextprotocol/sdk", "Model Context Protocol"), ("go", "github.com/ollama/ollama", "Ollama")]
     gh_head = {"Accept": "application/vnd.github+json"}
