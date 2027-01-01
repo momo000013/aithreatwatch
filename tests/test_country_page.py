@@ -25,6 +25,15 @@ def test_counter_equals_list():
     assert {r[5] for r in lst["items"]} == {"attack", "research"}
 
 
+def test_articles_are_kept_when_stories_are_joined():
+    import reviewed_cases as rc
+    a = S("a1", "2026-12-28T10:00:00Z", ["FR"])
+    for o in (S("b1", "2026-12-27T10:00:00Z", ["FR"], sources=["B"]), S("c1", "2026-12-29T10:00:00Z", ["FR"], sources=["C"]), S("A1", "2026-12-29T11:00:00Z", ["FR"], sources=["D"])):
+        rc.remember_merge(a, o)
+    x = dash_ai.cases({**AI, "stories": [a]})["FR"]["items"][0]
+    assert [r[1] for r in x["a"]] == ["b1", "a1", "c1"] and x["n"] == 4 and x["first"][:10] == "2026-12-27" and x["last"][:10] == "2026-12-29"
+
+
 def test_page_is_wired():
     h = read("country.html")
     assert 'data-page="country" data-site="ai"' in h and "https://thethreatwatch.com" in re.search(r"img-src ([^;]+);", h)[1]

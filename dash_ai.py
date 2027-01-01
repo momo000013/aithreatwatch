@@ -7,6 +7,7 @@ import json
 from ai_role import ROLES
 
 DAYS, LIST_DAYS = 90, 30
+CASE_ARTS = 12   # articles montrés par affaire, comme ExploitWatch
 START = "2026-12-15"   # début de la collecte d'ExploitWatch : avant, il manque des histoires
 REG = {"EU": "eu", "AS": "as", "ME": "me", "AF": "af", "OC": "oc"}
 
@@ -50,7 +51,7 @@ def build(ai: dict, themes) -> tuple[dict, dict]:
 
 def cases(ai: dict) -> dict:
     """{pays: contenu de cases/XX.json} : les attaques de dash.json, une fois chacune, lues par country.html. Même format que ExploitWatch.
-    Une histoire IA garde ses sources, pas ses articles un par un : « a » reste vide. Un fichier par pays suivi, même sans attaque."""
+    « a » : les articles réunis par la collecte (reviewed_cases.arts_of). Un fichier par pays suivi, même sans attaque."""
     data, _ = build(ai, lambda t: "")
     zero = dt.datetime.fromisoformat(data["t0"] + "T00:00:00+00:00")
     countries = {"KP": {"name": "North Korea", "region": "AS"}, **(ai.get("countries") or {})}
@@ -64,9 +65,17 @@ def cases(ai: dict) -> dict:
         if not 0 <= d <= data["nowd"] + 1:
             continue
         link = s.get("link", "") if str(s.get("link", "")).startswith(("http://", "https://")) else ""
-        row = {"id": hashlib.sha1(s.get("link", s["title"]).encode()).hexdigest()[:12], "d": d, "first": s["date"], "last": s["date"], "title": s["title"][:220], "link": link,
-               "lang": s.get("lang") or "", "cc": cc, "n": 1 + len(s.get("_aliases") or []), "src": len(set(s.get("sources") or [])),
-               "note": [ROLES[s["ai_role"]]] if s.get("ai_role") in ROLES else [], "a": []}
+        arts, seen = [], set()
+        for a in sorted(s.get("_arts") or [], key=lambda a: a[0]):
+            k = " ".join(a[1].casefold().split())
+            if k not in seen and str(a[2]).startswith(("http://", "https://")):   # même titre repris par plusieurs journaux : montré une fois
+                seen.add(k)
+                arts.append([a[0], a[1][:220], *a[2:5]])
+        if len(arts) > CASE_ARTS:   # le premier et les plus récents
+            arts = arts[:1] + arts[1 - CASE_ARTS:]
+        row = {"id": hashlib.sha1(s.get("link", s["title"]).encode()).hexdigest()[:12], "d": d, "first": s["date"], "last": max([s["date"], *(a[0] for a in arts)]), "title": s["title"][:220], "link": link,
+               "lang": s.get("lang") or "", "cc": cc, "n": max(s.get("_n", 1), 1 + len(s.get("_aliases") or []), len(arts)), "src": max(len(set(s.get("sources") or [])), len({a[3] for a in arts})),
+               "note": [ROLES[s["ai_role"]]] if s.get("ai_role") in ROLES else [], "a": arts if len(arts) > 1 else []}
         row["note"] += [(s.get("sources") or [""])[0]] if row["src"] == 1 else []
         for c in cc:
             by[c].append(row)

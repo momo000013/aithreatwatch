@@ -359,6 +359,25 @@ def nvd_windows(now) -> list:
     return w + [(jan, w[-1][0])] if now.month == 1 and jan < w[-1][0] else w
 
 
+def ew_articles(stories: list) -> None:
+    """Attaques reprises d'ExploitWatch : leurs articles datés (cases/XX.json), pour la page d'un pays. Facultatif : sans réponse, rien ne change."""
+    since, files = (NOW - dt.timedelta(days=90)).strftime("%Y-%m-%d"), {}
+    for s in stories:
+        k, cc = s.pop("_ew", None), (s.get("cc") or [None])[0]
+        if s["topic"] != "attack" or not k or not cc or s["date"] < since:
+            continue
+        if cc not in files:
+            try:
+                r = HTTP.get(f"https://exploitwatch.net/cases/{cc}.json", timeout=20)
+                files[cc] = {x["id"]: x for x in r.json()["items"]} if r.status_code == 200 else {}
+            except Exception as e:  # noqa: BLE001
+                print(f"articles d'ExploitWatch non lus ({cc}) : {str(e)[:80]}")
+                files[cc] = {}
+        x = files[cc].get(k)
+        if x and x.get("a"):
+            s["_arts"], s["_n"] = [list(a[:5]) for a in x["a"]], x["n"]
+
+
 def main() -> None:
     out = {"generated": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "stories": [], "cves": [], "sources": []}
     victims: set = set()   # noms de victimes des attaques récentes d'ExploitWatch (rares, jamais en minuscules)
@@ -374,8 +393,9 @@ def main() -> None:
                 out["stories"].append({"title": c["title"], "link": c["link"], "date": c["last"], "summary": c.get("summary", "")[:260],
                                        "sources": [names.get(s, s) for s in c["sources"]][:4], "topic": topic(c["title"]),
                                        "swiss": c.get("swiss", False), "cc": c.get("cc") or [],
-                                       "status": c.get("status")})
+                                       "status": c.get("status"), "_ew": c.get("id")})
         out["countries"] = d.get("countries", {})
+        ew_articles(out["stories"])
         _df: dict = {}
         _rec = [c for c in d.get("stories", []) if c.get("last", "") >= (NOW - dt.timedelta(days=14)).strftime("%Y-%m-%d")]   # rareté d'un nom : jugée sur 14 jours (data.json couvre un an depuis le 23.12.2026)
         _low = {w for c in _rec for w in re.findall(r"\b[a-zà-ÿ][a-zà-ÿ0-9&\-]{4,}\b", c["title"])}   # mot courant : jamais un nom de victime

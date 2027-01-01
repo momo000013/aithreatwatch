@@ -38,6 +38,7 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <li><span class="t new">NEW</span><span>The child online safety banner is now on every site, not only on The Threat Watch.</span></li>
 <li><span class="t new">NEW</span><span>Changelogs completed: they now go back to the very first version of each site. CyberLabX has one too.</span></li>
 <li><span class="t new">NEW</span><span>One page per country, as on The Threat Watch: AI-driven attacks with their list, deepfakes and fraud, AI stories, neighbours, calendar, local contacts and “Follow”. Open it from “Explore AI threats by country” under the map.</span></li>
+<li><span class="t new">NEW</span><span>Country pages: open an attack to see its dated articles and sources, one by one, as on The Threat Watch.</span></li>
 <li><span class="t chg">CHANGED</span><span>Monthly retrospectives now also list the AI-driven attacks of each month, with the same numbers as the register.</span></li>
 <li><span class="t chg">CHANGED</span><span>The register of attacks can be opened directly on one month.</span></li>
 <li><span class="t chg">CHANGED</span><span>In the block about our five sites, “You are here” is now in green, so you see at once which site you are on.</span></li>
@@ -93,6 +94,7 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <li><span class="t new">NEW</span><span>Risk page follows the latest OWASP lists for language models, agents, MCP and AI vulnerability scoring.</span></li>
 <li><span class="t new">NEW</span><span>Security posts of Anthropic, HiddenLayer and Lakera.</span></li>
 <li><span class="t new">NEW</span><span>“Was my data leaked?” button to ExploitWatch.</span></li>
+<li><span class="t chg">CHANGED</span><span>Addresses of the style and script files follow their content, so you never see an old version of a page.</span></li>
 </ul>
 
 <h2>v1.11 · Insight pages and open data</h2>
@@ -100,6 +102,7 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <li><span class="t new">NEW</span><span><a href="https://aithreatwatch.net/risks.html">Risks</a>: recent stories sorted by the OWASP lists for language models and agents, and by MITRE ATLAS.</span></li>
 <li><span class="t new">NEW</span><span><a href="https://aithreatwatch.net/cloud-ai.html">Managed AI services</a>: Amazon, Microsoft, Google, model providers and stolen AI access.</span></li>
 <li><span class="t new">NEW</span><span>An automatic quality check runs before a page is published.</span></li>
+<li><span class="t new">NEW</span><span>An automatic check prevents private information from being published by mistake.</span></li>
 <li><span class="t chg">CHANGED</span><span>“Americas” view in the registers.</span></li>
 <li><span class="t fix">FIXED</span><span>A common word is never taken for a Swiss victim.</span></li>
 </ul>
@@ -113,6 +116,8 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <li><span class="t chg">CHANGED</span><span>When nothing is found for a canton, country or period, the page says so and offers a wider view.</span></li>
 <li><span class="t chg">CHANGED</span><span>The same menu on every page, a header aligned with the page, and an arrow to go back to the top.</span></li>
 <li><span class="t chg">CHANGED</span><span>New layout for the weekly briefs: summary, key figures, then tables. The archive pages share the same tabs.</span></li>
+<li><span class="t chg">CHANGED</span><span>Two warnings issued by two different authorities stay two stories.</span></li>
+<li><span class="t chg">CHANGED</span><span>The state of the sources moves to the right of the header, and the RSS buttons leave the top of the pages.</span></li>
 <li><span class="t chg">CHANGED</span><span>“Was my data leaked?”: an easier button and clear cards.</span></li>
 <li><span class="t fix">FIXED</span><span>Home page and dashboard count seven days in the same way.</span></li>
 <li><span class="t fix">FIXED</span><span>The panel “Who is behind it” is repaired.</span></li>
@@ -175,6 +180,7 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <li><span class="t chg">CHANGED</span><span>Each outlet’s robots.txt is respected, and news round-ups are never counted as incidents.</span></li>
 <li><span class="t chg">CHANGED</span><span>Fonts are served by the sites themselves: no request to Google.</span></li>
 <li><span class="t chg">CHANGED</span><span>All rights reserved on the texts and the layout of the sites.</span></li>
+<li><span class="t fix">FIXED</span><span>A warning of the Dutch NCSC is no longer merged with a Swiss story.</span></li>
 <li><span class="t fix">FIXED</span><span>“Exploited” is checked against the whole CISA list, not only its latest entries.</span></li>
 <li><span class="t fix">FIXED</span><span>Flaws wrongly linked to ChatGPT or to an AI tool removed, and the real name of each product shown.</span></li>
 </ul>
@@ -182,6 +188,7 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <h2>v1.4 · Help when it happens</h2>
 <ul>
 <li><span class="t new">NEW</span><span>Links between all our sites in the header and at the foot of the pages.</span></li>
+<li><span class="t new">NEW</span><span>A click on the logo takes you back to the top of the home page.</span></li>
 <li><span class="t new">NEW</span><span>More test tools: AgentDojo, NIST Dioptra, OWASP AI Testing Guide, Guardrails AI, FuzzyAI, AI-Infra-Guard, OpenAI Guardrails, Sage, OpenGuardrails and others.</span></li>
 <li><span class="t new">NEW</span><span>Support link for the hosting costs at the foot of the page.</span></li>
 <li><span class="t chg">CHANGED</span><span>Unconfirmed breach claims are labelled “Claimed · not confirmed” and kept out of attack lists until they are confirmed.</span></li>
@@ -227,6 +234,7 @@ li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align
 <li><span class="t new">NEW</span><span>Exploitation risk (EPSS) next to the flaws of AI tools.</span></li>
 <li><span class="t new">NEW</span><span>Weekly briefs are archived, one page per week.</span></li>
 <li><span class="t new">NEW</span><span>Privacy page, terms of use, and a contact for security researchers.</span></li>
+<li><span class="t new">NEW</span><span>Weekly briefs are also kept as plain text, easy to read and to copy.</span></li>
 <li><span class="t new">NEW</span><span>“Test your AI” grows to 33 tools: guardrails, model file scanners, labs and challenges. Agent tools follow.</span></li>
 <li><span class="t new">NEW</span><span>Every external link is checked automatically each week.</span></li>
 <li><span class="t new">NEW</span><span>A visible note reminds you that the content depends on public sources.</span></li>

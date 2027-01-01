@@ -178,14 +178,21 @@ def merge_replays(stories: list[dict]) -> list[dict]:
             continue
         if g:
             if g in LEAD and s["link"] != LEAD[g]["link"]:
-                s = dict(s, **LEAD[g], _aliases=sorted({*s.get("_aliases", []), s["link"]}))
+                s = dict(s, **LEAD[g], _arts=arts_of(s), _aliases=sorted({*s.get("_aliases", []), s["link"]}))
             lead[g] = s
         out.append(s)
     return out
 
 
+def arts_of(s: dict) -> list:
+    """Articles d'une histoire [date, titre, lien, source, langue] ; seule, elle n'en a qu'un : le sien."""
+    return s.get("_arts") or [[s.get("date", ""), s.get("title", ""), s["link"], (s.get("sources") or [""])[0], s.get("lang") or ""]]
+
+
 def remember_merge(lead, other):
-    """Transmettre les liens absorbés au registre, sans publier les liens dans le flux."""
+    """Transmettre les liens absorbés au registre, et les articles à la page du pays (country.html)."""
+    lead["_n"] = lead.get("_n", 1) + other.get("_n", 1)
+    lead["_arts"] = arts_of(lead) + arts_of(other)
     if lead.get("topic") == other.get("topic") == "attack":
         lead["_aliases"] = sorted(set(lead.get("_aliases", [])) |
                                   set(other.get("_aliases", [])) | {other["link"]})
